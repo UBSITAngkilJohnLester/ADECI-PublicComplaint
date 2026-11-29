@@ -12,11 +12,7 @@ if (!isset($_SESSION['ID']) || $account['status'] != 'user') {
 	exit();
 }
 
-$sql = "SELECT * FROM complaints WHERE acc_id = ? ORDER BY ID DESC";
-$stmt = $pdo->prepare($sql);
-$stmt->execute([$_SESSION['ID']]);
-$complaints = $stmt->fetchAll();
-
+// the resident's complaints (with feedback id, if feedback was already sent)
 $sql = "SELECT complaints.*, feedback.ID AS feedback_id
 		FROM complaints
 		LEFT JOIN feedback ON feedback.complaint_id = complaints.ID
@@ -26,12 +22,21 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute([$_SESSION['ID']]);
 $complaints = $stmt->fetchAll();
 
+$statusClass = [
+	'Pending' => 'st-pending',
+	'Under Investigation' => 'st-investigating',
+	'Action Taken' => 'st-action',
+	'Resolved' => 'st-resolved',
+	'Rejected' => 'st-rejected'
+];
+
 $badgeColors = [
 	'Service Advisory' => 'bg-danger',
 	'Public Announcement' => 'bg-primary',
 	'Community Update' => 'bg-success'
 ];
 
+// latest announcements (small preview, the full list is on the Announcements page)
 $prep = $pdo->prepare("SELECT * FROM announcements ORDER BY ID DESC LIMIT 3");
 $prep->execute();
 $announcements = $prep->fetchAll();
@@ -45,145 +50,198 @@ $announcements = $prep->fetchAll();
 	<title>Barangay Camp 7: Service Monitoring System</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
 	<style>
-	.col-lg-8 table { width: 100%; font-size: 1rem; }
+		/* complaints in the middle, small announcements on the right */
+		.content { display: flex; gap: 1.75rem; align-items: flex-start; max-width: 1100px; margin: 0 auto; }
+		.complaints-wrap { flex: 1 1 0; min-width: 0; }
+		.complaints-wrap h1 { text-align: center; }
+		.ann-side { flex: 0 0 300px; }
+		.ann-side h2 { font-size: 1.2rem; }
 
-	.view-btn {
-	    display: inline-block;
-	    box-sizing: border-box;
-	    font-size: 1.1rem;
-	    font-weight: 700;
-	    line-height: 1.2;
-	    padding: .6rem 1.5rem;
-	    border: 2px solid #0b2a5b;
-	    border-radius: .5rem;
-	    background: #0b2a5b;
-	    color: #fff;
-	    text-decoration: none;
-	}
-	.view-btn:hover { background: #fff; color: #0b2a5b; }
+		/* narrower screens: announcements go under the complaints */
+		@media (max-width: 1279px) {
+			.content { flex-direction: column; align-items: stretch; max-width: 820px; }
+			.ann-side { flex-basis: auto; width: 100%; }
+		}
+
+		/* ---------- buttons ---------- */
+		.act-btn {
+			display: inline-block;
+			box-sizing: border-box;
+			font-size: 1.15rem;
+			font-weight: 700;
+			line-height: 1.2;
+			padding: .55rem 1.4rem;
+			border: 2px solid #0b2a5b;
+			border-radius: .5rem;
+			background: #0b2a5b;
+			color: #fff;
+			text-decoration: none;
+			cursor: pointer;
+		}
+		.act-btn:hover { background: #fff; color: #0b2a5b; }
+		.act-btn.fb-btn { background: #f1b600; border-color: #f1b600; color: #1a1a1a; }
+		.act-btn.fb-btn:hover { background: #fff; color: #1a1a1a; }
+
+		/* smaller, plain delete so it is not tapped by mistake */
+		.del-btn {
+			display: inline-block;
+			box-sizing: border-box;
+			font-size: 1rem;
+			line-height: 1.2;
+			padding: .4rem 1rem;
+			border: 2px solid #b3261e;
+			border-radius: .5rem;
+			background: #fff;
+			color: #b3261e;
+			text-decoration: none;
+			margin-left: 1.25rem;
+		}
+		.del-btn:hover { background: #b3261e; color: #fff; }
+
+		/* ---------- complaint cards ---------- */
+		.complaint-card {
+			background: #fff;
+			border: 1px solid #d9d2c0;
+			border-left: 6px solid #0b2a5b;
+			border-radius: .6rem;
+			padding: 1.1rem 1.25rem;
+			margin-bottom: 1rem;
+			box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+		}
+		.cc-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+		.cc-title { margin: 0; font-size: 1.4rem; }
+		.cc-desc { font-size: 1.2rem; margin: .6rem 0; }
+		.cc-meta { font-size: 1.05rem; margin: 0 0 .25rem; color: #333; }
+		.cc-ref { font-size: .95rem; color: #666; margin: 0 0 .75rem; }
+		.cc-photo { display: block; width: 100%; max-width: 360px; height: auto; border: 2px solid #d9d2c0; border-radius: .5rem; margin: 0 0 .5rem; }
+		.cc-photo-note { font-size: .95rem; color: #666; margin: 0 0 .9rem; }
+		.cc-actions { display: flex; align-items: center; flex-wrap: wrap; }
+		.cc-actions form { display: inline-block; margin: 0; }
+		.wait { font-size: 1.1rem; color: #555; }
+
+		/* status label: color + words */
+		.status { display: inline-block; font-size: 1.05rem; font-weight: 700; padding: .3rem .9rem; border-radius: 2rem; }
+		.st-pending { background: #f1b600; color: #222; }
+		.st-investigating { background: #7cc4e8; color: #06304a; }
+		.st-action { background: #5b6b86; color: #fff; }
+		.st-resolved { background: #2e7d4f; color: #fff; }
+		.st-rejected { background: #b3261e; color: #fff; }
+
+		/* ---------- small announcement cards ---------- */
+		.ann-card { background: #fff; border: 1px solid #d9d2c0; border-radius: .5rem; padding: .7rem .85rem; margin-bottom: .7rem; }
+		.ann-card h3 { margin: .3rem 0 0; font-size: 1.05rem; }
+		.ann-card small { font-size: .8rem; color: #666; }
+		.ann-link {
+			display: inline-block;
+			margin-top: .6rem;
+			font-size: .9rem;
+			font-weight: 700;
+			padding: .3rem .8rem;
+			border: 2px solid #0b2a5b;
+			border-radius: .4rem;
+			background: #fff;
+			color: #0b2a5b;
+			text-decoration: none;
+		}
+		.ann-link:hover { background: #0b2a5b; color: #fff; }
+		.ann-card p {
+			font-size: .95rem;
+			margin: .35rem 0 0;
+			display: -webkit-box;
+			-webkit-line-clamp: 3;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+		}
 	</style>
 </head>
 
 <body>
-	
-	<h1>Barangay Camp 7: Service Monitoring System</h1>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-            <div class="container-fluid d-flex justify-content-start gap-4">
-                <a href="index.php" class="nav-item nav-link">My Complaints</a>
-                <a href="announcements.php" class="nav-item nav-link">Announcements</a>
-				<a href="acc.php" class="nav-item nav-link">Account</a>
-                <a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-            </div>
-        </nav>
-	<hr>
+	<?php $active = 'complaints'; include "side_start.php"; ?>
+			<div class="content">
 
-	<div class="row g-3 px-3">
-		<div class="col-lg-4">
-	<h2>Public Announcement</h2>
-	<?php if (count($announcements) == 0): ?>
-		<p>No announcements yet.</p>
-	<?php endif; ?>
-	<?php foreach ($announcements as $a): ?>
-		<div style="border:1px solid #999; padding:10px; margin-bottom:10px;">
-			<span class="badge <?php echo $badgeColors[$a['type']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($a['type']); ?></span>
-			<h3 style="margin:0;"><?php echo htmlspecialchars($a['title']); ?></h3>
-			<small><?php echo date("M d, Y h:i A", strtotime($a['date_posted'])); ?></small>
-			<p><?php echo nl2br(htmlspecialchars($a['message'])); ?></p>
-		</div>
-	<?php endforeach; ?>
-	<?php if (count($announcements) > 0): ?>
-		<p><a href="announcements.php" class="view-btn">View all announcements</a></p>
-	<?php endif; ?>
-	</div>
-	<div class="col-lg-8">
+				<!-- complaints -->
+				<div class="complaints-wrap">
+					<h1>My Complaints</h1>
 
-	<h2>My Complaints</h2>
-
-	<?php if (isset($_SESSION['success'])): ?>
-		<p style="color: green;"><strong><?php echo htmlspecialchars($_SESSION['success']); ?></strong></p>
-		<?php unset($_SESSION['success']); ?>
-	<?php endif; ?>
-
-	<p><a href="choose_category.php"><button type="button">+ Add Complaint</button></a></p>
-
-	<table border="1">
-		<tr>
-			<th>Reference No.</th>
-			<th>Department</th>
-			<th>Category</th>
-			<th>Description</th>
-			<th>Address</th>
-			<th>Status</th>
-			<th>Date</th>
-			<th>Photo</th>
-			<th colspan="2">Actions</th>
-			<th colspan="2">FeedBack</th>
-		</tr>
-
-		<?php if (count($complaints) == 0) { ?>
-			<tr>
-				<td colspan="10">No complaints yet.</td>
-			</tr>
-		<?php } ?>
-
-		<?php foreach ($complaints as $row) { ?>
-			<tr>
-				<td><?php echo htmlspecialchars($row['reference_no']); ?></td>
-				<td><?php echo htmlspecialchars($row['department']); ?></td>
-				<td><?php echo htmlspecialchars($row['category']); ?></td>
-				<td><?php echo htmlspecialchars($row['description']); ?></td>
-				<td>
-					<?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?>
-					<?php if ($row['landmark'] != ''): ?>
-						<br>Near <?php echo htmlspecialchars($row['landmark']); ?>
+					<?php if (isset($_SESSION['success'])): ?>
+						<p style="color: green; font-size: 1.15rem;"><strong><?php echo htmlspecialchars($_SESSION['success']); ?></strong></p>
+						<?php unset($_SESSION['success']); ?>
 					<?php endif; ?>
-				</td>
-				<td><?php echo htmlspecialchars($row['status']); ?></td>
-				<td><?php echo date("M d, Y", strtotime($row['date_submitted'])); ?></td>
-				<td>
-					<?php if ($row['photo_path'] != ''): ?>
-						<img src="<?php echo htmlspecialchars($row['photo_path']); ?>" width="100">
-					<?php else: ?>
-						No photo
-					<?php endif; ?>
-				</td>
-				<td>
-					<?php if ($row['status'] == 'Pending'): ?>
-						<form method="post" action="edit_complain.php">
-							<input type="hidden" name="edit_id" value="<?php echo $row['ID']; ?>">
-							<button type="submit">Edit</button>
-						</form>
-					<?php else: ?>
-						<button type="button" disabled>Edit</button>
-					<?php endif; ?>
-				</td>
 
-				<td>
-					<?php if ($row['status'] == 'Pending'): ?>
-						<a href="delete_complain.php?id=<?php echo $row['ID']; ?>"
-						class="btn btn-danger btn-sm"
-						onclick="return confirm('Are you sure you want to delete this complaint? This cannot be undone.');">Delete</a>
-					<?php else: ?>
-						<button type="button" class="btn btn-danger btn-sm" disabled>Delete</button>
+					<?php if (count($complaints) == 0): ?>
+						<p style="font-size: 1.2rem;">No complaints yet. <a href="choose_category.php"> Press File a Complaint </a> to send one.</p>
 					<?php endif; ?>
-				</td>
 
-				<td>
-					<?php if ($row['status'] == 'Pending' || $row['status'] == 'Under Investigation' || $row['status'] == 'Action Taken') { ?>
-						<span style="color:gray;">Please wait for further updates</span>
-					<?php } else if ($row['feedback_id']) { ?>
-						Feedback sent
-					<?php } else { ?>
-						<a href="user_feedback.php?id=<?php echo $row['ID']; ?>">Give Feedback</a>
-					<?php } ?>
-					<?php ?>
-				</td>
-			</tr>
-		<?php } ?>
-		</div>
-	</div>
-	</table>
+					<?php foreach ($complaints as $row): ?>
+						<div class="complaint-card">
+							<div class="cc-top">
+								<h3 class="cc-title"><?php echo htmlspecialchars($row['category']); ?></h3>
+								<span class="status <?php echo $statusClass[$row['status']] ?? 'st-action'; ?>"><?php echo htmlspecialchars($row['status']); ?></span>
+							</div>
+
+							<p class="cc-desc"><?php echo htmlspecialchars($row['description']); ?></p>
+
+							<p class="cc-meta">
+								Place: <?php echo htmlspecialchars($row['street']); ?>
+								<?php if ($row['landmark'] != ''): ?>
+									(near <?php echo htmlspecialchars($row['landmark']); ?>)
+								<?php endif; ?>
+								<br>Date: <?php echo date("M d, Y", strtotime($row['date_submitted'])); ?>
+							</p>
+							<p class="cc-ref">Reference No.: <?php echo htmlspecialchars($row['reference_no']); ?></p>
+
+							<?php if ($row['photo_path'] != ''): ?>
+								<a href="<?php echo htmlspecialchars($row['photo_path']); ?>" target="_blank">
+									<img src="<?php echo htmlspecialchars($row['photo_path']); ?>" alt="Photo of the complaint" class="cc-photo">
+								</a>
+								<p class="cc-photo-note">Tap the photo to see it bigger.</p>
+							<?php endif; ?>
+
+							<div class="cc-actions">
+								<?php if ($row['status'] == 'Pending'): ?>
+									<form method="post" action="edit_complain.php">
+										<input type="hidden" name="edit_id" value="<?php echo $row['ID']; ?>">
+										<button type="submit" class="act-btn">Edit</button>
+									</form>
+									<a href="delete_complain.php?id=<?php echo $row['ID']; ?>"
+										class="del-btn"
+										onclick="return confirm('Are you sure you want to delete this complaint? This cannot be undone.');">Delete</a>
+
+								<?php elseif ($row['status'] == 'Under Investigation' || $row['status'] == 'Action Taken'): ?>
+									<span class="wait">We are working on it. Please wait for updates.</span>
+
+								<?php elseif ($row['feedback_id']): ?>
+									<span class="wait">Feedback sent. Thank you!</span>
+
+								<?php else: ?>
+									<a href="user_feedback.php?id=<?php echo $row['ID']; ?>" class="act-btn fb-btn">Give Feedback</a>
+								<?php endif; ?>
+							</div>
+						</div>
+					<?php endforeach; ?>
+				</div>
+
+				<!-- latest announcements (small) -->
+				<div class="ann-side">
+					<h2>Announcements</h2>
+					<?php if (count($announcements) == 0): ?>
+						<p>No announcements yet.</p>
+					<?php endif; ?>
+					<?php foreach ($announcements as $a): ?>
+						<div class="ann-card">
+							<span class="badge <?php echo $badgeColors[$a['type']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($a['type']); ?></span>
+							<h3><?php echo htmlspecialchars($a['title']); ?></h3>
+							<small><?php echo date("M d, Y", strtotime($a['date_posted'])); ?></small>
+							<p><?php echo htmlspecialchars($a['message']); ?></p>
+							<a href="announcements.php#a<?php echo $a['ID']; ?>" class="ann-link">Click to view</a>
+						</div>
+					<?php endforeach; ?>
+				</div>
+
+			</div>
+	<?php include "side_end.php"; ?>
 </body>
 
 </html>

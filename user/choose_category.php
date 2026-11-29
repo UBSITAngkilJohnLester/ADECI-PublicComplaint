@@ -31,6 +31,7 @@
 	<title>Choose Category</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
 	<style>
 	    .back-btn {
 	        display: inline-block;
@@ -52,12 +53,16 @@
 	</style>
 </head>
 <body>
+	<?php include "side_start.php"; ?>
+	<div class="page-wrap">
 	<h1>What is your complaint about?</h1>
 
 	<form method="GET" action="choose_category.php">
 		<input type="text" name="search" value="<?php echo htmlspecialchars($search); ?>" placeholder="Search (e.g. garbage, water, park)">
 		<button type="submit">Search</button>
+
 		<a href="choose_category.php">Show all</a>
+		<a href="index.php" class="back-btn">Cancel</a>
 	</form>
 
 	<table border="1">
@@ -84,6 +89,8 @@
 
 	<p>Can't find it? <a href="insert_complain.php?category=Other+Concern">Other Concern</a></p>
 
-	<a href="index.php" class="back-btn">Cancel</a>
+	
+	</div>
+	<?php include "side_end.php"; ?>
 </body>
 </html>

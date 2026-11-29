@@ -30,6 +30,7 @@ $row = $prep->fetch();
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 
     <link rel="stylesheet" href="../assets/css/barangay.css">
+    <link rel="stylesheet" href="../assets/css/sidebar.css">
 </head>
 
 <style>
@@ -59,36 +60,29 @@ $row = $prep->fetch();
 </style>
 
 <body class="bg-secondary-subtle">
-    <nav class="navbar bg-secondary-subtle sticky-top p-1">
-            <div class="container-fluid d-flex justify-content-start gap-4">
-                <a href="index.php" class="nav-item nav-link">My Complaints</a>
-                <a href="announcements.php" class="nav-item nav-link">Announcements</a>
-				<a href="acc.php" class="nav-item nav-link">Account</a>
-                <a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-            </div>
-        </nav>
+    <?php $active = 'account'; include "side_start.php"; ?>
     <div class="account-wrap">
     <h1>Account Details</h1>
     <table>
         <tr>
             <th>First Name: </th>
-            <td><?php echo $row['firstname'] ?></td>
+            <td><?php echo htmlspecialchars($row['firstname']); ?></td>
         </tr>
         <tr>
             <th>Last Name: </th>
-            <td><?php echo $row['lastname'] ?></td>
+            <td><?php echo htmlspecialchars($row['lastname']); ?></td>
         </tr>
         <tr>
             <th>Address: </th>
-            <td><?php echo $row['address'] ?></td>
+            <td><?php echo htmlspecialchars($row['address']); ?></td>
         </tr>
         <tr>
             <th>Contact Number: </th>
-            <td><?php echo $row['contact_number'] ?></td>
+            <td><?php echo htmlspecialchars($row['contact_number']); ?></td>
         </tr>
         <tr>
             <th>Username: </th>
-            <td><?php echo $row['username'] ?></td>
+            <td><?php echo htmlspecialchars($row['username']); ?></td>
         </tr>
         <tr>
             <td colspan="2">
@@ -98,6 +92,7 @@ $row = $prep->fetch();
         </tr>
     </table>
     </div>
+    <?php include "side_end.php"; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 

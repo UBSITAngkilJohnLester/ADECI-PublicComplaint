@@ -3,9 +3,9 @@ session_start();
 require_once "../dbconn.php";
 
 if (!isset($_SESSION['ID'])) {
-    session_destroy();
-    header("location:../index.php");
-    exit();
+	session_destroy();
+	header("location:../index.php");
+	exit();
 }
 
 //check account status
@@ -13,11 +13,13 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!$account || $account['status'] != 'secretary') {
+if (!isset($_SESSION['ID']) || $account['status'] != 'secretary') {
     session_destroy();
     header("location:../index.php");
     exit();
 }
+
+require_once "../check_password.php";
 
 $badge = [
     'Pending' => 'bg-warning text-white',

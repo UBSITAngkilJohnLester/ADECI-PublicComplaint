@@ -3,23 +3,24 @@ session_start();
 require_once "../dbconn.php";
 date_default_timezone_set("Asia/Manila");
 
-// [SECURITY 1] Check that the user is logged in FIRST.
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
 	header("location:../index.php");
 	exit();
 }
 
-// [SECURITY 2] Check that the account is a secretary.
+//check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!$account || $account['status'] != 'secretary') {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+if (!isset($_SESSION['ID']) || $account['status'] != 'secretary') {
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
+
+require_once "../check_password.php";
 
 // the office this officer belongs to (must match complaints.department exactly)
 $myDepartment = "Katarungang Pambarangay";

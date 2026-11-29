@@ -2,7 +2,16 @@
 session_start();
 require_once "../dbconn.php";
 
+<<<<<<< HEAD
 if (!isset($_SESSION['ID'])) {
+=======
+$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+$prep->execute([$_SESSION['ID']]);
+$account = $prep->fetch();
+
+// check user is logged in and with the right credentials
+if (!isset($_SESSION['ID']) || $account['status'] != 'head_officer') {
+>>>>>>> 81295bbb9632ace263084bb86a4494b5ea87d1b4
 	session_destroy();
 	header("location:../index.php");
 	exit();
@@ -52,8 +61,6 @@ $feedbacks = $prep->fetchAll();
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 </head>
 <body>
-	<div class="container-fluid p-4">
-	<h1 class="mb-2">Barangay Camp 7: Service Monitoring System</h1>
 	<nav class="navbar bg-secondary-subtle sticky-top p-1">
 		<div class="container-fluid d-flex justify-content-start gap-4">
 			<a href="index.php" class="nav-item nav-link">Dashboard</a>
@@ -65,7 +72,7 @@ $feedbacks = $prep->fetchAll();
 			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
 		</div>
 	</nav>
-	<hr>
+	<div class="container-fluid p-4">
 
 	<h2 class="mb-4">Citizen Feedback</h2>
 

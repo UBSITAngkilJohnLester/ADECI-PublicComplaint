@@ -2,7 +2,16 @@
 session_start();
 require_once "../dbconn.php";
 
+<<<<<<< HEAD
 if (!isset($_SESSION['ID'])) {
+=======
+$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+$prep->execute([$_SESSION['ID']]);
+$account = $prep->fetch();
+
+// check user is logged in and with the right credentials
+if (!isset($_SESSION['ID']) || $account['status'] != 'head_officer') {
+>>>>>>> 81295bbb9632ace263084bb86a4494b5ea87d1b4
 	session_destroy();
 	header("location:../index.php");
 	exit();
@@ -93,8 +102,6 @@ $announcements = $prep->fetchAll();
 	</nav>
 
 	<div class="container-fluid p-4">
-		<h1 class="mb-2">Barangay Camp 7: Service Monitoring System</h1>
-		<hr>
 		<h2 class="mb-4">Announcements</h2>
 
 		<div class="card shadow-sm p-3 mb-4">

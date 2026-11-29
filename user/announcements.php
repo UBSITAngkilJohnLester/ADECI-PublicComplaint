@@ -25,32 +25,32 @@ $announcements = $prep->fetchAll();
 	<title>Announcements</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<style>
+		.ann-full h3 { font-size: 1.4rem; }
+		.ann-full p { font-size: 1.15rem; }
+		/* the announcement the resident clicked on the dashboard */
+		.ann-full:target { background: #fff8d6 !important; border: 2px solid #f1b600 !important; }
+	</style>
 </head>
 <body>
-	<h1>Barangay Camp 7: Service Monitoring System</h1>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-            <div class="container-fluid d-flex justify-content-start gap-4">
-                <a href="index.php" class="nav-item nav-link">My Complaints</a>
-                <a href="announcements.php" class="nav-item nav-link">Announcements</a>
-				<a href="acc.php" class="nav-item nav-link">Account</a>
-                <a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-            </div>
-        </nav>
-	<hr>
+	<?php $active = 'announcements'; include "side_start.php"; ?>
+	<div class="page-wrap">
+		<h1>Announcements</h1>
 
-	<h2>Announcements</h2>
+		<?php if (count($announcements) == 0): ?>
+			<p>No announcements yet.</p>
+		<?php endif; ?>
 
-	<?php if (count($announcements) == 0): ?>
-		<p>No announcements yet.</p>
-	<?php endif; ?>
-
-	<?php foreach ($announcements as $a): ?>
-		<div style="border:1px solid #999; padding:10px; margin-bottom:10px;">
-			<span class="badge <?php echo $badgeColors[$a['type']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($a['type']); ?></span>
-			<h3 style="margin:0;"><?php echo htmlspecialchars($a['title']); ?></h3>
-			<small><?php echo date("M d, Y h:i A", strtotime($a['date_posted'])); ?></small>
-			<p><?php echo nl2br(htmlspecialchars($a['message'])); ?></p>
-		</div>
-	<?php endforeach; ?>
+		<?php foreach ($announcements as $a): ?>
+			<div id="a<?php echo $a['ID']; ?>" class="ann-full" style="border:1px solid #999; padding:10px; margin-bottom:10px;">
+				<span class="badge <?php echo $badgeColors[$a['type']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($a['type']); ?></span>
+				<h3 style="margin:0;"><?php echo htmlspecialchars($a['title']); ?></h3>
+				<small><?php echo date("M d, Y h:i A", strtotime($a['date_posted'])); ?></small>
+				<p><?php echo nl2br(htmlspecialchars($a['message'])); ?></p>
+			</div>
+		<?php endforeach; ?>
+	</div>
+	<?php include "side_end.php"; ?>
 </body>
 </html>

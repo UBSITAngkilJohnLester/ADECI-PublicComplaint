@@ -76,12 +76,15 @@ $rows = $prep->fetchAll();
 		<h1>Admin Dashboard</h1>
 
 		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-			<h2 class="mb-0 mt-0">Accounts</h2>
-			<a href="add_acc.php" class="btn btn-primary">+ New Account</a>
+			<h2 class="mb-0 mt-0">Staff Accounts</h2>
+			<div class="d-flex flex-wrap gap-2">
+				<a href="manage_accounts.php" class="btn btn-primary">Manage</a>
+				<a href="add_acc.php" class="btn btn-primary">+ New Account</a>
+			</div>
 		</div>
 
 		<div class="table-responsive">
-			<table class="table table-striped table-hover align-middle">
+			<table class="table table-striped table-hover align-middle table-stack">
 				<thead>
 					<tr>
 						<th>Username</th>
@@ -101,10 +104,10 @@ $rows = $prep->fetchAll();
 						$label = ucwords(str_replace('_', ' ', $row['status']));
 					?>
 						<tr>
-							<td class="fw-semibold"><?php echo htmlspecialchars($row['username']) ?></td>
-							<td><?php echo htmlspecialchars($row['address']) ?></td>
-							<td><?php echo htmlspecialchars($row['contact_number']) ?></td>
-							<td><span class="badge <?php echo $badge ?>"><?php echo htmlspecialchars($label) ?></span></td>
+							<td data-label="Username" class="fw-semibold"><?php echo htmlspecialchars($row['username']) ?></td>
+							<td data-label="Address"><?php echo htmlspecialchars($row['address']) ?></td>
+							<td data-label="Contact"><?php echo htmlspecialchars($row['contact_number']) ?></td>
+							<td data-label="Role"><span class="badge <?php echo $badge ?>"><?php echo htmlspecialchars($label) ?></span></td>
 						</tr>
 					<?php } ?>
 				</tbody>

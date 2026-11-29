@@ -78,3 +78,57 @@
 	white-space: normal;
 	min-width: 12rem;
 }
+
+/* tables become stacked cards on phones */
+@media (max-width: 767.98px) {
+	.table-stack thead {
+		display: none;
+	}
+
+	.table-stack,
+	.table-stack tbody,
+	.table-stack tr,
+	.table-stack td {
+		display: block;
+		width: 100%;
+	}
+
+	.table-stack tr {
+		background: #fff;
+		border: 1px solid var(--line);
+		border-left: 5px solid var(--gold);
+		border-radius: 10px;
+		box-shadow: var(--shadow);
+		margin-bottom: .75rem;
+		padding: .4rem .9rem;
+	}
+
+	.table-stack > tbody > tr > td {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+		padding: .45rem 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+		text-align: right;
+		white-space: normal;
+		min-width: 0;
+	}
+
+	.table-stack td::before {
+		content: attr(data-label);
+		font-weight: 700;
+		color: var(--navy);
+		text-align: left;
+		flex-shrink: 0;
+	}
+}
+
+.btn.btn-reset {
+	padding: .15rem .6rem;
+	font-size: .8rem;
+	line-height: 1.2;
+	border-width: 1px;
+}

@@ -3,6 +3,12 @@ session_start();
 require_once "../dbconn.php";
 date_default_timezone_set("Asia/Manila");
 
+if (!isset($_SESSION['ID'])) {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
+
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
@@ -14,15 +20,17 @@ if (!isset($_SESSION['ID']) || $account['status'] != 'environment_officer') {
     exit();
 }
 
-// the office this officer belongs to (must match complaints.department exactly)
+require_once "../check_password.php";
+
+// the office this officer belongs to
 $myDepartment = "Environment";
 
-// [SECURITY 3] Make a CSRF token once per session (used by the form below).
+// [SECURITY 3] Make a CSRF token once per session
 if (empty($_SESSION['csrf_token'])) {
 	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// [DESIGN 1] Colors for each status (the words always stay visible).
+// [DESIGN 1] Colors for each status
 $badge = [
 	'Pending' => 'bg-warning text-white',
 	'Under Investigation' => 'bg-info text-white',

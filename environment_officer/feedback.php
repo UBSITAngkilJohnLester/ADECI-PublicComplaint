@@ -19,6 +19,8 @@ if (!$account || $account['status'] != 'environment_officer') {
 	exit();
 }
 
+require_once "../check_password.php";
+
 $department = "Environment";
 
 // average scores (only feedback on this department's complaints)

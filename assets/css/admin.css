@@ -1,0 +1,80 @@
+.navbar-brand {
+	font-family: var(--font-heading);
+	font-weight: 700;
+	font-size: 1.05rem;
+	color: #fff;
+	padding: .7rem 0;
+}
+
+.navbar-brand:hover {
+	color: var(--gold);
+}
+
+.navbar button.navbar-toggler {
+	background: transparent !important;
+	border: 1.5px solid var(--gold) !important;
+	padding: .3rem .6rem !important;
+	box-shadow: none;
+}
+
+.navbar-toggler-icon {
+	filter: invert(1);
+}
+
+.navbar .nav-link.active {
+	color: var(--gold);
+	border-bottom-color: var(--gold);
+}
+
+/* hamburger + sidebar header only on phones/tablets */
+@media (min-width: 768px) {
+	.navbar button.navbar-toggler,
+	.navbar .offcanvas-header {
+		display: none !important;
+	}
+}
+
+/* ---- sidebar (offcanvas) on small screens ---- */
+.offcanvas {
+	--bs-offcanvas-bg: var(--navy);
+	--bs-offcanvas-color: #fff;
+	--bs-offcanvas-width: 270px;
+	border-right: 4px solid var(--gold);
+}
+
+.offcanvas-title {
+	font-family: var(--font-heading);
+	color: #fff;
+	font-size: 1.05rem;
+}
+
+@media (max-width: 767.98px) {
+	.offcanvas .navbar-nav {
+		gap: 0;
+	}
+
+	.offcanvas .nav-link {
+		display: block;
+		padding: .9rem .25rem;
+		margin-bottom: 0;
+		border-bottom: 1px solid rgba(255, 255, 255, .15);
+		font-size: 1.05rem;
+	}
+
+	.offcanvas .nav-link.ms-auto {
+		margin: 1.25rem 0 0 0 !important;
+		text-align: center;
+		padding: .6rem 1rem;
+	}
+}
+
+/* ---- tables ---- */
+.table td,
+.table th {
+	white-space: nowrap;
+}
+
+.table td:nth-child(2) {
+	white-space: normal;
+	min-width: 12rem;
+}

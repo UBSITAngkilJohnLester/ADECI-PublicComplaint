@@ -2,16 +2,33 @@
 session_start();
 require_once "../dbconn.php";
 
+<<<<<<< HEAD
+if (!isset($_SESSION['ID'])) {
+=======
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
 // check user is logged in and with the right credentials
 if (!isset($_SESSION['ID']) || $account['status'] != 'head_officer') {
+>>>>>>> 81295bbb9632ace263084bb86a4494b5ea87d1b4
 	session_destroy();
 	header("location:../index.php");
 	exit();
 }
+
+//check account status
+$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+$prep->execute([$_SESSION['ID']]);
+$account = $prep->fetch();
+
+if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
+    session_destroy();
+    header("location:../index.php");
+    exit();
+}
+
+require_once "../check_password.php";
 
 $error = "";
 

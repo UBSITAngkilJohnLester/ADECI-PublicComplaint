@@ -17,7 +17,6 @@
 
 <body class="bg-secondary-subtle">
 
-
 	<div class="container min-vh-100 d-flex justify-content-center align-items-center">
 		<div class="card show p-4" style="width: 100%; max-width: 450px;">
 			<h1 class="text-center mb-3">Barangay Camp 7: Service Monitoring System</h1>

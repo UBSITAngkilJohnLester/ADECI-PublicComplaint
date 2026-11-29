@@ -2,17 +2,13 @@
 session_start();
 require_once "../dbconn.php";
 
-
-if (!isset($_SESSION['ID'])) {
-	header("location:../index.php");
-	exit();
-}
-
-
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
-if (!$account || $account['status'] != 'head_officer') {
+
+// check user is logged in and with the right credentials
+if (!isset($_SESSION['ID']) || $account['status'] != 'head_officer') {
+	session_destroy();
 	header("location:../index.php");
 	exit();
 }
@@ -72,6 +68,7 @@ $announcements = $prep->fetchAll();
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Announcements</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+	<link rel="stylesheet" href="../assets/css/barangay.css">
 </head>
 
 <body>
@@ -82,13 +79,12 @@ $announcements = $prep->fetchAll();
 			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
 			<a href="reports.php" class="nav-item nav-link">Reports</a>
 			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
+			<a href="acc.php" class="nav-item nav-link">Account</a>
 			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
 		</div>
 	</nav>
 
 	<div class="container-fluid p-4">
-		<h1 class="mb-2">Government Monitoring System</h1>
-		<hr>
 		<h2 class="mb-4">Announcements</h2>
 
 		<div class="card shadow-sm p-3 mb-4">

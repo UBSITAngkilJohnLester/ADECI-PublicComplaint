@@ -103,8 +103,38 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Citizen Feedback</title>
+	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<style>
+		.form-wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
+		.form-wrap form {
+			background: #fff;
+			border: 1px solid #d9d2c0;
+			border-top: 4px solid #0b2a5b;
+			border-radius: .6rem;
+			padding: 1.25rem 1.5rem;
+			box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+		}
+		.form-wrap label, .form-wrap p { font-size: 1.15rem; }
+		.back-btn {
+		display: inline-block;
+		vertical-align: middle;
+		box-sizing: border-box;
+		font-size: 1.1rem;
+		font-weight: 700;
+		line-height: 1.2;
+		padding: .4rem 1.25rem;
+		border: 2px solid #0b2a5b;
+		border-radius: .4rem;
+		background: #fff;
+		color: #0b2a5b;
+		text-decoration: none;
+		margin-left: 1rem;
+		}
+		.back-btn:hover { background: #0b2a5b; color: #fff; }
+	</style>
 </head>
 <body>
+	<div class="form-wrap">
 	<h1>Citizen Feedback</h1>
 	<p>Complaint: <?php echo htmlspecialchars($complaint['reference_no']); ?>
 	   (<?php echo htmlspecialchars($complaint['category']); ?>)</p>
@@ -133,8 +163,9 @@
 		</p>
 
 		<p><button type="submit" name="submit">Submit Feedback</button>
-		   <a href="index.php">Cancel</a></p>
+		   <a href="index.php" class="back-btn">Cancel</a></p>
 		<hr>
 	</form>
+	</div>
 </body>
 </html>

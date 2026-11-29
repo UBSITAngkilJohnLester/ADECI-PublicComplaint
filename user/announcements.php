@@ -24,29 +24,33 @@ $announcements = $prep->fetchAll();
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Announcements</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<style>
+		.ann-full h3 { font-size: 1.4rem; }
+		.ann-full p { font-size: 1.15rem; }
+		/* the announcement the resident clicked on the dashboard */
+		.ann-full:target { background: #fff8d6 !important; border: 2px solid #f1b600 !important; }
+	</style>
 </head>
 <body>
-	<h1>Government Monitoring System (User)</h1>
-	<nav>
-		<a href="index.php">My Complaints</a> |
-		<a href="announcements.php">Announcements</a> |
-		<a href="logout.php">Logout</a>
-	</nav>
-	<hr>
+	<?php $active = 'announcements'; include "side_start.php"; ?>
+	<div class="page-wrap">
+		<h1>Announcements</h1>
 
-	<h2>Announcements</h2>
+		<?php if (count($announcements) == 0): ?>
+			<p>No announcements yet.</p>
+		<?php endif; ?>
 
-	<?php if (count($announcements) == 0): ?>
-		<p>No announcements yet.</p>
-	<?php endif; ?>
-
-	<?php foreach ($announcements as $a): ?>
-		<div style="border:1px solid #999; padding:10px; margin-bottom:10px;">
-			<span class="badge <?php echo $badgeColors[$a['type']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($a['type']); ?></span>
-			<h3 style="margin:0;"><?php echo htmlspecialchars($a['title']); ?></h3>
-			<small><?php echo date("M d, Y h:i A", strtotime($a['date_posted'])); ?></small>
-			<p><?php echo nl2br(htmlspecialchars($a['message'])); ?></p>
-		</div>
-	<?php endforeach; ?>
+		<?php foreach ($announcements as $a): ?>
+			<div id="a<?php echo $a['ID']; ?>" class="ann-full" style="border:1px solid #999; padding:10px; margin-bottom:10px;">
+				<span class="badge <?php echo $badgeColors[$a['type']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($a['type']); ?></span>
+				<h3 style="margin:0;"><?php echo htmlspecialchars($a['title']); ?></h3>
+				<small><?php echo date("M d, Y h:i A", strtotime($a['date_posted'])); ?></small>
+				<p><?php echo nl2br(htmlspecialchars($a['message'])); ?></p>
+			</div>
+		<?php endforeach; ?>
+	</div>
+	<?php include "side_end.php"; ?>
 </body>
 </html>

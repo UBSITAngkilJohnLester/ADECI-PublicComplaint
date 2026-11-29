@@ -2,17 +2,12 @@
 session_start();
 require_once "../dbconn.php";
 
-if (!isset($_SESSION['ID'])) {
-	header("location:../index.php");
-	exit();
-}
-
-//check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!$account || $account['status'] != 'head_officer') {
+// check user is logged in and with the right credentials
+if (!isset($_SESSION['ID']) || $account['status'] != 'head_officer') {
 	session_destroy();
 	header("location:../index.php");
 	exit();
@@ -77,10 +72,10 @@ $today = date("Y-m-d");
 	<title>Monitoring</title>
 
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+	<link rel="stylesheet" href="../assets/css/barangay.css">
 </head>
 <body>
 	<div class="container-fluid p-4">
-	<h1 class="mb-2">Government Monitoring System (Admin)</h1>
 	<nav class="navbar bg-secondary-subtle sticky-top p-1">
 		<div class="container-fluid d-flex justify-content-start gap-4">
 			<a href="index.php" class="nav-item nav-link">Dashboard</a>
@@ -88,6 +83,7 @@ $today = date("Y-m-d");
 			<a href="monitoring.php" class="nav-item nav-link">Monitoring</a>
 			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
 			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
+			<a href="acc.php" class="nav-item nav-link">Account</a>
 			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
 		</div>
 	</nav>

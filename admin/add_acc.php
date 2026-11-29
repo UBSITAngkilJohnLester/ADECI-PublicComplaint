@@ -80,6 +80,7 @@ if (isset($_POST['register'])) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 
     <title>Document</title>
+    <link rel="stylesheet" href="../assets/css/barangay.css">
 </head>
 
 <body>
@@ -97,7 +98,7 @@ if (isset($_POST['register'])) {
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php } ?>
-            <h1 class="text-center mb-3">Government Monitoring System</h1>
+            <h1 class="text-center mb-3">Barangay Camp 7: Service Monitoring System</h1>
             <hr>
             <h2 class="text-center mb-4">Create Account</h2>
             <form method="post">
@@ -119,10 +120,10 @@ if (isset($_POST['register'])) {
                             <label for="status" class="form-label">Status</label>
                             <select class="form-select" name="status" id="status" required>
                                 <option value="" selected disabled>Status</option>
-                                <option value="admin">Administrator</option>
-                                <option value="head_officer">Head Officer</option>
-                                <option value="health_officer">Health Officer</option>
-                                <option value="environment_officer">Environment Officer</option>
+                                <option value="head_officer">Barangay Captain</option>
+                                <option value="secretary">Barangay Secretary</option>
+                                <option value="health_officer">Kagawad (Health and Sanitation)</option>
+                                <option value="environment_officer">Kagawad (Environment)</option>
                             </select>
                         </div>
                     </div>

@@ -13,61 +13,7 @@ if (isset($_POST['login'])) {
 
 	if (!$user || !password_verify($password, $user['password'])) {
 		header("location:index.php");
-<<<<<<< HEAD
 		exit();
-=======
-	} else {
-		foreach ($rows as $row) {
-			if (password_verify($password, $row['password']) && $row['status'] == "admin") {
-				$_SESSION['USERNAME'] = $row['username'];
-				$_SESSION['FIRSTNAME'] = $row['firstname'];
-				$_SESSION['ID'] = $row['ID'];
-
-				header("location:admin/index.php");
-				exit();
-			} else if (password_verify($password, $row['password']) && $row['status'] == "user") {
-				$_SESSION['USERNAME'] = $row['username'];
-				$_SESSION['FIRSTNAME'] = $row['firstname'];
-				$_SESSION['ID'] = $row['ID'];
-
-				header("location:user/index.php");
-				exit();
-			} else if (password_verify($password, $row['password']) && $row['status'] == "head_officer") {
-				$_SESSION['USERNAME'] = $row['username'];
-				$_SESSION['FIRSTNAME'] = $row['firstname'];
-				$_SESSION['ID'] = $row['ID'];
-
-				header("location:head_officer/index.php");
-				exit();
-			} else if (password_verify($password, $row['password']) && $row['status'] == "environment_officer") {
-				$_SESSION['USERNAME'] = $row['username'];
-				$_SESSION['FIRSTNAME'] = $row['firstname'];
-				$_SESSION['ID'] = $row['ID'];
-
-				header("location:environment_officer/index.php");
-				exit();
-			}else if (password_verify($password, $row['password']) && $row['status'] == "health_officer") {
-				$_SESSION['USERNAME'] = $row['username'];
-				$_SESSION['FIRSTNAME'] = $row['firstname'];
-				$_SESSION['ID'] = $row['ID'];
-
-
-				header("location:health_officer/index.php");
-				exit();
-
-			} else if (password_verify($password, $row['password']) && $row['status'] == "secretary") {
-				$_SESSION['USERNAME'] = $row['username'];
-				$_SESSION['FIRSTNAME'] = $row['firstname'];
-				$_SESSION['ID'] = $row['ID'];
-
-				header("location:secretary/index.php");
-				exit();
-			}else{
-				header("location:index.php");
-				exit();
-			}
-		}
->>>>>>> 81295bbb9632ace263084bb86a4494b5ea87d1b4
 	}
 
 	$redirects = [

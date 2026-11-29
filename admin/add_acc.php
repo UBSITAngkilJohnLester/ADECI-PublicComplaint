@@ -26,13 +26,13 @@ $address = "";
 $contact = "";
 
 if (isset($_POST['register'])) {
-    $firstname = htmlspecialchars($_POST['firstname']);
-    $lastname = htmlspecialchars($_POST['lastname']);
-    $username = htmlspecialchars($_POST['username']);
-    $address = htmlspecialchars($_POST['address']);
-    $contact = htmlspecialchars($_POST['contact']);
+    $firstname = $_POST['firstname'];
+    $lastname = $_POST['lastname'];
+    $username = $_POST['username'];
+    $address = $_POST['address'];
+    $contact = $_POST['contact'];
     $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
-    $status = htmlspecialchars($_POST['status']);
+    $status = $_POST['status'];
 
     $sql = "SELECT username FROM accounts WHERE username = ?";
     $prep = $pdo->prepare($sql);

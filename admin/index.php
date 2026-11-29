@@ -28,7 +28,7 @@ $badges = [
 	'health_officer'      => 'bg-info',
 ];
 
-$prep = $pdo->prepare("SELECT * FROM accounts WHERE status != 'user' ORDER BY status");
+$prep = $pdo->prepare("SELECT * FROM accounts ORDER BY status");
 $prep->execute();
 $rows = $prep->fetchAll();
 ?>
@@ -77,7 +77,7 @@ $rows = $prep->fetchAll();
 		<h1>Admin Dashboard</h1>
 
 		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-			<h2 class="mb-0 mt-0">Staff Accounts</h2>
+			<h2 class="mb-0 mt-0">Accounts</h2>
 			<a href="add_acc.php" class="btn btn-primary">+ New Account</a>
 		</div>
 
@@ -94,7 +94,7 @@ $rows = $prep->fetchAll();
 				<tbody>
 					<?php if (!$rows) { ?>
 						<tr>
-							<td colspan="4" class="text-center text-muted py-4">No staff accounts yet.</td>
+							<td colspan="4" class="text-center text-muted py-4">No accounts yet.</td>
 						</tr>
 					<?php } ?>
 					<?php foreach ($rows as $row) {

@@ -14,16 +14,24 @@ $username = "";
 $address = "";
 $contact = "";
 
+if (!isset($_SESSION['ID'])) {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
+
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
 if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
+
+require_once "../check_password.php";
 
 $sql = "SELECT * FROM accounts WHERE ID = ?";
 $prep = $pdo->prepare($sql);

@@ -3,6 +3,12 @@ session_start();
 require_once "../dbconn.php";
 date_default_timezone_set("Asia/Manila");
 
+if (!isset($_SESSION['ID'])) {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
+
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
@@ -13,6 +19,8 @@ if (!isset($_SESSION['ID']) || $account['status'] != 'health_officer') {
     header("location:../index.php");
     exit();
 }
+
+require_once "../check_password.php";
 
 $myDepartment = "Health and Sanitation";
 

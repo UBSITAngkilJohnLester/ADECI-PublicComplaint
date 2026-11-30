@@ -5,6 +5,8 @@
 	$db = "service_monitoring";
 	$charset = "utf8mb4";
 
+	define('UNCLAIMED_ALERT_HOURS', 48); // hours a complaint can stay unclaimed before the captain is alerted
+
 	$dsn = "mysql:host=$host;dbname=$db;charset=$charset;";
 	$attributes = [
 		PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

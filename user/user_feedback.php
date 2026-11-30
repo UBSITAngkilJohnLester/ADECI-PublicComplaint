@@ -35,7 +35,7 @@
 	$complaintId = $_SESSION['feedback_complaint_id'];
 
 	// The complaint must belong to the logged-in user.
-	$select = $pdo->prepare("SELECT ID, reference_no, category FROM complaints WHERE ID = ? AND acc_id = ?");
+	$select = $pdo->prepare("SELECT ID, reference_no, category FROM complaints WHERE ID = ? AND acc_id = ? AND status = 'Resolved'");
 	$select->execute([$complaintId, $_SESSION['ID']]);
 	$complaint = $select->fetch();
 

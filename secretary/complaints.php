@@ -33,9 +33,10 @@ $badge = [
 $department = "Katarungang Pambarangay";
 
 // complaints of this department, Pending first, oldest first
-$prep = $pdo->prepare("SELECT complaints.*, accounts.username
+$prep = $pdo->prepare("SELECT complaints.*, accounts.username, a.firstname AS assigned_name
     FROM complaints
     JOIN accounts ON complaints.acc_id = accounts.ID
+    LEFT JOIN accounts a ON complaints.assigned_to = a.ID
     WHERE complaints.department = :department
     ORDER BY FIELD(complaints.status, 'Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'), complaints.ID ASC");
 $prep->execute([":department" => $department]);
@@ -91,6 +92,9 @@ $complaints = $prep->fetchAll();
                         <?php endif; ?>
                     <?php endif; ?>
                 </p>
+                <?php if (!empty($c['assigned_name'])): ?>
+                    <p class="meta"><strong>Assigned to:</strong> <?php echo htmlspecialchars($c['assigned_name']); ?></p>
+                <?php endif; ?>
                 <p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
 
                 <div class="c-actions">

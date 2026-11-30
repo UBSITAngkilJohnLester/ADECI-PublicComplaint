@@ -129,7 +129,7 @@ $today = date("Y-m-d");
 	</div>
 
 	<h3 class="mb-2">Needs Attention</h3>
-	<p>Pending and Under Investigation complaints, oldest first. Overdue ones are marked.</p>
+	<p>Pending, Under Investigation and Action Taken complaints, oldest first. Overdue ones are marked.</p>
 	<div class="table-responsive">
 		<table class="table table-striped table-bordered align-middle text-center">
 			<tr>

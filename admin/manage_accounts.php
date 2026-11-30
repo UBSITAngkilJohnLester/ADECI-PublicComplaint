@@ -90,7 +90,6 @@ $rows = $prep->fetchAll();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Accounts</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-
     <link rel="stylesheet" href="../assets/css/barangay.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
@@ -114,6 +113,7 @@ $rows = $prep->fetchAll();
                     <ul class="navbar-nav flex-grow-1 align-items-md-center gap-md-3">
                         <li class="nav-item"><a class="nav-link" href="index.php">Dashboard</a></li>
                         <li class="nav-item"><a class="nav-link active" href="manage_accounts.php">Manage Accounts</a></li>
+                        <li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
                         <li class="nav-item ms-md-auto"><a class="nav-link ms-auto" href="logout.php">Logout</a></li>
                     </ul>
                 </div>

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 30, 2026 at 06:37 AM
+-- Generation Time: Nov 30, 2026 at 07:08 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -37,7 +37,7 @@ CREATE TABLE `accounts` (
   `address` varchar(50) NOT NULL,
   `contact_number` varchar(11) NOT NULL,
   `must_change_password` tinyint(1) NOT NULL DEFAULT 0,
-  `verification_status` varchar(10) NOT NULL DEFAULT 'approved'
+  `verification_status` enum('pending','approved','rejected') NOT NULL DEFAULT 'approved'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -50,14 +50,13 @@ INSERT INTO `accounts` (`ID`, `firstname`, `lastname`, `username`, `password`, `
 (3, 'Yumi', 'Jada', 'yumi', '$2y$10$KqiAmXRkRfESNk9W7BLp9.IgQkTBY5HHwHqLj/1sH5T34vg66IKeu', 'user', 'n/a', '977675800', 1, 'approved'),
 (8, 'Jada', 'Isar', 'mayumi', '$2y$10$7yWPE39xy83rBgOAUAmgK.V7ndkLIbqJS7mVH0BRc/H1GZCPqGWTW', 'user', 'n/a', '967675843', 0, 'approved'),
 (9, 'Jada Mayumi M.', 'Isar', 'jade', '$2y$10$E4vmsBostsxYFH4cGIZHguGpbcIHGy6yo7JRbRFZ.cWJxHGfcFKLW', 'secretary', 'n/a', '977685800', 0, 'approved'),
-(10, 'Lester', 'Angkil', 'les', '$2y$10$6AhzZ3bOLBKU1tLs2dovNunIkRFfMgOu8OruVJADZXxP5jACBe3GG', 'environment_officer', '123 st.', '09776888010', 0, 'approved'),
-(11, 'Nash', 'Carlo', 'nash', '$2y$10$wQo7WRYN31zqpilpLz6Zluz2dtpNJw1dWHMpxOPiHWuJP.63YJGIi', 'barangay_captain', 'n/a', '09976675800', 0, 'approved'),
-(12, 'Vin', 'Cabs', 'cabs', '$2y$10$qeoZgl/118bJ.wvFQ1aH1u8QS9P/1fH/Nk/6OiF/V7nIKHX7we2WO', 'health_officer', 'n/a', '976975800', 0, 'approved'),
+(10, 'Lester', 'Angkil', 'les', '$2y$10$LoV/N1MWI//zWsuomkRs5eVh9w7nBAwCZJ0VCbmfbFe0R0Vp/6iVG', 'environment_officer', '123 st.', '09776888010', 0, 'approved'),
+(11, 'Nash', 'Carlo', 'nash', '$2y$10$/BOwmV8tgUszSV5Kce/jxOFk3wOUn8dOrLmfqKYTEAe4rmWjhIM1.', 'barangay_captain', 'n/a', '09976675800', 0, 'approved'),
+(12, 'Vin', 'Cabs', 'cabs', '$2y$10$a3sid4..GbIl3fcdw2RMOO.BNAKPDMCS/kpTPZAAHNtwzLTJ9E4bK', 'health_officer', 'n/a', '976975800', 0, 'approved'),
 (15, 'Jada', 'Isar', 'jadehisui_owo', '$2y$10$m7LR0yk/ViKfPjByquR6IOqxGWKEf8wxh7P/r8yuAsZHt4oFd5uoK', 'user', '121 trancoville', '2147483647', 0, 'approved'),
-(17, 'Jada', 'Isar', 'yumi_health', '$2y$10$SqmFCMFmIeT3YRXBYy8RbeqEQZcx/uZdnYdQr8PNwgvKc829/IRH2', 'health_officer', '121 trancoville', '09665432211', 0, 'approved'),
-(18, 'Jada', 'Mayumi', 'yumi_environment', '$2y$10$4YWtq.dfF8A7U/tWNuLUW.G1wtZxuqJwacXlFHNOkeq//6mX3Mzau', 'environment_officer', '121 Trancoville', '09884654433', 0, 'approved'),
-(19, 'John Lester', 'Angkil', 'angkil', '$2y$10$IAdXvwxG34xoa1N9.K/QMu2bP4oWzr89Aj9ttoChaSD0W5Vu31Qay', 'user', 'N/A', '56789245143', 0, 'approved'),
-(20, 'Marie', 'Santos', 'secretary', '$2y$10$ssQsKFEnNlgrQ5LnjKIJXeFpyDQA80nQ5xbMw5QBHeLtIRJ8RT4ym', 'secretary', 'N/A', '67895432671', 0, 'approved');
+(17, 'Jada', 'Isar', 'yumi_health', '$2y$10$mwK.I4gFq7U1Tp0hbQhDG.YoKLMmKbz/CsVvnIs.ZiOJ7.M2pxOyW', 'health_officer', '121 trancoville', '09665432211', 1, 'approved'),
+(18, 'Jada', 'Mayumi', 'yumi_environment', '$2y$10$eM82nS.3e.RBHBjcZN2BOesbD70VCrLLUVe6Cj0d40Mb5UeqAoGLu', 'environment_officer', '121 Trancoville', '09884654433', 0, 'approved'),
+(22, 'Jada', 'Isar', 'jada2', '$2y$10$nFOi.IU16T8vdNLhUHv7C.izCfPRGg3jUW00L.uek9V/p527Z8Y9S', 'user', '121 Kennon road, Purok 1', '09887654343', 0, 'approved');
 
 -- --------------------------------------------------------
 
@@ -162,6 +161,17 @@ CREATE TABLE `feedback` (
   `date_submitted` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `rejected_registrations`
+--
+
+CREATE TABLE `rejected_registrations` (
+  `contact_number` varchar(20) NOT NULL,
+  `rejected_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 --
 -- Dumping data for table `feedback`
 --
@@ -213,6 +223,12 @@ ALTER TABLE `feedback`
   ADD KEY `feedback_ibfk_2` (`acc_id`);
 
 --
+-- Indexes for table `rejected_registrations`
+--
+ALTER TABLE `rejected_registrations`
+  ADD PRIMARY KEY (`contact_number`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
 
@@ -220,7 +236,7 @@ ALTER TABLE `feedback`
 -- AUTO_INCREMENT for table `accounts`
 --
 ALTER TABLE `accounts`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
 
 --
 -- AUTO_INCREMENT for table `announcements`

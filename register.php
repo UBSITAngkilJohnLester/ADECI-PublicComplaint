@@ -19,6 +19,10 @@ $address = "";
 $contact = "";
 
 if (isset($_POST['register'])) {
+	$retryHours = 24;
+
+	$pdo->prepare("DELETE FROM rejected_registrations WHERE rejected_at < (NOW() - INTERVAL $retryHours HOUR)")->execute();
+
 	$firstname = htmlspecialchars($_POST['firstname']);
 	$lastname = htmlspecialchars($_POST['lastname']);
 	$username = htmlspecialchars($_POST['username']);
@@ -51,6 +55,16 @@ if (isset($_POST['register'])) {
 			$contactexist = true;
 			$contactmessage = "Contact number is already registered.";
 			$contact = "";
+		} else {
+			$prep = $pdo->prepare("SELECT TIMESTAMPDIFF(MINUTE, NOW(), rejected_at + INTERVAL $retryHours HOUR) FROM rejected_registrations WHERE contact_number = ?");
+			$prep->execute([$contact]);
+			$minsLeft = $prep->fetchColumn();
+
+			if ($minsLeft !== false) {
+				$hoursLeft = max(1, (int) ceil($minsLeft / 60));
+				$contactexist = true;
+				$contactmessage = "Your last registration with this number wasn't approved. You can try again in about $hoursLeft hour" . ($hoursLeft > 1 ? "s" : "") . ", or visit the barangay hall.";
+			}
 		}
 	}
 
@@ -60,7 +74,7 @@ if (isset($_POST['register'])) {
 	}
 
 	if (!$usernameexist && !$invalidcontact && !$contactexist && !$invalidpassword) {
-		$sql2 = "INSERT INTO accounts(firstname, lastname, username, password, contact_number, address, status) VALUES(?,?,?,?,?,?,?)";
+		$sql2 = "INSERT INTO accounts(firstname, lastname, username, password, contact_number, address, status, verification_status) VALUES(?,?,?,?,?,?,?,?)";
 		$prep2 = $pdo->prepare($sql2);
 		$prep2->execute([
 			$firstname,
@@ -69,14 +83,11 @@ if (isset($_POST['register'])) {
 			$password,
 			$contact,
 			$address,
-			$status
+			$status,
+			'pending'
 		]);
 
-		$_SESSION['USERNAME'] = $username;
-		$_SESSION['FIRSTNAME'] = $firstname;
-		$_SESSION['ID'] = $pdo->lastInsertId();
-
-		header("location:user/index.php");
+		header("location:index.php?registered=1");
 		exit();
 	}
 }

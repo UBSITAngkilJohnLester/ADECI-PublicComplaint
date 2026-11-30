@@ -31,6 +31,10 @@ $badges = [
 $prep = $pdo->prepare("SELECT * FROM accounts ORDER BY status");
 $prep->execute();
 $rows = $prep->fetchAll();
+
+$prepPending = $pdo->prepare("SELECT COUNT(*) FROM accounts WHERE status = 'user' AND verification_status = 'pending'");
+$prepPending->execute();
+$pendingCount = (int) $prepPending->fetchColumn();
 ?>
 
 <!DOCTYPE html>
@@ -65,6 +69,7 @@ $rows = $prep->fetchAll();
 					<ul class="navbar-nav flex-grow-1 align-items-md-center gap-md-3">
 						<li class="nav-item"><a class="nav-link active" href="index.php">Dashboard</a></li>
 						<li class="nav-item"><a class="nav-link" href="manage_accounts.php">Manage Accounts</a></li>
+						<li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
 						<li class="nav-item ms-md-auto"><a class="nav-link ms-auto" href="logout.php">Logout</a></li>
 					</ul>
 				</div>
@@ -75,11 +80,18 @@ $rows = $prep->fetchAll();
 	<div class="container-fluid p-4">
 		<h1>Admin Dashboard</h1>
 
+		<?php if ($pendingCount > 0) { ?>
+			<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+				<span><strong><?php echo $pendingCount ?></strong> registration<?php echo $pendingCount > 1 ? 's' : '' ?> waiting for approval.</span>
+				<a href="pending_accounts.php" class="btn btn-primary btn-sm">Review</a>
+			</div>
+		<?php } ?>
+
 		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 			<h2 class="mb-0 mt-0">Staff Accounts</h2>
 			<div class="d-flex flex-wrap gap-2">
-				<a href="manage_accounts.php" class="btn btn-primary">Manage</a>
 				<a href="add_acc.php" class="btn btn-primary">+ New Account</a>
+				<a href="manage_accounts.php" class="btn btn-secondary">Manage</a>
 			</div>
 		</div>
 
@@ -96,7 +108,7 @@ $rows = $prep->fetchAll();
 				<tbody>
 					<?php if (!$rows) { ?>
 						<tr>
-							<td colspan="4" class="text-center text-muted py-4">No accounts yet.</td>
+							<td colspan="4" class="text-center text-muted py-4">No staff accounts yet.</td>
 						</tr>
 					<?php } ?>
 					<?php foreach ($rows as $row) {
@@ -116,6 +128,5 @@ $rows = $prep->fetchAll();
 	</div>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
-</body>
 
 </html>

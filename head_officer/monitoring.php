@@ -65,7 +65,7 @@ $departments = $prep->fetchAll();
 $prep = $pdo->prepare("SELECT complaints.*, accounts.username
 	FROM complaints
 	JOIN accounts ON complaints.acc_id = accounts.ID
-	WHERE complaints.status IN ('Pending', 'Under Investigation')
+	WHERE complaints.status IN ('Pending', 'Under Investigation', 'Action Taken')
 	ORDER BY complaints.date_submitted ASC, complaints.ID ASC");
 $prep->execute();
 $unresolved = $prep->fetchAll();

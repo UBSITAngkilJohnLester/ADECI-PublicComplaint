@@ -2,6 +2,8 @@
 session_start();
 require_once "dbconn.php";
 
+$registered = isset($_GET['registered']);
+$statusError = "";
 $username = "";
 $usernameError = "";
 $passwordError = "";
@@ -31,6 +33,10 @@ if (isset($_POST['login'])) {
 		$passwordError = "Incorrect password.";
 	} elseif (!isset($redirects[$user['status']])) {
 		$roleError = "Your account role is not recognized. Please contact the administrator.";
+	} elseif ($user['verification_status'] === 'pending') {
+		$statusError = "Your registration is still waiting for approval from the barangay. Please try again later.";
+	} elseif ($user['verification_status'] === 'rejected') {
+		$statusError = "Your registration was not approved. Please visit the barangay hall for help.";
 	} else {
 		session_regenerate_id(true);
 		$_SESSION['USERNAME']  = $user['username'];
@@ -77,6 +83,16 @@ if (isset($_POST['login'])) {
 			<?php if ($roleError !== '') { ?>
 				<div class="alert alert-warning" role="alert">
 					<?php echo htmlspecialchars($roleError, ENT_QUOTES, 'UTF-8'); ?>
+				</div>
+			<?php } ?>
+			<?php if ($registered) { ?>
+				<div class="alert alert-success" role="alert">
+					Registration submitted! You can log in once the barangay confirms you're a resident.
+				</div>
+			<?php } ?>
+			<?php if ($statusError !== '') { ?>
+				<div class="alert alert-warning" role="alert">
+					<?php echo htmlspecialchars($statusError, ENT_QUOTES, 'UTF-8'); ?>
 				</div>
 			<?php } ?>
 			<h1 class="text-center mb-3">Barangay Camp 7: Service Monitoring System</h1>

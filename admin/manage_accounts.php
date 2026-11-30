@@ -52,7 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_id'])) {
         $temp = generateTempPassword();
         $hash = password_hash($temp, PASSWORD_DEFAULT);
 
-        $prep = $pdo->prepare("UPDATE accounts SET password = ?, must_change_password = 1 WHERE ID = ?");
+        // reset_requested = NULL clears the "Reset requested" badge
+        $prep = $pdo->prepare("UPDATE accounts SET password = ?, must_change_password = 1, reset_requested = NULL WHERE ID = ?");
         $prep->execute([$hash, $targetId]);
 
         $message = "Password for <strong>" . htmlspecialchars($target['username']) .
@@ -64,14 +65,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_id'])) {
 // badge colour per role
 $badges = [
     'admin'               => 'bg-danger',
-    'barangay_captain'        => 'bg-primary',
+    'barangay_captain'    => 'bg-primary',
     'secretary'           => 'bg-secondary',
     'environment_officer' => 'bg-success',
     'health_officer'      => 'bg-info',
     'user'                => 'bg-dark',
 ];
 
-$prep = $pdo->prepare("SELECT * FROM accounts ORDER BY status");
+// accounts that asked for a password reset come first
+$prep = $pdo->prepare("SELECT * FROM accounts ORDER BY reset_requested IS NULL, reset_requested, status");
 $prep->execute();
 $rows = $prep->fetchAll();
 ?>
@@ -154,11 +156,18 @@ $rows = $prep->fetchAll();
                         $label = ucwords(str_replace('_', ' ', $row['status']));
                     ?>
                         <tr>
-                            <td data-label="Username" class="fw-semibold"><?php echo htmlspecialchars($row['username']) ?></td>
+                            <td data-label="Username" class="fw-semibold">
+                                <span>
+                                    <?php echo htmlspecialchars($row['username']) ?>
+                                    <?php if (!empty($row['reset_requested'])) { ?>
+                                        <span class="badge bg-warning text-dark ms-1">Reset requested</span>
+                                    <?php } ?>
+                                </span>
+                            </td>
                             <td data-label="Address"><?php echo htmlspecialchars($row['address']) ?></td>
                             <td data-label="Contact"><?php echo htmlspecialchars($row['contact_number']) ?></td>
                             <td data-label="Role"><span class="badge <?php echo $badge ?>"><?php echo htmlspecialchars($label) ?></span></td>
-                            <td>
+                            <td data-label="Reset">
                                 <?php if ($row['status'] == "admin") { ?>
                                     <button class="btn btn-secondary btn-reset" disabled>Reset Password</button>
                                 <?php } else { ?>

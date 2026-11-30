@@ -112,12 +112,15 @@ if (isset($_POST['login'])) {
 				</div>
 				<div class="mb-3">
 					<label for="password" class="form-label">Password</label>
-					<input type="password" class="form-control <?php echo $passwordError !== '' ? 'is-invalid' : '' ?>" id="password" name="password" <?php echo $passwordError !== '' ? 'autofocus' : '' ?> required>
-					<?php if ($passwordError !== '') { ?>
-						<div class="invalid-feedback"><?php echo htmlspecialchars($passwordError, ENT_QUOTES, 'UTF-8'); ?></div>
-					<?php } ?>
+					<div class="input-group has-validation">
+						<input type="password" class="form-control <?php echo $passwordError !== '' ? 'is-invalid' : '' ?>" id="password" name="password" <?php echo $passwordError !== '' ? 'autofocus' : '' ?> required>
+						<button class="btn btn-secondary" type="button" id="togglePassword">Show</button>
+						<?php if ($passwordError !== '') { ?>
+							<div class="invalid-feedback"><?php echo htmlspecialchars($passwordError, ENT_QUOTES, 'UTF-8'); ?></div>
+						<?php } ?>
+					</div>
+					<div class="text-end mt-1"><a href="forgot_password.php">Forgot password?</a></div>
 				</div>
-
 				<button type="submit" name="login" class="btn btn-primary w-100">Login</button>
 
 				<div class="text-center mt-3">
@@ -127,6 +130,14 @@ if (isset($_POST['login'])) {
 		</div>
 	</div>
 
+	<script>
+		document.getElementById('togglePassword').addEventListener('click', function() {
+			var input = document.getElementById('password');
+			var show = input.type === 'password';
+			input.type = show ? 'text' : 'password';
+			this.textContent = show ? 'Hide' : 'Show';
+		});
+	</script>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 
 </body>

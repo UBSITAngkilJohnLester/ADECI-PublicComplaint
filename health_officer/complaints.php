@@ -14,7 +14,7 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'health_officer') {
+if (!$account || $account['status'] != 'health_officer') {
     session_destroy();
     header("location:../index.php");
     exit();
@@ -33,18 +33,9 @@ $badge = [
 // this officer's department is fixed (must match complaints.department exactly)
 $department = "Health and Sanitation";
 
-// CSRF token (same one the update page uses)
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 // Claim button: the officer takes an unclaimed complaint of this department
 if (isset($_POST['claim_id'])) {
-    $token = $_POST['csrf_token'] ?? '';
-    if (!hash_equals($_SESSION['csrf_token'], $token)) {
-        http_response_code(403);
-        exit("Invalid request.");
-    }
+    csrf_check();
 
     $claimId = (int) $_POST['claim_id'];
 
@@ -151,14 +142,14 @@ $complaints = $prep->fetchAll();
                 </p>
                 <?php if ($c['photo_path'] != ''): ?>
                     <p class="meta mb-1"><strong>Photo:</strong></p>
-                    <img src="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" width="140" class="img-thumbnail mb-2" alt="Photo of the problem">
+                    <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" width="140" class="img-thumbnail mb-2" alt="Photo of the problem" loading="lazy">
                 <?php endif; ?>
                 <p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
 
                 <div class="c-actions">
                     <?php if ($unclaimed): ?>
                         <form method="post">
-                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="claim_id" value="<?php echo (int) $c['ID']; ?>">
                             <button type="submit" class="btn btn-success btn-lg">Claim</button>
                         </form>

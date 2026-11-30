@@ -13,10 +13,10 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
-    session_destroy();
-    header("location:../index.php");
-    exit();
+if (!$account || $account['status'] != 'barangay_captain') {
+	session_destroy();
+	header("location:../index.php");
+	exit();
 }
 
 require_once "../check_password.php";

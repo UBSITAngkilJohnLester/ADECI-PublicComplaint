@@ -192,6 +192,13 @@ $announcements = $prep->fetchAll();
 							</p>
 							<p class="cc-ref">Reference No.: <?php echo htmlspecialchars($row['reference_no']); ?></p>
 
+							<?php if (!empty($row['officer_remarks'])): ?>
+								<p class="cc-meta">
+									<strong><?php echo $row['status'] == 'Rejected' ? 'Reason for rejection:' : 'Note from the barangay:'; ?></strong><br>
+									<?php echo nl2br(htmlspecialchars($row['officer_remarks'])); ?>
+								</p>
+							<?php endif; ?>
+
 							<?php if ($row['photo_path'] != ''): ?>
 								<a href="<?php echo htmlspecialchars($row['photo_path']); ?>" target="_blank">
 									<img src="<?php echo htmlspecialchars($row['photo_path']); ?>" alt="Photo of the complaint" class="cc-photo">
@@ -215,7 +222,7 @@ $announcements = $prep->fetchAll();
 								<?php elseif ($row['feedback_id']): ?>
 									<span class="wait">Feedback sent. Thank you!</span>
 
-								<?php else: ?>
+								<?php elseif ($row['status'] == 'Resolved'): ?>
 									<a href="user_feedback.php?id=<?php echo $row['ID']; ?>" class="act-btn fb-btn">Give Feedback</a>
 								<?php endif; ?>
 							</div>

@@ -104,11 +104,18 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		$deadline = null;
 	}
 
+	// Notes for the resident (what was done, or why it was rejected)
+	$remarks = trim($_POST['officer_remarks'] ?? '');
+	$remarks = mb_substr($remarks, 0, 1000);
+	if ($remarks == '') {
+		$remarks = null;
+	}
+
 	// Only allow these statuses and priorities.
 	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
 	$priorities = ['Low', 'Medium', 'High'];
 
-	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities))) {
+	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
 
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
@@ -127,12 +134,13 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		$assigned = $_POST['assigned_to'] ?? '';
 		$assigned = in_array($assigned, array_column($officers, 'ID')) ? (int)$assigned : null;
 
-		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
+		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
 		$update->execute([
 			':status' => $status,
 			':priority' => $priority,
 			':deadline' => $deadline,
 			':assigned' => $assigned,
+			':remarks' => $remarks,
 			':responded' => $responded,
 			':resolved' => $resolved,
 			':id' => $id
@@ -142,7 +150,11 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		header("location:manage_complaints.php?department=" . urlencode($row['department']));
 		exit();
 	} else {
-		$error = "Invalid status or priority.";
+		if ($status == 'Rejected' && $remarks == null) {
+			$error = "Please explain why this complaint is rejected.";
+		} else {
+			$error = "Invalid status or priority.";
+		}
 	}
 }
 
@@ -250,6 +262,12 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 									</option>
 								<?php endforeach; ?>
 							</select>
+						</div>
+
+						<div class="mb-4">
+							<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
+							<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+							<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
 						</div>
 
 						<!-- [DESIGN 9] Big buttons -->

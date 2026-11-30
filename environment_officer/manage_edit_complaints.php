@@ -103,11 +103,18 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		$deadline = null;
 	}
 
+	// Notes for the resident (what was done, or why it was rejected)
+	$remarks = trim($_POST['officer_remarks'] ?? '');
+	$remarks = mb_substr($remarks, 0, 1000);
+	if ($remarks == '') {
+		$remarks = null;
+	}
+
 	// Only allow these statuses and priorities.
 	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
 	$priorities = ['Low', 'Medium', 'High'];
 
-	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities))) {
+	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
 
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
@@ -122,11 +129,12 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 			$resolved = date("Y-m-d H:i:s");
 		}
 
-		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
+		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
 		$update->execute([
 			':status' => $status,
 			':priority' => $priority,
 			':deadline' => $deadline,
+			':remarks' => $remarks,
 			':responded' => $responded,
 			':resolved' => $resolved,
 			':id' => $id
@@ -136,7 +144,11 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		header("location:index.php");
 		exit();
 	} else {
-		$error = "Invalid status or priority.";
+		if ($status == 'Rejected' && $remarks == null) {
+			$error = "Please explain why this complaint is rejected.";
+		} else {
+			$error = "Invalid status or priority.";
+		}
 	}
 }
 
@@ -231,6 +243,12 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 							<label for="deadline" class="form-label fw-bold">Deadline</label>
 							<!-- [SECURITY 6] htmlspecialchars on the deadline -->
 							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+						</div>
+
+						<div class="mb-4">
+							<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
+							<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+							<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
 						</div>
 
 						<!-- [DESIGN 9] Big buttons -->

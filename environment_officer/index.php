@@ -3,9 +3,9 @@ session_start();
 require_once "../dbconn.php";
 
 if (!isset($_SESSION['ID'])) {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
 
 //check account status
@@ -33,9 +33,10 @@ $badge = [
 $department = "Environment";
 
 // complaints of this department, Pending first, oldest first
-$prep = $pdo->prepare("SELECT complaints.*, accounts.username
+$prep = $pdo->prepare("SELECT complaints.*, accounts.username, a.firstname AS assigned_name
     FROM complaints
     JOIN accounts ON complaints.acc_id = accounts.ID
+    LEFT JOIN accounts a ON complaints.assigned_to = a.ID
     WHERE complaints.department = :department
     ORDER BY FIELD(complaints.status, 'Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'), complaints.ID ASC");
 $prep->execute([":department" => $department]);
@@ -155,6 +156,7 @@ foreach ($complaints as $c) {
                     <th>Address</th>
                     <th>Status</th>
                     <th>Priority</th>
+                    <th>Assigned To</th>
                     <th>Deadline</th>
                     <th>Date</th>
                     <th>Photo</th>
@@ -162,7 +164,7 @@ foreach ($complaints as $c) {
                 </tr>
                 <?php if (count($complaints) == 0): ?>
                     <tr>
-                        <td colspan="11">No complaints for this department.</td>
+                        <td colspan="12">No complaints for this department.</td>
                     </tr>
                 <?php endif; ?>
                 <?php foreach ($complaints as $c): ?>
@@ -183,6 +185,15 @@ foreach ($complaints as $c) {
                             </span>
                         </td>
                         <td><?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?></td>
+                        <td>
+                            <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
+                                <span class="badge bg-success">Me</span>
+                            <?php elseif ($c['assigned_to'] == ''): ?>
+                                Not assigned
+                            <?php else: ?>
+                                <?php echo htmlspecialchars($c['assigned_name']); ?>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <?php if ($c['deadline'] == ''): ?>
                                 Not set

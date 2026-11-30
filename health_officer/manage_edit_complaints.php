@@ -16,21 +16,16 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'health_officer') {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+if (!$account || $account['status'] != 'health_officer') {
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
 
 require_once "../check_password.php";
 
 // the office this officer belongs to
 $myDepartment = "Health and Sanitation";
-
-// [SECURITY 3] Make a CSRF token once per session
-if (empty($_SESSION['csrf_token'])) {
-	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 
 // [DESIGN 1] Colors for each status
 $badge = [
@@ -77,11 +72,7 @@ $isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
 $canEdit = ($row['assigned_to'] == $_SESSION['ID'] && !$isClosed);
 
 if (isset($_POST['release'])) {
-	$token = $_POST['csrf_token'] ?? '';
-	if (!hash_equals($_SESSION['csrf_token'], $token)) {
-		http_response_code(403);
-		exit("Invalid request.");
-	}
+	csrf_check();
 
 	if ($canEdit && $row['status'] != 'Resolved' && $row['status'] != 'Rejected') {
 		$release = $pdo->prepare("UPDATE complaints SET assigned_to = NULL WHERE ID = :id AND assigned_to = :me");

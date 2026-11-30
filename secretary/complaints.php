@@ -36,11 +36,6 @@ $department = "Katarungang Pambarangay";
 // Claim button: the officer takes an unclaimed complaint of this department
 if (isset($_POST['claim_id'])) {
     csrf_check();
-    $token = $_POST['csrf_token'] ?? '';
-    if (!hash_equals($_SESSION['csrf_token'], $token)) {
-        http_response_code(403);
-        exit("Invalid request.");
-    }
 
     $claimId = (int) $_POST['claim_id'];
 

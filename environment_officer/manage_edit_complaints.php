@@ -15,7 +15,7 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'environment_officer') {
+if (!$account || $account['status'] != 'environment_officer') {
 	session_destroy();
 	header("location:../index.php");
 	exit();
@@ -73,11 +73,7 @@ $canEdit = ($row['assigned_to'] == $_SESSION['ID'] && !$isClosed);
 
 // Release button: the officer gives the complaint back so any officer can claim it
 if (isset($_POST['release'])) {
-	$token = $_POST['csrf_token'] ?? '';
-	if (!hash_equals($_SESSION['csrf_token'], $token)) {
-		http_response_code(403);
-		exit("Invalid request.");
-	}
+	csrf_check();
 
 	if ($canEdit && $row['status'] != 'Resolved' && $row['status'] != 'Rejected') {
 		$release = $pdo->prepare("UPDATE complaints SET assigned_to = NULL WHERE ID = :id AND assigned_to = :me");
@@ -225,8 +221,8 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 					</p>
 					<?php if ($row['photo_path'] != ''): ?>
 						<p class="mt-3 mb-1"><strong>Photo:</strong></p>
-						<a href="../user/<?php echo htmlspecialchars($row['photo_path']); ?>" target="_blank" title="Click to see it bigger">
-							<img src="../user/<?php echo htmlspecialchars($row['photo_path']); ?>" width="260" class="img-thumbnail" alt="Photo of the problem">
+						<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
+							<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem" loading="lazy">
 						</a>
 						<p class="small mb-0">Click the photo to see it bigger.</p>
 					<?php endif; ?>
@@ -253,50 +249,51 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 						<?php endif; ?>
 						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
 
-						<div class="mb-3">
-							<label for="status" class="form-label fw-bold">Status</label>
-							<select name="status" id="status" class="form-select form-select-lg">
-								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; else echo 'disabled hidden'; ?>>Pending</option>
-								<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
-								<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
-								<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
-								<option value="Rejected" <?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>Rejected</option>
-							</select>
-						</div>
+							<div class="mb-3">
+								<label for="status" class="form-label fw-bold">Status</label>
+								<select name="status" id="status" class="form-select form-select-lg">
+									<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected';
+															else echo 'disabled hidden'; ?>>Pending</option>
+									<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
+									<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
+									<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
+									<option value="Rejected" <?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>Rejected</option>
+								</select>
+							</div>
 
-						<div class="mb-3">
-							<label for="priority" class="form-label fw-bold">Priority</label>
-							<select name="priority" id="priority" class="form-select form-select-lg">
-								<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>Not set</option>
-								<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>Low</option>
-								<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>Medium</option>
-								<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>High</option>
-							</select>
-						</div>
+							<div class="mb-3">
+								<label for="priority" class="form-label fw-bold">Priority</label>
+								<select name="priority" id="priority" class="form-select form-select-lg">
+									<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>Not set</option>
+									<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>Low</option>
+									<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>Medium</option>
+									<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>High</option>
+								</select>
+							</div>
 
-						<div class="mb-4">
-							<label for="deadline" class="form-label fw-bold">Deadline</label>
-							<!-- [SECURITY 6] htmlspecialchars on the deadline -->
-							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
-						</div>
+							<div class="mb-4">
+								<label for="deadline" class="form-label fw-bold">Deadline</label>
+								<!-- [SECURITY 6] htmlspecialchars on the deadline -->
+								<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+							</div>
 
-						<div class="mb-4">
-							<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
-							<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
-							<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
-						</div>
+							<div class="mb-4">
+								<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
+								<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+								<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
+							</div>
 
-						<!-- [DESIGN 9] Big buttons -->
-						<div class="d-flex flex-wrap gap-2">
-							<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
-							<?php if ($row['status'] != 'Resolved'): ?>
-								<button type="submit" name="resolve" class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
-							<?php endif; ?>
-							<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
-								<button type="submit" name="release" class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
-							<?php endif; ?>
-							<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
-						</div>
+							<!-- [DESIGN 9] Big buttons -->
+							<div class="d-flex flex-wrap gap-2">
+								<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
+								<?php if ($row['status'] != 'Resolved'): ?>
+									<button type="submit" name="resolve" class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
+								<?php endif; ?>
+								<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
+									<button type="submit" name="release" class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
+								<?php endif; ?>
+								<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
+							</div>
 						</fieldset>
 					</form>
 				</div>

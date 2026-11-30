@@ -13,7 +13,7 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'environment_officer') {
+if (!$account || $account['status'] != 'environment_officer') {
     session_destroy();
     header("location:../index.php");
     exit();

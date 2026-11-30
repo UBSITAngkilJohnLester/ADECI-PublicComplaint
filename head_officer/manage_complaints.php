@@ -14,10 +14,10 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
-    session_destroy();
-    header("location:../index.php");
-    exit();
+if (!$account || $account['status'] != 'barangay_captain') {
+	session_destroy();
+	header("location:../index.php");
+	exit();
 }
 
 require_once "../check_password.php";
@@ -70,18 +70,53 @@ if ($department == "") {
 		html {
 			font-size: 112.5%;
 		}
-		.photo-link { display: inline-block; cursor: zoom-in; }
-		.lightbox { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; background: rgba(0, 0, 0, .88); cursor: zoom-out; }
-		.lightbox[hidden] { display: none; }
-		.lightbox img { max-width: 96vw; max-height: 82vh; object-fit: contain; background: #fff; border: 4px solid #fff; border-radius: 6px; }
-		.lightbox button.lightbox-close { background: #f1b600; color: #1a1a1a; border: 0; font-size: 1.3rem; padding: .6rem 1.6rem; }
+
+		.photo-link {
+			display: inline-block;
+			cursor: zoom-in;
+		}
+
+		.lightbox {
+			position: fixed;
+			inset: 0;
+			z-index: 2000;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 1rem;
+			padding: 1rem;
+			background: rgba(0, 0, 0, .88);
+			cursor: zoom-out;
+		}
+
+		.lightbox[hidden] {
+			display: none;
+		}
+
+		.lightbox img {
+			max-width: 96vw;
+			max-height: 82vh;
+			object-fit: contain;
+			background: #fff;
+			border: 4px solid #fff;
+			border-radius: 6px;
+		}
+
+		.lightbox button.lightbox-close {
+			background: #f1b600;
+			color: #1a1a1a;
+			border: 0;
+			font-size: 1.3rem;
+			padding: .6rem 1.6rem;
+		}
 	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 
 <body>
-<?php require_once "sidebar.php"; ?>
+	<?php require_once "sidebar.php"; ?>
 	<div class="container-fluid p-4">
 
 		<h1>Manage Complaints</h1>
@@ -145,8 +180,9 @@ if ($department == "") {
 					<p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
 
 					<?php if ($c['photo_path'] != ''): ?>
-						<a href="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" class="photo-link" title="Click to see it bigger">
-							<img src="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem">
+						<p class="mt-3 mb-1"><strong>Photo:</strong></p>
+						<a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
+							<img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem" loading="lazy">
 						</a>
 						<p class="meta small mb-0">Click the photo to see it bigger.</p>
 					<?php endif; ?>
@@ -163,29 +199,33 @@ if ($department == "") {
 
 		<?php endif; ?>
 	</div>
-<div class="lightbox" id="lightbox" hidden>
-	<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
-	<img id="lightboxImg" alt="Photo of the problem">
-</div>
-<script>
-	// click a photo to see it big; click anywhere, press Close or Esc to go back
-	(function () {
-		var box = document.getElementById('lightbox');
-		var big = document.getElementById('lightboxImg');
-		document.addEventListener('click', function (e) {
-			var link = e.target.closest('.photo-link');
-			if (link) {
-				e.preventDefault();
-				big.src = link.getAttribute('href');
-				box.hidden = false;
-			} else if (e.target.closest('#lightbox')) {
-				box.hidden = true;
-			}
-		});
-		document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { box.hidden = true; } });
-	})();
-</script>
-<?php require_once "sidebar_end.php"; ?>
+	<div class="lightbox" id="lightbox" hidden>
+		<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
+		<img id="lightboxImg" alt="Photo of the problem">
+	</div>
+	<script>
+		// click a photo to see it big; click anywhere, press Close or Esc to go back
+		(function() {
+			var box = document.getElementById('lightbox');
+			var big = document.getElementById('lightboxImg');
+			document.addEventListener('click', function(e) {
+				var link = e.target.closest('.photo-link');
+				if (link) {
+					e.preventDefault();
+					big.src = link.getAttribute('href');
+					box.hidden = false;
+				} else if (e.target.closest('#lightbox')) {
+					box.hidden = true;
+				}
+			});
+			document.addEventListener('keydown', function(e) {
+				if (e.key === 'Escape') {
+					box.hidden = true;
+				}
+			});
+		})();
+	</script>
+	<?php require_once "sidebar_end.php"; ?>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>

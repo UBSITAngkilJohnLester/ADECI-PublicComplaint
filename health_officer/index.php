@@ -31,13 +31,47 @@ $badge = [
 
 $department = "Health and Sanitation";
 
+// CSRF token (same one the update page uses)
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+// Claim button: the officer takes an unclaimed complaint of this department
+if (isset($_POST['claim_id'])) {
+    $token = $_POST['csrf_token'] ?? '';
+    if (!hash_equals($_SESSION['csrf_token'], $token)) {
+        http_response_code(403);
+        exit("Invalid request.");
+    }
+
+    $claimId = (int) $_POST['claim_id'];
+
+    // the WHERE makes sure only ONE officer can win the claim
+    $claim = $pdo->prepare("UPDATE complaints SET assigned_to = :me
+        WHERE ID = :id AND department = :department AND assigned_to IS NULL
+        AND status NOT IN ('Resolved', 'Rejected')");
+    $claim->execute([":me" => $_SESSION['ID'], ":id" => $claimId, ":department" => $department]);
+
+    // write it in the logs (only if the claim really happened)
+    if ($claim->rowCount() == 1) {
+        $log = $pdo->prepare("INSERT INTO complaint_logs (complaint_id, reference_no, acc_id, action)
+            SELECT ID, reference_no, :me, 'Claimed' FROM complaints WHERE ID = :id");
+        $log->execute([":me" => $_SESSION['ID'], ":id" => $claimId]);
+    }
+
+    header("location:index.php");
+    exit();
+}
+
 // complaints of this department, Pending first, oldest first
-$prep = $pdo->prepare("SELECT complaints.*, accounts.username, a.firstname AS assigned_name
+$prep = $pdo->prepare("SELECT complaints.*, accounts.username, a.firstname AS assigned_name,
+        TIMESTAMPDIFF(HOUR, complaints.date_submitted, NOW()) AS wait_hours
     FROM complaints
     JOIN accounts ON complaints.acc_id = accounts.ID
     LEFT JOIN accounts a ON complaints.assigned_to = a.ID
     WHERE complaints.department = :department
-    ORDER BY FIELD(complaints.status, 'Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'), complaints.ID ASC");
+    ORDER BY (complaints.assigned_to IS NULL AND complaints.status NOT IN ('Resolved', 'Rejected')) DESC,
+        FIELD(complaints.status, 'Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'), complaints.ID ASC");
 $prep->execute([":department" => $department]);
 $complaints = $prep->fetchAll();
 
@@ -166,8 +200,10 @@ foreach ($complaints as $c) {
                         <td colspan="12">No complaints for this department.</td>
                     </tr>
                 <?php endif; ?>
-                <?php foreach ($complaints as $c): ?>
-                    <tr>
+                <?php foreach ($complaints as $c):
+                    $unclaimed = ($c['assigned_to'] == '' && $c['status'] != 'Resolved' && $c['status'] != 'Rejected');
+                ?>
+                    <tr class="<?php echo $unclaimed ? 'table-warning' : ''; ?>">
                         <td><?php echo htmlspecialchars($c['reference_no']); ?></td>
                         <td><?php echo htmlspecialchars($c['username']); ?></td>
                         <td><?php echo htmlspecialchars($c['category']); ?></td>
@@ -188,7 +224,17 @@ foreach ($complaints as $c) {
                             <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
                                 <span class="badge bg-success">Me</span>
                             <?php elseif ($c['assigned_to'] == ''): ?>
-                                Not assigned
+                                <?php if ($unclaimed): ?>
+                                    <span class="badge <?php echo $c['wait_hours'] >= UNCLAIMED_ALERT_HOURS ? 'bg-danger' : 'bg-warning text-dark'; ?>">Unclaimed</span>
+                                    <br><small>waiting <?php echo $c['wait_hours'] < 24 ? $c['wait_hours'] . ' hr' : floor($c['wait_hours'] / 24) . ' day' . (floor($c['wait_hours'] / 24) > 1 ? 's' : ''); ?></small>
+                                    <form method="post" class="mt-1">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                                        <input type="hidden" name="claim_id" value="<?php echo (int) $c['ID']; ?>">
+                                        <button type="submit" class="btn btn-success btn-sm">Claim</button>
+                                    </form>
+                                <?php else: ?>
+                                    Not assigned
+                                <?php endif; ?>
                             <?php else: ?>
                                 <?php echo htmlspecialchars($c['assigned_name']); ?>
                             <?php endif; ?>

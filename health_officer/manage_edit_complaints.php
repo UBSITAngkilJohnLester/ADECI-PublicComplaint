@@ -69,8 +69,35 @@ if ($row['department'] != $myDepartment) {
 
 $error = "";
 
+$isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
+
+$canEdit = ($row['assigned_to'] == $_SESSION['ID'] && !$isClosed);
+
+if (isset($_POST['release'])) {
+	$token = $_POST['csrf_token'] ?? '';
+	if (!hash_equals($_SESSION['csrf_token'], $token)) {
+		http_response_code(403);
+		exit("Invalid request.");
+	}
+
+	if ($canEdit && $row['status'] != 'Resolved' && $row['status'] != 'Rejected') {
+		$release = $pdo->prepare("UPDATE complaints SET assigned_to = NULL WHERE ID = :id AND assigned_to = :me");
+		$release->execute([':id' => $row['ID'], ':me' => $_SESSION['ID']]);
+
+		// write it in the logs (only if the release really happened)
+		if ($release->rowCount() == 1) {
+			$log = $pdo->prepare("INSERT INTO complaint_logs (complaint_id, reference_no, acc_id, action) VALUES (:id, :ref, :me, 'Released')");
+			$log->execute([':id' => $row['ID'], ':ref' => $row['reference_no'], ':me' => $_SESSION['ID']]);
+		}
+	}
+
+	unset($_SESSION['manage_id']);
+	header("location:index.php");
+	exit();
+}
+
 // Save when either the Update or the Mark as Resolved button is pressed.
-if (isset($_POST['update']) || isset($_POST['resolve'])) {
+if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 
 	// [SECURITY 4] Stop the request if the CSRF token is missing or wrong.
 	$token = $_POST['csrf_token'] ?? '';
@@ -111,6 +138,9 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
 	// Only allow these statuses and priorities.
 	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	if ($row['status'] != 'Pending') {
+		$statuses = ['Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	}
 	$priorities = ['Low', 'Medium', 'High'];
 
 	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
@@ -223,10 +253,23 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 						<!-- [SECURITY 5] Hidden CSRF token -->
 						<input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
 
+						<?php if (!$canEdit): ?>
+							<div class="alert alert-warning">
+								<?php if ($isClosed): ?>
+									This complaint is closed. Only the captain can reopen it.
+								<?php elseif ($row['assigned_to'] == ''): ?>
+									This complaint is not claimed yet. Claim it from the dashboard to update it.
+								<?php else: ?>
+									This complaint is assigned to another officer, so you can only view it.
+								<?php endif; ?>
+							</div>
+						<?php endif; ?>
+						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
+
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
 							<select name="status" id="status" class="form-select form-select-lg">
-								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; ?>>Pending</option>
+								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; else echo 'disabled hidden'; ?>>Pending</option>
 								<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
 								<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
 								<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
@@ -262,8 +305,12 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 							<?php if ($row['status'] != 'Resolved'): ?>
 								<button type="submit" name="resolve" class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
 							<?php endif; ?>
+							<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
+								<button type="submit" name="release" class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
+							<?php endif; ?>
 							<a href="index.php" class="btn btn-warning btn-lg">Cancel</a>
 						</div>
+						</fieldset>
 					</form>
 				</div>
 			</div>

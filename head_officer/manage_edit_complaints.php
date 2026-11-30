@@ -113,6 +113,9 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
 	// Only allow these statuses and priorities.
 	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	if ($row['status'] != 'Pending') {
+		$statuses = ['Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	}
 	$priorities = ['Low', 'Medium', 'High'];
 
 	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
@@ -128,6 +131,10 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		// First time it becomes Resolved = resolved.
 		if ($status == 'Resolved' && $resolved == '') {
 			$resolved = date("Y-m-d H:i:s");
+		}
+
+		if ($status != 'Resolved') {
+			$resolved = null;
 		}
 
 		// assigned officer: empty = nobody; must be an officer of this department
@@ -228,7 +235,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
 							<select name="status" id="status" class="form-select form-select-lg">
-								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; ?>>Pending</option>
+								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; else echo 'disabled hidden'; ?>>Pending</option>
 								<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
 								<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
 								<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>

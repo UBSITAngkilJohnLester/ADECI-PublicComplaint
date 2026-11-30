@@ -108,7 +108,8 @@ body[class], body {
 }
 
 /* Plain pages (no .container): give their content a consistent side margin */
-body > * { margin-left: var(--gutter); margin-right: var(--gutter); }
+/* (the resident sidebar layout and its phone top bar run edge to edge, so they are left out) */
+body > :where(:not(.topbar):not(.layout):not(.backdrop)) { margin-left: var(--gutter); margin-right: var(--gutter); }
 body > nav,
 body > .container-fluid,
 body > .topbar,

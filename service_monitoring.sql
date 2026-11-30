@@ -170,6 +170,13 @@ INSERT INTO `feedback` (`ID`, `complaint_id`, `acc_id`, `satisfaction_rating`, `
 (1, 1, 19, 5, 'yeqa', 5, 5, 5, 'yes', '2026-11-30 10:05:39');
 
 --
+-- Dumping data for table `feedback`
+--
+
+INSERT INTO `feedback` (`ID`, `complaint_id`, `acc_id`, `satisfaction_rating`, `comments`, `timeliness`, `professionalism`, `communication`, `resolution_status`, `date_submitted`) VALUES
+(1, 1, 19, 5, 'yeqa', 5, 5, 5, 'yes', '2026-11-30 10:05:39');
+
+--
 -- Indexes for dumped tables
 --
 

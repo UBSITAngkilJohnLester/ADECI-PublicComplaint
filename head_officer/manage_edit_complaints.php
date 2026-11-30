@@ -256,6 +256,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
 		</div>
 	</div>
+<?php require_once "sidebar_end.php"; ?>
 
 <?php require_once "sidebar_end.php"; ?>
 

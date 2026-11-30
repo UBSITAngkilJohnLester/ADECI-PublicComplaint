@@ -84,9 +84,9 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	if (isset($_POST['resolve'])) {
 		$status = 'Resolved';
 	} else {
-		$status = $_POST['status'];
+		$status = $_POST['status'] ?? '';
 	}
-	$priority = $_POST['priority'];
+	$priority = $_POST['priority'] ?? '';
 
 	// Empty priority means "Not set".
 	if ($priority == '') {
@@ -94,7 +94,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	}
 
 	// Empty deadline means "Not set".
-	$deadline = $_POST['deadline'];
+	$deadline = $_POST['deadline'] ?? '';
 	if ($deadline == '') {
 		$deadline = null;
 	}

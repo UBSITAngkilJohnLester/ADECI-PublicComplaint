@@ -50,6 +50,7 @@ $feedbacks = $prep->fetchAll();
 	<title>Citizen Feedback</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 <body>
 	<nav class="navbar bg-secondary-subtle sticky-top p-1">
@@ -65,71 +66,46 @@ $feedbacks = $prep->fetchAll();
 	</nav>
 	<div class="container-fluid p-4">
 
-	<h2 class="mb-4">Citizen Feedback</h2>
+		<h1>Citizen Feedback</h1>
 
-	<h3 class="mb-3">Average Scores (out of 5)</h3>
-	<div class="table-responsive mb-4">
-		<table class="table table-striped table-hover table-bordered text-center">
-			<tr>
-				<th>Total Feedback</th>
-				<th>Overall</th>
-				<th>Timeliness</th>
-				<th>Professionalism</th>
-				<th>Communication</th>
-				<th>Resolved: Yes</th>
-				<th>Resolved: No</th>
-			</tr>
-			<tr>
-				<td><?php echo $summary['total']; ?></td>
-				<td><?php echo $summary['overall'] ?? '-'; ?></td>
-				<td><?php echo $summary['timeliness'] ?? '-'; ?></td>
-				<td><?php echo $summary['professionalism'] ?? '-'; ?></td>
-				<td><?php echo $summary['communication'] ?? '-'; ?></td>
-				<td><?php echo $summary['resolved_yes'] ?? 0; ?></td>
-				<td><?php echo $summary['resolved_no'] ?? 0; ?></td>
-			</tr>
-		</table>
-	</div>
+		<div class="card p-3 mb-4">
+			<h3 class="mt-0">Average Scores (out of 5)</h3>
+			<div class="stat-row"><span>Feedback received</span><strong><?php echo $summary['total']; ?></strong></div>
+			<div class="stat-row"><span>Overall</span><strong><?php echo $summary['overall'] ?? '-'; ?></strong></div>
+			<div class="stat-row"><span>Timeliness</span><strong><?php echo $summary['timeliness'] ?? '-'; ?></strong></div>
+			<div class="stat-row"><span>Professionalism</span><strong><?php echo $summary['professionalism'] ?? '-'; ?></strong></div>
+			<div class="stat-row"><span>Communication</span><strong><?php echo $summary['communication'] ?? '-'; ?></strong></div>
+			<div class="stat-row"><span>Said it was resolved</span><strong><?php echo $summary['resolved_yes'] ?? 0; ?></strong></div>
+			<div class="stat-row"><span>Said it was not resolved</span><strong><?php echo $summary['resolved_no'] ?? 0; ?></strong></div>
+		</div>
 
-	<h3 class="mb-3">All Feedback</h3>
-	<div class="table-responsive">
-		<table class="table table-striped table-hover table-bordered align-middle text-center">
-			<tr>
-				<th>Reference No.</th>
-				<th>Sent By</th>
-				<th>Department</th>
-				<th>Category</th>
-				<th>Overall</th>
-				<th>Timeliness</th>
-				<th>Professionalism</th>
-				<th>Communication</th>
-				<th>Resolved?</th>
-				<th>Comments</th>
-				<th>Date</th>
-			</tr>
-			<?php if (count($feedbacks) == 0): ?>
-				<tr>
-					<td colspan="11">No feedback yet.</td>
-				</tr>
-			<?php endif; ?>
-			<?php foreach ($feedbacks as $f): ?>
-				<tr>
-					<td><?php echo htmlspecialchars($f['reference_no']); ?></td>
-					<td><?php echo htmlspecialchars($f['username']); ?></td>
-					<td><?php echo htmlspecialchars($f['department']); ?></td>
-					<td><?php echo htmlspecialchars($f['category']); ?></td>
-					<td><?php echo $f['satisfaction_rating']; ?>/5</td>
-					<td><?php echo $f['timeliness']; ?>/5</td>
-					<td><?php echo $f['professionalism']; ?>/5</td>
-					<td><?php echo $f['communication']; ?>/5</td>
-					<td><?php echo ucfirst($f['resolution_status']); ?></td>
-					<td><?php echo htmlspecialchars($f['comments']); ?></td>
-					<td><?php echo date("M d, Y", strtotime($f['date_submitted'])); ?></td>
-				</tr>
-			<?php endforeach; ?>
-		</table>
+		<h3 class="mb-3">All Feedback</h3>
+		<?php if (count($feedbacks) == 0): ?>
+			<p>No feedback yet.</p>
+		<?php endif; ?>
+
+		<?php foreach ($feedbacks as $f): ?>
+			<div class="c-card">
+				<div class="c-card-head">
+					<h4><?php echo htmlspecialchars($f['category']); ?></h4>
+					<span class="fs-4 fw-bold"><?php echo $f['satisfaction_rating']; ?>/5</span>
+				</div>
+				<p class="meta mb-2"><?php echo htmlspecialchars($f['department']); ?></p>
+
+				<p class="meta">
+					<strong>Timeliness:</strong> <?php echo $f['timeliness']; ?>/5
+					&nbsp;&nbsp;<strong>Professionalism:</strong> <?php echo $f['professionalism']; ?>/5
+					&nbsp;&nbsp;<strong>Communication:</strong> <?php echo $f['communication']; ?>/5
+				</p>
+				<p class="meta"><strong>Was it resolved?</strong> <?php echo ucfirst($f['resolution_status']); ?></p>
+				<?php if (trim($f['comments']) != ''): ?>
+					<p class="meta"><strong>Comments:</strong> <?php echo htmlspecialchars($f['comments']); ?></p>
+				<?php endif; ?>
+				<p class="meta small">Sent by <?php echo htmlspecialchars($f['username']); ?> on <?php echo date("M d, Y", strtotime($f['date_submitted'])); ?> &nbsp;|&nbsp; Reference No.: <?php echo htmlspecialchars($f['reference_no']); ?></p>
+			</div>
+		<?php endforeach; ?>
 	</div>
-	</div>
-</body>
+<?php require_once "sidebar_end.php"; ?>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+</body>
 </html>

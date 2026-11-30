@@ -152,22 +152,12 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		html { font-size: 112.5%; }
 	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 <body>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-		<div class="container-fluid d-flex justify-content-start gap-4">
-			<a href="index.php" class="nav-item nav-link">Dashboard</a>
-			<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
-			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
-			<a href="reports.php" class="nav-item nav-link">Reports</a>
-			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
-			<a href="acc.php" class="nav-item nav-link">Account</a>
-			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-		</div>
-	</nav>
-	
-		<hr>
-		<h2 class="mb-4">Update Complaint Status</h2>
+<?php require_once "sidebar.php"; ?>
+	<div class="container-fluid p-4">
+		<h1>Update Complaint Status</h1>
 
 		<!-- [DESIGN 6] Red box for error messages -->
 		<?php if ($error != ''): ?>
@@ -177,7 +167,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		<div class="row">
 
 			<!-- [DESIGN 7] Complaint details (read-only) in a card -->
-			<div class="col-md-5 mb-4">
+			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Complaint Details</h4>
 					<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
@@ -195,7 +185,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 			</div>
 
 			<!-- [DESIGN 8] Update form in a card -->
-			<div class="col-md-5 mb-4">
+			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
 					<form method="post">
@@ -253,6 +243,9 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
 		</div>
 	</div>
+<?php require_once "sidebar_end.php"; ?>
+
+<?php require_once "sidebar_end.php"; ?>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>

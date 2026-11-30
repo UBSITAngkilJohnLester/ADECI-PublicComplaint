@@ -22,14 +22,15 @@ if (!isset($_SESSION['ID']) || $account['status'] != 'health_officer') {
 
 require_once "../check_password.php";
 
+// the office this officer belongs to
 $myDepartment = "Health and Sanitation";
 
+// [SECURITY 3] Make a CSRF token once per session
 if (empty($_SESSION['csrf_token'])) {
 	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-
-// [DESIGN 1] Colors for each status (the words always stay visible).
+// [DESIGN 1] Colors for each status
 $badge = [
 	'Pending' => 'bg-warning text-white',
 	'Under Investigation' => 'bg-info text-white',
@@ -46,24 +47,24 @@ if (isset($_POST['manage_id'])) {
 }
 
 if (!isset($_SESSION['manage_id'])) {
-	header("location:index.php");
+	header("location:complaints.php");
 	exit();
 }
 $id = $_SESSION['manage_id'];
 
-// Load the complaint (no acc_id check, the admin can see all complaints).
+// Load the complaint.
 $select = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
 $select->execute([$id]);
 $row = $select->fetch();
 
 if (!$row) {
-	header("location:index.php");
+	header("location:complaints.php");
 	exit();
 }
 
 // officers can only open their own department's complaints
 if ($row['department'] != $myDepartment) {
-	header("location:index.php");
+	header("location:complaints.php");
 	exit();
 }
 
@@ -83,9 +84,9 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	if (isset($_POST['resolve'])) {
 		$status = 'Resolved';
 	} else {
-		$status = $_POST['status'];
+		$status = $_POST['status'] ?? '';
 	}
-	$priority = $_POST['priority'];
+	$priority = $_POST['priority'] ?? '';
 
 	// Empty priority means "Not set".
 	if ($priority == '') {
@@ -93,7 +94,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	}
 
 	// Empty deadline means "Not set".
-	$deadline = $_POST['deadline'];
+	$deadline = $_POST['deadline'] ?? '';
 	if ($deadline == '') {
 		$deadline = null;
 	}
@@ -132,7 +133,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		]);
 
 		unset($_SESSION['manage_id']);
-		header("location:index.php");
+		header("location:complaints.php");
 		exit();
 	} else {
 		$error = "Invalid status or priority.";
@@ -147,35 +148,15 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Update Complaint Status</title>
 
-	<!-- [DESIGN 2] Bootswatch theme (same link as the other pages) -->
-	<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
-
-	<!-- [DESIGN 3] Bigger text for easier reading -->
-	<style>
-		html { font-size: 112.5%; }
-	</style>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 <body>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-		<div class="container-fluid d-flex justify-content-start gap-4">
-			<a href="index.php" class="nav-item nav-link">Dashboard</a>
-			<a href="feedback.php" class="nav-item nav-link">Feedback</a>
-			<a href="acc.php" class="nav-item nav-link">Account</a>
-			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-		</div>
-	</nav>
+<?php require_once "sidebar.php"; ?>
 
 	<div class="container-fluid p-4">
-		<h1 class="mb-2">Barangay Camp 7: Service Monitoring System</h1>
-	</div>
-
-	<!-- [DESIGN 4] Navigation bar (same as the other admin pages) -->
-
-	<!-- [DESIGN 5] Page container with spacing -->
-	
-		<hr>
-		<h2 class="mb-4">Update Complaint Status</h2>
+		<h1>Update Complaint Status</h1>
 
 		<!-- [DESIGN 6] Red box for error messages -->
 		<?php if ($error != ''): ?>
@@ -185,7 +166,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		<div class="row">
 
 			<!-- [DESIGN 7] Complaint details (read-only) in a card -->
-			<div class="col-md-5 mb-4">
+			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Complaint Details</h4>
 					<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
@@ -193,17 +174,25 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 					<p class="mb-2"><strong>Category:</strong> <?php echo htmlspecialchars($row['category']); ?></p>
 					<p class="mb-2"><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
 					<p class="mb-2"><strong>Address:</strong> <?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?></p>
+					<p class="mb-2"><strong>Date sent:</strong> <?php echo date("M d, Y", strtotime($row['date_submitted'])); ?></p>
 					<p class="mb-0">
 						<strong>Current Status:</strong>
 						<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
 							<?php echo htmlspecialchars($row['status']); ?>
 						</span>
 					</p>
+					<?php if ($row['photo_path'] != ''): ?>
+						<p class="mt-3 mb-1"><strong>Photo:</strong></p>
+						<a href="../user/<?php echo htmlspecialchars($row['photo_path']); ?>" target="_blank" title="Click to see it bigger">
+							<img src="../user/<?php echo htmlspecialchars($row['photo_path']); ?>" width="260" class="img-thumbnail" alt="Photo of the problem">
+						</a>
+						<p class="small mb-0">Click the photo to see it bigger.</p>
+					<?php endif; ?>
 				</div>
 			</div>
 
 			<!-- [DESIGN 8] Update form in a card -->
-			<div class="col-md-5 mb-4">
+			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
 					<form method="post">
@@ -244,7 +233,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 							<?php if ($row['status'] != 'Resolved'): ?>
 								<button type="submit" name="resolve" class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
 							<?php endif; ?>
-							<a href="index.php" class="btn btn-warning btn-lg">Cancel</a>
+							<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
 						</div>
 					</form>
 				</div>
@@ -252,6 +241,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
 		</div>
 	</div>
+<?php require_once "sidebar_end.php"; ?>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>

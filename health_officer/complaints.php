@@ -66,7 +66,8 @@ if (isset($_POST['claim_id'])) {
 
 // complaints of this department, Pending first, oldest first
 $prep = $pdo->prepare("SELECT complaints.*, accounts.username, a.firstname AS assigned_name,
-        TIMESTAMPDIFF(HOUR, complaints.date_submitted, NOW()) AS wait_hours
+        TIMESTAMPDIFF(HOUR, complaints.date_submitted, NOW()) AS wait_hours,
+        (SELECT COUNT(*) FROM feedback WHERE feedback.complaint_id = complaints.ID AND feedback.resolution_status = 'no') AS not_resolved
     FROM complaints
     JOIN accounts ON complaints.acc_id = accounts.ID
     LEFT JOIN accounts a ON complaints.assigned_to = a.ID
@@ -106,6 +107,9 @@ $complaints = $prep->fetchAll();
                 <div class="c-card-head">
                     <h3><?php echo htmlspecialchars($c['category']); ?></h3>
                     <span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($c['status']); ?></span>
+                    <?php if ($c['not_resolved'] > 0 && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+                        <span class="badge fs-6 bg-danger">Citizen says not resolved</span>
+                    <?php endif; ?>
                 </div>
 
                 <p class="fs-5 mt-2 mb-2"><?php echo htmlspecialchars($c['description']); ?></p>
@@ -158,10 +162,12 @@ $complaints = $prep->fetchAll();
                             <button type="submit" class="btn btn-success btn-lg">Claim</button>
                         </form>
                     <?php endif; ?>
-                    <form method="post" action="manage_edit_complaints.php">
-                        <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                        <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                    </form>
+                    <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
+                        <form method="post" action="manage_edit_complaints.php">
+                            <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+                            <button type="submit" class="btn btn-primary btn-lg">Manage</button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             </div>
         <?php endforeach; ?>

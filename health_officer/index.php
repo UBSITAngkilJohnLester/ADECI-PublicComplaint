@@ -73,6 +73,16 @@ $prep = $pdo->prepare("SELECT reference_no, category, status, date_submitted
 $prep->execute([":department" => $department]);
 $latest = $prep->fetchAll();
 
+// complaints the citizen says were NOT really resolved (reopened, still open)
+$prep = $pdo->prepare("SELECT complaints.reference_no, complaints.category, feedback.date_submitted
+    FROM feedback
+    JOIN complaints ON feedback.complaint_id = complaints.ID
+    WHERE complaints.department = :department AND feedback.resolution_status = 'no'
+    AND complaints.status NOT IN ('Resolved', 'Rejected')
+    ORDER BY feedback.date_submitted DESC");
+$prep->execute([":department" => $department]);
+$notResolved = $prep->fetchAll();
+
 // colors for the rows in the Complaints card
 $rows = [
     ['Total complaints', $total, 'var(--navy, #0b2a5b)'],
@@ -125,6 +135,29 @@ $rows = [
     <div class="container-fluid p-4">
 
         <h1>Dashboard</h1>
+
+        <?php if (count($notResolved) > 0): ?>
+            <div class="alert alert-danger mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <strong>Citizen says not resolved: <?php echo count($notResolved); ?> complaint<?php echo count($notResolved) > 1 ? 's were' : ' was'; ?> reopened</strong>
+                    <a href="complaints.php" class="btn btn-danger btn-sm">Go to Complaints</a>
+                </div>
+                <table class="table table-sm table-bordered bg-white mb-0 text-center">
+                    <tr>
+                        <th>Reference No.</th>
+                        <th>Category</th>
+                        <th>Reported</th>
+                    </tr>
+                    <?php foreach ($notResolved as $n): ?>
+                        <tr>
+                            <td><?php echo htmlspecialchars($n['reference_no']); ?></td>
+                            <td><?php echo htmlspecialchars($n['category']); ?></td>
+                            <td><?php echo date("M d, Y", strtotime($n['date_submitted'])); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </table>
+            </div>
+        <?php endif; ?>
 
         <div class="dash-grid">
           <div class="dash-main">

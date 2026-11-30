@@ -1,7 +1,7 @@
 <?php 
 	$host = "localhost";
-	$user = "root";
-	$pass = "";
+	$user = "barangay_app";
+	$pass = 'P@$$w0rd';
 	$db = "service_monitoring";
 	$charset = "utf8mb4";
 

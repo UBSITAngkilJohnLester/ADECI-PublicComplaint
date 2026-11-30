@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -19,18 +20,11 @@ if (!$account || $account['status'] != 'admin') {
 	exit();
 }
 
-if (empty($_SESSION['csrf'])) {
-	$_SESSION['csrf'] = bin2hex(random_bytes(32));
-}
-
 $message = '';
 $messageType = 'success';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['approve_id']) || isset($_POST['reject_id']))) {
-	if (!hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
-		http_response_code(403);
-		exit("Invalid request.");
-	}
+	csrf_check();
 
 	$approving = isset($_POST['approve_id']);
 	$targetId = (int) ($approving ? $_POST['approve_id'] : $_POST['reject_id']);
@@ -150,7 +144,7 @@ $rows = $prep->fetchAll();
 							<td><?php echo htmlspecialchars($row['contact_number']) ?></td>
 							<td>
 								<form method="post" class="d-flex gap-1">
-									<input type="hidden" name="csrf" value="<?php echo $_SESSION['csrf']; ?>">
+									<?php echo csrf_field(); ?>
 									<button type="submit" name="approve_id" value="<?php echo (int) $row['ID']; ?>" class="btn btn-success btn-reset">Approve</button>
 									<button type="submit" name="reject_id" value="<?php echo (int) $row['ID']; ?>" class="btn btn-danger btn-reset" onclick="return confirm('Reject and remove this registration?');">Reject</button>
 								</form>

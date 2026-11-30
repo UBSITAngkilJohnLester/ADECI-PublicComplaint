@@ -55,7 +55,7 @@ $feedbacks = $prep->fetchAll();
 	<nav class="navbar bg-secondary-subtle sticky-top p-1">
 		<div class="container-fluid d-flex justify-content-start gap-4">
 			<a href="index.php" class="nav-item nav-link">Dashboard</a>
-			<a href="manage_complaints.php" class="nav-item nav-link">Manage Complaints</a>
+			<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
 			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
 			<a href="reports.php" class="nav-item nav-link">Reports</a>
 			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>

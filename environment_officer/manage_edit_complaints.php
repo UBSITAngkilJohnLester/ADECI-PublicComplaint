@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 date_default_timezone_set("Asia/Manila");
 
 if (!isset($_SESSION['ID'])) {
@@ -15,20 +16,15 @@ $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
 if (!isset($_SESSION['ID']) || $account['status'] != 'environment_officer') {
-    session_destroy();
-    header("location:../index.php");
-    exit();
+	session_destroy();
+	header("location:../index.php");
+	exit();
 }
 
 require_once "../check_password.php";
 
 // the office this officer belongs to
 $myDepartment = "Environment";
-
-// [SECURITY 3] Make a CSRF token once per session
-if (empty($_SESSION['csrf_token'])) {
-	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 
 // [DESIGN 1] Colors for each status
 $badge = [
@@ -72,13 +68,7 @@ $error = "";
 
 // Save when either the Update or the Mark as Resolved button is pressed.
 if (isset($_POST['update']) || isset($_POST['resolve'])) {
-
-	// [SECURITY 4] Stop the request if the CSRF token is missing or wrong.
-	$token = $_POST['csrf_token'] ?? '';
-	if (!hash_equals($_SESSION['csrf_token'], $token)) {
-		http_response_code(403);
-		exit("Invalid request.");
-	}
+	csrf_check();
 
 	// The Resolved button sets the status by itself.
 	if (isset($_POST['resolve'])) {
@@ -143,6 +133,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 ?>
 <!DOCTYPE html>
 <html>
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -153,10 +144,13 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
 	<!-- [DESIGN 3] Bigger text for easier reading -->
 	<style>
-		html { font-size: 112.5%; }
+		html {
+			font-size: 112.5%;
+		}
 	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 </head>
+
 <body>
 	<nav class="navbar bg-secondary-subtle sticky-top p-1">
 		<div class="container-fluid d-flex justify-content-start gap-4">
@@ -202,9 +196,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
 					<form method="post">
-
-						<!-- [SECURITY 5] Hidden CSRF token -->
-						<input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+						<?php echo csrf_field(); ?>
 
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
@@ -250,4 +242,5 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
+
 </html>

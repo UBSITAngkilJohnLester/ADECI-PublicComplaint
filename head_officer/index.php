@@ -79,6 +79,16 @@ $prep = $pdo->prepare("SELECT reference_no, department, category,
 		ORDER BY date_submitted ASC");
 $prep->execute();
 $needsAttention = $prep->fetchAll();
+
+// complaints the citizen says were NOT really resolved (reopened, still open)
+$prep = $pdo->prepare("SELECT complaints.reference_no, complaints.department, complaints.category, feedback.date_submitted
+		FROM feedback
+		JOIN complaints ON feedback.complaint_id = complaints.ID
+		WHERE feedback.resolution_status = 'no'
+		AND complaints.status NOT IN ('Resolved', 'Rejected')
+		ORDER BY feedback.date_submitted DESC");
+$prep->execute();
+$notResolved = $prep->fetchAll();
 $badge = [
 	'Pending' => 'bg-warning',
 	'Under Investigation' => 'bg-info',
@@ -182,6 +192,31 @@ $badge = [
 				</div>
 			</div>
 		</div>
+
+		<?php if (count($notResolved) > 0): ?>
+			<div class="alert alert-danger mb-4">
+				<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+					<strong>Citizen says not resolved: <?php echo count($notResolved); ?> complaint<?php echo count($notResolved) > 1 ? 's were' : ' was'; ?> reopened</strong>
+					<a href="manage_complaints.php" class="btn btn-danger btn-sm">Go to Manage</a>
+				</div>
+				<table class="table table-sm table-bordered bg-white mb-0">
+					<tr>
+						<th>Reference No.</th>
+						<th>Department</th>
+						<th>Category</th>
+						<th>Reported</th>
+					</tr>
+					<?php foreach ($notResolved as $n): ?>
+						<tr>
+							<td><?php echo htmlspecialchars($n['reference_no']); ?></td>
+							<td><?php echo htmlspecialchars($n['department']); ?></td>
+							<td><?php echo htmlspecialchars($n['category']); ?></td>
+							<td><?php echo date("M d, Y", strtotime($n['date_submitted'])); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</table>
+			</div>
+		<?php endif; ?>
 
 		<?php if (count($needsAttention) > 0): ?>
 			<div class="alert alert-danger mb-4">

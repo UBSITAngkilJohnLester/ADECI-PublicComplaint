@@ -29,199 +29,186 @@ $badge = [
     'Rejected' => 'bg-danger text-white'
 ];
 
+// this officer's department is fixed (must match complaints.department exactly)
 $department = "Health and Sanitation";
 
-// complaints of this department, Pending first, oldest first
-$prep = $pdo->prepare("SELECT complaints.*, accounts.username, a.firstname AS assigned_name
-    FROM complaints
-    JOIN accounts ON complaints.acc_id = accounts.ID
-    LEFT JOIN accounts a ON complaints.assigned_to = a.ID
-    WHERE complaints.department = :department
-    ORDER BY FIELD(complaints.status, 'Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'), complaints.ID ASC");
+// number of complaints per status (this department only)
+$counts = ['Pending' => 0, 'Under Investigation' => 0, 'Action Taken' => 0, 'Resolved' => 0, 'Rejected' => 0];
+$prep = $pdo->prepare("SELECT status, COUNT(*) AS total FROM complaints WHERE department = :department GROUP BY status");
 $prep->execute([":department" => $department]);
-$complaints = $prep->fetchAll();
-
-// status counters (from the complaints already loaded)
-$total = count($complaints);
-$pending = 0;
-$progress = 0;
-$actiontaken = 0;
-$resolved = 0;
-$rejected = 0;
-
-foreach ($complaints as $c) {
-    if ($c['status'] == "Pending") {
-        $pending++;
-    }
-    if ($c['status'] == "Under Investigation") {
-        $progress++;
-    }
-    if ($c['status'] == "Action Taken") {
-        $actiontaken++;
-    }
-    if ($c['status'] == "Resolved") {
-        $resolved++;
-    }
-    if ($c['status'] == "Rejected") {
-        $rejected++;
+foreach ($prep->fetchAll() as $r) {
+    if (isset($counts[$r['status']])) {
+        $counts[$r['status']] = $r['total'];
     }
 }
+$total = array_sum($counts);
+
+// complaints per category (every category of this department, even with 0)
+$prep = $pdo->prepare("SELECT categories.category, COUNT(complaints.ID) AS total
+    FROM categories
+    LEFT JOIN complaints ON complaints.category = categories.category AND complaints.department = :department1
+    WHERE categories.department = :department2
+    GROUP BY categories.category
+    ORDER BY categories.category");
+$prep->execute([":department1" => $department, ":department2" => $department]);
+$byCategory = $prep->fetchAll();
+
+// feedback summary (only feedback on this department's complaints)
+$prep = $pdo->prepare("SELECT COUNT(*) AS total,
+        ROUND(AVG(feedback.satisfaction_rating), 1) AS overall,
+        SUM(feedback.resolution_status = 'yes') AS resolved_yes,
+        SUM(feedback.resolution_status = 'no') AS resolved_no
+    FROM feedback
+    JOIN complaints ON feedback.complaint_id = complaints.ID
+    WHERE complaints.department = :department");
+$prep->execute([":department" => $department]);
+$fb = $prep->fetch();
+
+// the 5 newest complaints
+$prep = $pdo->prepare("SELECT reference_no, category, status, date_submitted
+    FROM complaints
+    WHERE department = :department
+    ORDER BY ID DESC
+    LIMIT 5");
+$prep->execute([":department" => $department]);
+$latest = $prep->fetchAll();
+
+// colors for the rows in the Complaints card
+$rows = [
+    ['Total complaints', $total, 'var(--navy, #0b2a5b)'],
+    ['Pending', $counts['Pending'], 'var(--gold, #f1b600)'],
+    ['Under investigation', $counts['Under Investigation'], 'var(--sky, #8ec9e6)'],
+    ['Action taken', $counts['Action Taken'], 'var(--slate, #5b6b82)'],
+    ['Resolved', $counts['Resolved'], 'var(--green, #2e7d4f)'],
+    ['Rejected', $counts['Rejected'], 'var(--red, #b3261e)']
+];
 ?>
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Health and Sanitation</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
-    <style>
-        html { font-size: 112.5%; }
-    </style>
+    <title>Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
     <link rel="stylesheet" href="../assets/css/barangay.css">
+    <link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
+    <style>
+        /* use the whole width of the screen (the shared .wide class stops at 1200px) */
+        .page-wrap.wide { max-width: none; }
+
+        /* left: two cards + latest complaints | right: summary card */
+        .dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 1.25rem; align-items: start; }
+        .dash-main { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+        .dash-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; align-items: start; }
+        .dash-grid .card { margin-bottom: 0; }
+
+        /* one row per status: label on the left, number on the right, colored edge */
+        .side-stat {
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+            padding: .6rem 1rem; margin-bottom: .6rem;
+            background: #f8f6f0; border-left: 6px solid var(--navy);
+            border-radius: 8px;
+        }
+        .side-stat span { font-size: 1.15rem; font-weight: 600; color: var(--navy); }
+        .side-stat strong { font-size: 1.9rem; line-height: 1; color: var(--navy); }
+        .side-buttons { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+        .side-buttons .btn { display: flex; width: fit-content; margin-bottom: .7rem; }
+
+        @media (max-width: 1100px) {
+            .dash-grid { grid-template-columns: minmax(0, 1fr); }
+            .dash-side { order: -1; }
+        }
+    </style>
 </head>
 <body>
-        <nav class="navbar bg-secondary-subtle sticky-top p-1">
-            <div class="container-fluid d-flex justify-content-start gap-4">
-                <a href="index.php" class="nav-item nav-link">Dashboard</a>
-                <a href="feedback.php" class="nav-item nav-link">Feedback</a>
-                <a href="acc.php" class="nav-item nav-link">Account</a>
-                <a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-            </div>
-        </nav>
+<?php $pageWidth = 'wide'; require_once "sidebar.php"; ?>
     <div class="container-fluid p-4">
-        <h1 class="mb-2">Barangay Camp 7: Service Monitoring System</h1>
-        <hr>
 
-        <h2 class="mb-4">Complaints</h2>
+        <h1>Dashboard</h1>
 
-        <div class="row mb-4">
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-primary h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Total</h6>
-                        <h2 class="text-white"><?php echo $total; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-warning h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Pending</h6>
-                        <h2 class="text-white"><?php echo $pending; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-info h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Under Investigation</h6>
-                        <h2 class="text-white"><?php echo $progress; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-secondary h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Action Taken</h6>
-                        <h2 class="text-white"><?php echo $actiontaken; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-success h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Resolved</h6>
-                        <h2 class="text-white"><?php echo $resolved; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-danger h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Rejected</h6>
-                        <h2 class="text-white"><?php echo $rejected; ?></h2>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <div class="dash-grid">
+          <div class="dash-main">
+            <div class="dash-top">
 
-        <div class="table-responsive">
-            <table class="table table-striped table-hover table-bordered align-middle">
-                <tr>
-                    <th>Reference No.</th>
-                    <th>Sent By</th>
-                    <th>Category</th>
-                    <th>Description</th>
-                    <th>Address</th>
-                    <th>Status</th>
-                    <th>Priority</th>
-                    <th>Assigned To</th>
-                    <th>Deadline</th>
-                    <th>Date</th>
-                    <th>Photo</th>
-                    <th>Actions</th>
-                </tr>
-                <?php if (count($complaints) == 0): ?>
-                    <tr>
-                        <td colspan="12">No complaints for this department.</td>
-                    </tr>
-                <?php endif; ?>
-                <?php foreach ($complaints as $c): ?>
-                    <tr>
-                        <td><?php echo htmlspecialchars($c['reference_no']); ?></td>
-                        <td><?php echo htmlspecialchars($c['username']); ?></td>
-                        <td><?php echo htmlspecialchars($c['category']); ?></td>
-                        <td><?php echo htmlspecialchars($c['description']); ?></td>
-                        <td>
-                            <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?>
-                            <?php if ($c['landmark'] != ''): ?>
-                                <br>Near <?php echo htmlspecialchars($c['landmark']); ?>
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>">
-                                <?php echo htmlspecialchars($c['status']); ?>
-                            </span>
-                        </td>
-                        <td><?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?></td>
-                        <td>
-                            <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
-                                <span class="badge bg-success">Me</span>
-                            <?php elseif ($c['assigned_to'] == ''): ?>
-                                Not assigned
-                            <?php else: ?>
-                                <?php echo htmlspecialchars($c['assigned_name']); ?>
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <?php if ($c['deadline'] == ''): ?>
-                                Not set
-                            <?php else: ?>
-                                <?php echo date("M d, Y", strtotime($c['deadline'])); ?>
-                                <?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
-                                    <br><span class="badge bg-danger fs-6">Overdue</span>
-                                <?php endif; ?>
-                            <?php endif; ?>
-                        </td>
-                        <td><?php echo date("M d, Y", strtotime($c['date_submitted'])); ?></td>
-                        <td>
-                            <?php if ($c['photo_path'] != ''): ?>
-                                <img src="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" width="100" class="img-thumbnail">
-                            <?php else: ?>
-                                No photo
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <form method="post" action="manage_edit_complaints.php">
-                                <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                                <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                            </form>
-                        </td>
-                    </tr>
+            <div class="card p-3">
+                <h3 class="mt-0">Complaints by Category</h3>
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered text-center mb-0">
+                        <tr>
+                            <th>Category</th>
+                            <th>Complaints</th>
+                        </tr>
+                        <?php if (count($byCategory) == 0): ?>
+                            <tr>
+                                <td colspan="2">No categories yet.</td>
+                            </tr>
+                        <?php endif; ?>
+                        <?php foreach ($byCategory as $cat): ?>
+                            <tr>
+                                <td><?php echo htmlspecialchars($cat['category']); ?></td>
+                                <td><?php echo $cat['total']; ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card p-3">
+                <h3 class="mt-0">Citizen Feedback</h3>
+                <div class="stat-row"><span>Feedback received</span><strong><?php echo $fb['total']; ?></strong></div>
+                <div class="stat-row"><span>Overall rating (out of 5)</span><strong><?php echo $fb['overall'] ?? '-'; ?></strong></div>
+                <div class="stat-row"><span>Said it was resolved</span><strong><?php echo $fb['resolved_yes'] ?? 0; ?></strong></div>
+                <div class="stat-row"><span>Said it was not resolved</span><strong><?php echo $fb['resolved_no'] ?? 0; ?></strong></div>
+            </div>
+
+            </div><!-- .dash-top -->
+
+            <div class="dash-latest">
+                <h3 class="mb-3">Latest Complaints</h3>
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered align-middle text-center">
+                        <tr>
+                            <th>Reference No.</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                        <?php if (count($latest) == 0): ?>
+                            <tr>
+                                <td colspan="4">No complaints yet.</td>
+                            </tr>
+                        <?php endif; ?>
+                        <?php foreach ($latest as $l): ?>
+                            <tr>
+                                <td><?php echo htmlspecialchars($l['reference_no']); ?></td>
+                                <td><?php echo htmlspecialchars($l['category']); ?></td>
+                                <td><span class="badge fs-6 <?php echo $badge[$l['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($l['status']); ?></span></td>
+                                <td><?php echo date("M d, Y", strtotime($l['date_submitted'])); ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </table>
+                </div>
+            </div>
+
+          </div><!-- .dash-main -->
+
+            <div class="card p-3 dash-side">
+                <h3 class="mt-0">Complaints</h3>
+                <?php foreach ($rows as $r): ?>
+                    <div class="side-stat" style="border-left-color: <?php echo $r[2]; ?>;">
+                        <span><?php echo $r[0]; ?></span>
+                        <strong><?php echo $r[1]; ?></strong>
+                    </div>
                 <?php endforeach; ?>
-            </table>
+                <div class="side-buttons">
+                    <a href="complaints.php" class="btn btn-primary btn-lg">See all complaints</a>
+                    <a href="feedback.php" class="btn btn-primary btn-lg">See all feedback</a>
+                </div>
+            </div>
+
         </div>
     </div>
+<?php require_once "sidebar_end.php"; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 </html>

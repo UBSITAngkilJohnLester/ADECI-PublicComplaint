@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
     session_destroy();
@@ -30,18 +31,11 @@ function generateTempPassword(int $length = 10): string
     return $out;
 }
 
-if (empty($_SESSION['csrf'])) {
-    $_SESSION['csrf'] = bin2hex(random_bytes(32));
-}
-
 $message = '';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_id'])) {
-    if (!hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
-        http_response_code(403);
-        exit("Invalid request.");
-    }
+    csrf_check();
 
     $targetId = (int) $_POST['reset_id'];
 
@@ -70,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_id'])) {
 // badge colour per role
 $badges = [
     'admin'               => 'bg-danger',
-    'head_officer'        => 'bg-primary',
+    'barangay_captain'        => 'bg-primary',
     'secretary'           => 'bg-secondary',
     'environment_officer' => 'bg-success',
     'health_officer'      => 'bg-info',
@@ -169,7 +163,7 @@ $rows = $prep->fetchAll();
                                     <button class="btn btn-secondary btn-reset" disabled>Reset Password</button>
                                 <?php } else { ?>
                                     <form method="post" onsubmit="return confirm('Reset password for this account?');">
-                                        <input type="hidden" name="csrf" value="<?php echo $_SESSION['csrf']; ?>">
+                                        <?php echo csrf_field(); ?>
                                         <input type="hidden" name="reset_id" value="<?php echo (int) $row['ID']; ?>">
                                         <button type="submit" class="btn btn-warning btn-reset">Reset Password</button>
                                     </form>

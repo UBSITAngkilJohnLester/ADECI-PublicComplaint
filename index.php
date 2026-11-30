@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "dbconn.php";
+require_once "csrf.php";
 
 $registered = isset($_GET['registered']);
 $statusError = "";
@@ -10,6 +11,7 @@ $passwordError = "";
 $roleError = "";
 
 if (isset($_POST['login'])) {
+	csrf_check();
 	$username = $_POST['username'];
 	$password = $_POST['password'];
 
@@ -39,6 +41,7 @@ if (isset($_POST['login'])) {
 		$statusError = "Your registration was not approved. Please visit the barangay hall for help.";
 	} else {
 		session_regenerate_id(true);
+		unset($_SESSION['csrf']);
 		$_SESSION['USERNAME']  = $user['username'];
 		$_SESSION['FIRSTNAME'] = $user['firstname'];
 		$_SESSION['ID']        = $user['ID'];
@@ -99,6 +102,7 @@ if (isset($_POST['login'])) {
 			<hr>
 			<h2 class="text-center mb-4">Login</h2>
 			<form method="post">
+				<?php echo csrf_field(); ?>
 				<div class="mb-3">
 					<label for="username" class="form-label">Username</label>
 					<input type="text" class="form-control <?php echo $usernameError !== '' ? 'is-invalid' : '' ?>" id="username" name="username" value="<?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8') ?>" <?php echo $usernameError !== '' ? 'autofocus' : '' ?> required>

@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -48,6 +49,7 @@ $contact = "";
 $status = "";
 
 if (isset($_POST['register'])) {
+	csrf_check();
 	$firstname = $_POST['firstname'];
 	$lastname = $_POST['lastname'];
 	$username = $_POST['username'];
@@ -168,6 +170,7 @@ if (isset($_POST['register'])) {
 
 		<div class="card p-4">
 			<form method="post">
+				<?php echo csrf_field(); ?>
 				<div class="row g-3">
 					<div class="col-12 col-md-6 col-xl-4">
 						<label for="firstname" class="form-label">First Name</label>
@@ -182,7 +185,7 @@ if (isset($_POST['register'])) {
 						<select class="form-select" name="status" id="status" required>
 							<option value="" disabled <?php echo $status === '' ? 'selected' : '' ?>>Choose a status</option>
 							<?php foreach ($allowedRoles as $value => $label) {
-								$taken = ($value === 'head_officer' && $captainExists); ?>
+								$taken = ($value === 'barangay_captain' && $captainExists); ?>
 								<option value="<?php echo $value ?>" <?php echo $status === $value ? 'selected' : '' ?> <?php echo $taken ? 'disabled' : '' ?>>
 									<?php echo htmlspecialchars($label) . ($taken ? ' (already assigned)' : '') ?>
 								</option>

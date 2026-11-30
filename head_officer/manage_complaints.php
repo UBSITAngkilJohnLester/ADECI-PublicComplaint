@@ -69,144 +69,123 @@ if ($department == "") {
 		html {
 			font-size: 112.5%;
 		}
+		.photo-link { display: inline-block; cursor: zoom-in; }
+		.lightbox { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; background: rgba(0, 0, 0, .88); cursor: zoom-out; }
+		.lightbox[hidden] { display: none; }
+		.lightbox img { max-width: 96vw; max-height: 82vh; object-fit: contain; background: #fff; border: 4px solid #fff; border-radius: 6px; }
+		.lightbox button.lightbox-close { background: #f1b600; color: #1a1a1a; border: 0; font-size: 1.3rem; padding: .6rem 1.6rem; }
 	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 
 <body>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-		<div class="container-fluid d-flex justify-content-start gap-4">
-			<a href="index.php" class="nav-item nav-link">Dashboard</a>
-			<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
-			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
-			<a href="reports.php" class="nav-item nav-link">Reports</a>
-			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
-			<a href="acc.php" class="nav-item nav-link">Account</a>
-			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-		</div>
-	</nav>
-
-
-
+<?php require_once "sidebar.php"; ?>
 	<div class="container-fluid p-4">
 
-		<h2 class="mb-4">Manage Complaints</h2>
+		<h1>Manage Complaints</h1>
 
 		<?php if ($department == ""): ?>
 
 			<p class="fs-5">Pick a department:</p>
-			<div class="col-md-8">
-				<table class="table table-striped table-hover table-bordered align-middle text-center">
-					<tr>
-						<th>Department</th>
-						<th>Total</th>
-						<th>Pending</th>
-					</tr>
-					<?php foreach ($departments as $d): ?>
-						<?php
-						$total = 0;
-						$pending = 0;
-						foreach ($all as $a) {
-							if ($a['department'] == $d['department']) {
-								$total++;
-								if ($a['status'] == "Pending") {
-									$pending++;
-								}
-							}
+			<?php foreach ($departments as $d): ?>
+				<?php
+				$total = 0;
+				$pending = 0;
+				foreach ($all as $a) {
+					if ($a['department'] == $d['department']) {
+						$total++;
+						if ($a['status'] == "Pending") {
+							$pending++;
 						}
-						?>
-						<tr>
-							<td><a href="manage_complaints.php?department=<?php echo urlencode($d['department']); ?>" class="fw-bold"><?php echo htmlspecialchars($d['department']); ?></a></td>
-							<td><?php echo $total; ?></td>
-							<td><?php echo $pending; ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</table>
+					}
+				}
+				?>
+				<a class="dept-link" href="manage_complaints.php?department=<?php echo urlencode($d['department']); ?>">
+					<span><?php echo htmlspecialchars($d['department']); ?></span>
+					<small>Total: <?php echo $total; ?> &nbsp;|&nbsp; Pending: <?php echo $pending; ?></small>
+				</a>
+			<?php endforeach; ?>
 
-			<?php else: ?>
+		<?php else: ?>
 
-				<h3><?php echo htmlspecialchars($department); ?></h3>
-				<p><a href="manage_complaints.php" class="btn btn-warning btn-lg mb-3">Back to departments</a></p>
+			<h2><?php echo htmlspecialchars($department); ?></h2>
+			<p><a href="manage_complaints.php" class="btn btn-warning btn-lg mb-3">Back to departments</a></p>
 
-				<div class="table-responsive">
-					<table class="table table-striped table-hover table-bordered align-middle">
-						<tr>
-							<th>Reference No.</th>
-							<th>Sent By</th>
-							<th>Category</th>
-							<th>Description</th>
-							<th>Address</th>
-							<th>Status</th>
-							<th>Priority</th>
-							<th>Deadline</th>
-							<th>Date</th>
-							<th>Photo</th>
-							<th>Actions</th>
-						</tr>
-						<?php if (count($complaints) == 0): ?>
-							<tr>
-								<td colspan="11">No complaints for this department.</td>
-							</tr>
+			<?php if (count($complaints) == 0): ?>
+				<p>No complaints for this department.</p>
+			<?php endif; ?>
+
+			<?php foreach ($complaints as $c): ?>
+				<div class="c-card">
+					<div class="c-card-head">
+						<h3><?php echo htmlspecialchars($c['category']); ?></h3>
+						<span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($c['status']); ?></span>
+					</div>
+
+					<p class="fs-5 mt-2 mb-2"><?php echo htmlspecialchars($c['description']); ?></p>
+
+					<p class="meta"><strong>Place:</strong> <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?><?php if ($c['landmark'] != ''): ?> (near <?php echo htmlspecialchars($c['landmark']); ?>)<?php endif; ?></p>
+					<p class="meta"><strong>Sent by:</strong> <?php echo htmlspecialchars($c['username']); ?></p>
+					<p class="meta"><strong>Date:</strong> <?php echo date("M d, Y", strtotime($c['date_submitted'])); ?></p>
+					<p class="meta">
+						<strong>Priority:</strong> <?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?>
+						&nbsp;&nbsp;
+						<strong>Deadline:</strong>
+						<?php if ($c['deadline'] == ''): ?>
+							Not set
+						<?php else: ?>
+							<?php echo date("M d, Y", strtotime($c['deadline'])); ?>
+							<?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+								<span class="badge bg-danger fs-6">Overdue</span>
+							<?php endif; ?>
 						<?php endif; ?>
-						<?php foreach ($complaints as $c): ?>
-							<tr>
-								<td><?php echo htmlspecialchars($c['reference_no']); ?></td>
-								<td><?php echo htmlspecialchars($c['username']); ?></td>
-								<td><?php echo htmlspecialchars($c['category']); ?></td>
-								<td><?php echo htmlspecialchars($c['description']); ?></td>
-								<td>
-									<?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?>
-									<?php if ($c['landmark'] != ''): ?>
-										<br>Near <?php echo htmlspecialchars($c['landmark']); ?>
-									<?php endif; ?>
-								</td>
+					</p>
+					<p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
 
-								<td>
-									<span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>">
-										<?php echo htmlspecialchars($c['status']); ?>
-									</span>
-								</td>
-								<td>
-									<?php if ($c['priority'] == ''): ?>
-										Not set
-									<?php else: ?>
-										<?php echo htmlspecialchars($c['priority']); ?>
-									<?php endif; ?>
-								</td>
-								<td>
-									<?php if ($c['deadline'] == ''): ?>
-										Not set
-									<?php else: ?>
-										<?php echo date("M d, Y", strtotime($c['deadline'])); ?>
-										<?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+					<?php if ($c['photo_path'] != ''): ?>
+						<a href="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" class="photo-link" title="Click to see it bigger">
+							<img src="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem">
+						</a>
+						<p class="meta small mb-0">Click the photo to see it bigger.</p>
+					<?php endif; ?>
 
-											<br><span class="badge bg-danger fs-6">Overdue</span>
-										<?php endif; ?>
-									<?php endif; ?>
-								</td>
-								<td><?php echo date("M d, Y", strtotime($c['date_submitted'])); ?></td>
-								<td>
-									<?php if ($c['photo_path'] != ''): ?>
-										<img src="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" width="100" class="img-thumbnail">
-									<?php else: ?>
-										No photo
-									<?php endif; ?>
-								</td>
-								<td>
-									<form method="post" action="manage_edit_complaints.php">
-										<input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-
-										<button type="submit" class="btn btn-primary btn-lg">Manage</button>
-									</form>
-								</td>
-							</tr>
-						<?php endforeach; ?>
-					</table>
-
-				<?php endif; ?>
-				<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+					<div class="c-actions">
+						<form method="post" action="manage_edit_complaints.php">
+							<input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+							<button type="submit" class="btn btn-primary btn-lg">Manage</button>
+						</form>
+					</div>
 				</div>
-			</div>
+			<?php endforeach; ?>
+
+		<?php endif; ?>
+	</div>
+<div class="lightbox" id="lightbox" hidden>
+	<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
+	<img id="lightboxImg" alt="Photo of the problem">
+</div>
+<script>
+	// click a photo to see it big; click anywhere, press Close or Esc to go back
+	(function () {
+		var box = document.getElementById('lightbox');
+		var big = document.getElementById('lightboxImg');
+		document.addEventListener('click', function (e) {
+			var link = e.target.closest('.photo-link');
+			if (link) {
+				e.preventDefault();
+				big.src = link.getAttribute('href');
+				box.hidden = false;
+			} else if (e.target.closest('#lightbox')) {
+				box.hidden = true;
+			}
+		});
+		document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { box.hidden = true; } });
+	})();
+</script>
+<?php require_once "sidebar_end.php"; ?>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 
 </html>

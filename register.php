@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "dbconn.php";
+require_once "csrf.php";
 
 $message = "";
 $wrongcontact = "";
@@ -19,6 +20,11 @@ $address = "";
 $contact = "";
 
 if (isset($_POST['register'])) {
+	csrf_check();
+	$retryHours = 24;
+
+	$pdo->prepare("DELETE FROM rejected_registrations WHERE rejected_at < (NOW() - INTERVAL $retryHours HOUR)")->execute();
+
 	$firstname = htmlspecialchars($_POST['firstname']);
 	$lastname = htmlspecialchars($_POST['lastname']);
 	$username = htmlspecialchars($_POST['username']);
@@ -51,6 +57,16 @@ if (isset($_POST['register'])) {
 			$contactexist = true;
 			$contactmessage = "Contact number is already registered.";
 			$contact = "";
+		} else {
+			$prep = $pdo->prepare("SELECT TIMESTAMPDIFF(MINUTE, NOW(), rejected_at + INTERVAL $retryHours HOUR) FROM rejected_registrations WHERE contact_number = ?");
+			$prep->execute([$contact]);
+			$minsLeft = $prep->fetchColumn();
+
+			if ($minsLeft !== false) {
+				$hoursLeft = max(1, (int) ceil($minsLeft / 60));
+				$contactexist = true;
+				$contactmessage = "Your last registration with this number wasn't approved. You can try again in about $hoursLeft hour" . ($hoursLeft > 1 ? "s" : "") . ", or visit the barangay hall.";
+			}
 		}
 	}
 
@@ -130,6 +146,7 @@ $contactError = $wrongcontact !== "" ? $wrongcontact : $contactmessage;
 			<hr>
 			<h2 class="text-center mb-4">Register</h2>
 			<form method="post">
+				<?php echo csrf_field(); ?>
 				<div class="row g-3">
 					<div class="col-6">
 						<label for="firstname" class="form-label">First Name</label>

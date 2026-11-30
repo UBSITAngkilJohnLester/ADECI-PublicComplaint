@@ -22,7 +22,7 @@ if (!$account || $account['status'] != 'admin') {
 // badge colour per role
 $badges = [
 	'admin'               => 'bg-danger',
-	'head_officer'        => 'bg-primary',
+	'barangay_captain'        => 'bg-primary',
 	'secretary'           => 'bg-secondary',
 	'environment_officer' => 'bg-success',
 	'health_officer'      => 'bg-info',

@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "dbconn.php";
+require_once "csrf.php";
 
 if (!isset($_SESSION['ID'])) {
     header("location:index.php");
@@ -19,6 +20,7 @@ $redirects = [
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+	csrf_check();
     $new     = $_POST['new_password'] ?? '';
     $confirm = $_POST['confirm_password'] ?? '';
 
@@ -72,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			<h2 class="text-center mb-2">Change Password</h2>
 			<p class="text-center small mb-4">Your password was reset by an administrator. Choose a new one to continue.</p>
 			<form method="post" id="pwForm">
+				<?php echo csrf_field(); ?>
 				<div class="mb-3">
 					<label for="new_password" class="form-label">New Password</label>
 					<div class="input-group">

@@ -210,7 +210,22 @@ $fb = $prep->fetch();
 	<title>Reports and Analytics</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 	<style>
+		/* summary panel on the right, tables on the left */
+		.report-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.5rem; align-items: start; }
+		.report-main { grid-column: 1; grid-row: 1; }
+		.report-summary { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; background: #fff; border: 1px solid var(--line); border-top: 5px solid var(--navy); border-radius: 10px; box-shadow: var(--shadow); padding: 1rem 1.25rem; }
+		.sum-item { display: flex; flex-direction: column; padding: .85rem 0; border-bottom: 1px solid var(--line-soft); }
+		.sum-item:last-child { border-bottom: 0; }
+		.sum-label { font-size: 1.1rem; font-weight: 600; color: var(--navy); }
+		.sum-value { font-family: var(--font-heading); font-size: 2.3rem; font-weight: 900; line-height: 1.25; color: var(--navy); }
+		.sum-note { font-size: 1rem; color: var(--muted); }
+		@media (max-width: 1199px) {
+			.report-layout { display: block; }
+			.report-summary { position: static; margin-bottom: 1.5rem; }
+		}
+
 		h2.no-accent { border-left: 0 !important; padding-left: 0 !important; }
 		h2.no-accent::before,
 		h2.no-accent::after { display: none !important; content: none !important; }
@@ -223,7 +238,7 @@ $fb = $prep->fetch();
 			@page { margin: 0; }
 			html, body { background: #fff !important; }
 			body { margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: economy; print-color-adjust: economy; }
-			nav, .container-fluid { display: none !important; }
+			.layout, .topbar, .backdrop { display: none !important; }
 
 			/* page frame built from divs (not a <table>) so the site theme cannot style it.
 			   The head/foot groups repeat on every page and act as the page margins. */
@@ -253,22 +268,12 @@ $fb = $prep->fetch();
 </head>
 
 <body>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-		<div class="container-fluid d-flex justify-content-start gap-4">
-			<a href="index.php" class="nav-item nav-link">Dashboard</a>
-			<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
-			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
-			<a href="reports.php" class="nav-item nav-link">Reports</a>
-			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
-			<a href="acc.php" class="nav-item nav-link">Account</a>
-			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-		</div>
-	</nav>
+<?php $pageWidth = 'wide'; require_once "sidebar.php"; ?>
 
 	<div class="container-fluid p-4">
-		<h2 class="mb-4 text-center no-accent">Reports and Analytics</h2>
+		<h1>Reports and Analytics</h1>
 
-		<form method="get" class="row g-2 justify-content-center align-items-end mb-3">
+		<form method="get" class="row g-2 align-items-end mb-3">
 			<div class="col-auto">
 				<label class="form-label mb-0">Period</label>
 				<select name="period" id="period" class="form-select" onchange="toggleCustomDates()">
@@ -313,48 +318,35 @@ $fb = $prep->fetch();
 		</script>
 
 		<div class="screen-only">
-		<p class="text-center text-muted mb-4">Showing: <?php echo htmlspecialchars($periodLabel); ?> | <?php echo htmlspecialchars($deptLabel); ?></p>
+		<p class="text-muted mb-3">Showing: <?php echo htmlspecialchars($periodLabel); ?> | <?php echo htmlspecialchars($deptLabel); ?></p>
 
-		<!-- Summary -->
-		<div class="row g-3 justify-content-center mb-4">
-			<div class="col-6 col-md-3">
-				<div class="card shadow-sm text-center h-100">
-					<div class="card-body">
-						<h6 class="text-muted">Total Complaints</h6>
-						<h2><?php echo $summary['total']; ?></h2>
-					</div>
-				</div>
+		<div class="report-layout">
+		<aside class="report-summary">
+			<h3 class="mt-0 mb-1">Summary</h3>
+			<div class="sum-item">
+				<span class="sum-label">Total complaints</span>
+				<span class="sum-value"><?php echo $summary['total']; ?></span>
 			</div>
-			<div class="col-6 col-md-3">
-				<div class="card shadow-sm text-center h-100">
-					<div class="card-body">
-						<h6 class="text-muted">Resolved</h6>
-						<h2><?php echo $summary['resolved']; ?></h2>
-						<small class="text-muted"><?php echo $summaryRate === null ? '-' : $summaryRate . '% resolution rate'; ?></small>
-					</div>
-				</div>
+			<div class="sum-item">
+				<span class="sum-label">Resolved</span>
+				<span class="sum-value"><?php echo $summary['resolved']; ?></span>
+				<span class="sum-note"><?php echo $summaryRate === null ? '-' : $summaryRate . '% resolution rate'; ?></span>
 			</div>
-			<div class="col-6 col-md-3">
-				<div class="card shadow-sm text-center h-100">
-					<div class="card-body">
-						<h6 class="text-muted">Avg Response Time</h6>
-						<h2><?php echo formatHours($overall); ?></h2>
-					</div>
-				</div>
+			<div class="sum-item">
+				<span class="sum-label">Average response time</span>
+				<span class="sum-value"><?php echo formatHours($overall); ?></span>
 			</div>
-			<div class="col-6 col-md-3">
-				<div class="card shadow-sm text-center h-100">
-					<div class="card-body">
-						<h6 class="text-muted">Avg Resolution Time</h6>
-						<h2><?php echo formatHours($summary['avg_resolution']); ?></h2>
-					</div>
-				</div>
+			<div class="sum-item">
+				<span class="sum-label">Average resolution time</span>
+				<span class="sum-value"><?php echo formatHours($summary['avg_resolution']); ?></span>
 			</div>
-		</div>
+		</aside>
+
+		<div class="report-main">
 
 		<!-- Resolution rate by department -->
-		<h3 class="mb-3 text-center">Resolution Rate by Department</h3>
-		<div class="col-md-8 mb-4 mx-auto">
+		<h3 class="mb-3">Resolution Rate by Department</h3>
+		<div class="mb-4">
 			<table class="table table-striped table-hover table-bordered text-center">
 				<tr>
 					<th>Department</th>
@@ -379,14 +371,14 @@ $fb = $prep->fetch();
 		</div>
 
 		<!-- Average response time by department -->
-		<h3 class="mb-3 text-center">Average Response Time</h3>
+		<h3 class="mb-3">Average Response Time</h3>
 		<?php if (!$hasResponse): ?>
-			<div class="alert alert-warning col-md-8 mx-auto">
+			<div class="alert alert-warning">
 				Not available yet. This needs Task 6.1 (the complaints column that records when staff first respond).
 				Once it is added, set <code>$responseColumn</code> at the top of this file to its name.
 			</div>
 		<?php else: ?>
-			<div class="col-md-8 mb-4 mx-auto">
+			<div class="mb-4">
 				<table class="table table-striped table-hover table-bordered text-center">
 					<tr>
 						<th>Department</th>
@@ -405,8 +397,8 @@ $fb = $prep->fetch();
 		<?php endif; ?>
 
 		<!-- Complaints by category -->
-		<h3 class="mb-3 mt-5 text-center">Complaints by Category</h3>
-		<div class="col-md-8 mb-4 mx-auto">
+		<h3 class="mb-3 mt-5">Complaints by Category</h3>
+		<div class="mb-4">
 			<table class="table table-striped table-hover table-bordered text-center">
 				<tr>
 					<th>Category</th>
@@ -431,8 +423,8 @@ $fb = $prep->fetch();
 		</div>
 
 		<!-- Citizen feedback -->
-		<h3 class="mb-3 mt-5 text-center">Citizen Feedback</h3>
-		<div class="col-md-6 mb-4 mx-auto">
+		<h3 class="mb-3 mt-5">Citizen Feedback</h3>
+		<div class="mb-4">
 			<table class="table table-striped table-bordered">
 				<tr>
 					<th>Total Feedback Received</th>
@@ -465,9 +457,13 @@ $fb = $prep->fetch();
 			</table>
 		</div>
 		</div>
+		</div>
+		</div>
 	</div>
 
 	<!-- ===== PRINT VERSION: plain black-and-white report, only visible when printing ===== -->
+<?php require_once "sidebar_end.php"; ?>
+
 	<div class="print-frame">
 		<div class="pf-head"><div class="frame-space"></div></div>
 		<div class="pf-body">

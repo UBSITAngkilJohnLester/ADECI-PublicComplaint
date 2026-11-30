@@ -60,7 +60,7 @@ if (isset($_POST['register'])) {
 	}
 
 	if (!$usernameexist && !$invalidcontact && !$contactexist && !$invalidpassword) {
-		$sql2 = "INSERT INTO accounts(firstname, lastname, username, password, contact_number, address, status) VALUES(?,?,?,?,?,?,?)";
+		$sql2 = "INSERT INTO accounts(firstname, lastname, username, password, contact_number, address, status, verification_status) VALUES(?,?,?,?,?,?,?,?)";
 		$prep2 = $pdo->prepare($sql2);
 		$prep2->execute([
 			$firstname,
@@ -69,14 +69,11 @@ if (isset($_POST['register'])) {
 			$password,
 			$contact,
 			$address,
-			$status
+			$status,
+			'pending'
 		]);
 
-		$_SESSION['USERNAME'] = $username;
-		$_SESSION['FIRSTNAME'] = $firstname;
-		$_SESSION['ID'] = $pdo->lastInsertId();
-
-		header("location:user/index.php");
+		header("location:index.php?registered=1");
 		exit();
 	}
 }

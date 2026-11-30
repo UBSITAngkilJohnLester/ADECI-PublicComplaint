@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 date_default_timezone_set("Asia/Manila");
 
 if (!isset($_SESSION['ID'])) {
@@ -14,21 +15,16 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'secretary') {
-    session_destroy();
-    header("location:../index.php");
-    exit();
+if (!$account || $account['status'] != 'secretary') {
+	session_destroy();
+	header("location:../index.php");
+	exit();
 }
 
 require_once "../check_password.php";
 
 // the office this officer belongs to
 $myDepartment = "Katarungang Pambarangay";
-
-// [SECURITY 3] Make a CSRF token once per session
-if (empty($_SESSION['csrf_token'])) {
-	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 
 // [DESIGN 1] Colors for each status
 $badge = [
@@ -41,7 +37,8 @@ $badge = [
 
 // Save the clicked complaint ID in the session, then clean the URL.
 if (isset($_POST['manage_id'])) {
-	$_SESSION['manage_id'] = $_POST['manage_id'];
+	csrf_check();
+	$_SESSION['manage_id'] = (int) $_POST['manage_id'];
 	header("location:manage_edit_complaints.php");
 	exit();
 }
@@ -50,7 +47,7 @@ if (!isset($_SESSION['manage_id'])) {
 	header("location:complaints.php");
 	exit();
 }
-$id = $_SESSION['manage_id'];
+$id = (int) $_SESSION['manage_id'];
 
 // Load the complaint.
 $select = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
@@ -73,16 +70,20 @@ $error = "";
 // Resolved and Rejected are closed: officers can no longer change them
 $isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
 
+// only the officer who claimed the complaint can change it
 $canEdit = ($row['assigned_to'] == $_SESSION['ID'] && !$isClosed);
+
 // Release button: the officer gives the complaint back so any officer can claim it
 if (isset($_POST['release'])) {
-	$token = $_POST['csrf_token'] ?? '';
-	if (!hash_equals($_SESSION['csrf_token'], $token)) {
-		http_response_code(403);
-		exit("Invalid request.");
+	csrf_check();
+
+	// make sure this form belongs to the complaint opened in this tab
+	if ((int) ($_POST['complaint_id'] ?? 0) !== $id) {
+		header("location:complaints.php");
+		exit();
 	}
 
-	if ($canEdit && $row['status'] != 'Resolved' && $row['status'] != 'Rejected') {
+	if ($canEdit) {
 		$release = $pdo->prepare("UPDATE complaints SET assigned_to = NULL WHERE ID = :id AND assigned_to = :me");
 		$release->execute([':id' => $row['ID'], ':me' => $_SESSION['ID']]);
 
@@ -100,12 +101,12 @@ if (isset($_POST['release'])) {
 
 // Save when either the Update or the Mark as Resolved button is pressed.
 if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
+	csrf_check();
 
-	// [SECURITY 4] Stop the request if the CSRF token is missing or wrong.
-	$token = $_POST['csrf_token'] ?? '';
-	if (!hash_equals($_SESSION['csrf_token'], $token)) {
-		http_response_code(403);
-		exit("Invalid request.");
+	// make sure this form belongs to the complaint opened in this tab
+	if ((int) ($_POST['complaint_id'] ?? 0) !== $id) {
+		header("location:complaints.php");
+		exit();
 	}
 
 	// The Resolved button sets the status by itself.
@@ -121,13 +122,10 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 		$priority = null;
 	}
 
-	// Empty deadline means "Not set".
+	// Empty or wrong deadline means "Not set".
 	$deadline = $_POST['deadline'] ?? '';
-	if ($deadline == '') {
-		$deadline = null;
-	}
-	// A wrong date is treated as "Not set".
-	if ($deadline != null && strtotime($deadline) == false) {
+	$deadlineDate = DateTime::createFromFormat('Y-m-d', $deadline);
+	if (!$deadlineDate || $deadlineDate->format('Y-m-d') !== $deadline) {
 		$deadline = null;
 	}
 
@@ -160,7 +158,8 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 			$resolved = date("Y-m-d H:i:s");
 		}
 
-		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
+		// the AND assigned_to = :me part makes sure it is still this officer's complaint
+		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id AND assigned_to = :me");
 		$update->execute([
 			':status' => $status,
 			':priority' => $priority,
@@ -168,7 +167,8 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 			':remarks' => $remarks,
 			':responded' => $responded,
 			':resolved' => $resolved,
-			':id' => $id
+			':id' => $id,
+			':me' => $_SESSION['ID']
 		]);
 
 		unset($_SESSION['manage_id']);
@@ -186,6 +186,7 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 ?>
 <!DOCTYPE html>
 <html>
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -195,8 +196,9 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
+
 <body>
-<?php require_once "sidebar.php"; ?>
+	<?php require_once "sidebar.php"; ?>
 
 	<div class="container-fluid p-4">
 		<h1>Update Complaint Status</h1>
@@ -226,8 +228,8 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 					</p>
 					<?php if ($row['photo_path'] != ''): ?>
 						<p class="mt-3 mb-1"><strong>Photo:</strong></p>
-						<a href="../user/<?php echo htmlspecialchars($row['photo_path']); ?>" target="_blank" title="Click to see it bigger">
-							<img src="../user/<?php echo htmlspecialchars($row['photo_path']); ?>" width="260" class="img-thumbnail" alt="Photo of the problem">
+						<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" target="_blank" title="Click to see it bigger">
+							<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" width="260" class="img-thumbnail" alt="Photo of the problem">
 						</a>
 						<p class="small mb-0">Click the photo to see it bigger.</p>
 					<?php endif; ?>
@@ -239,76 +241,80 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
 					<form method="post">
-
-						<!-- [SECURITY 5] Hidden CSRF token -->
-						<input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+						<?php echo csrf_field(); ?>
+						<input type="hidden" name="complaint_id" value="<?php echo (int) $id; ?>">
 
 						<?php if (!$canEdit): ?>
 							<div class="alert alert-warning">
 								<?php if ($isClosed): ?>
 									This complaint is closed. Only the captain can reopen it.
 								<?php elseif ($row['assigned_to'] == ''): ?>
-									This complaint is not claimed yet. Claim it from the Complaints page to update it.
+									This complaint is not claimed yet. Claim it from the dashboard to update it.
 								<?php else: ?>
 									This complaint is assigned to another officer, so you can only view it.
 								<?php endif; ?>
 							</div>
 						<?php endif; ?>
+
 						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
 
-						<div class="mb-3">
-							<label for="status" class="form-label fw-bold">Status</label>
-							<select name="status" id="status" class="form-select form-select-lg">
-								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; else echo 'disabled hidden'; ?>>Pending</option>
-								<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
-								<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
-								<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
-								<option value="Rejected" <?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>Rejected</option>
-							</select>
-						</div>
+							<div class="mb-3">
+								<label for="status" class="form-label fw-bold">Status</label>
+								<select name="status" id="status" class="form-select form-select-lg">
+									<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; else echo 'disabled hidden'; ?>>Pending</option>
+									<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
+									<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
+									<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
+									<option value="Rejected" <?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>Rejected</option>
+								</select>
+							</div>
 
-						<div class="mb-3">
-							<label for="priority" class="form-label fw-bold">Priority</label>
-							<select name="priority" id="priority" class="form-select form-select-lg">
-								<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>Not set</option>
-								<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>Low</option>
-								<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>Medium</option>
-								<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>High</option>
-							</select>
-						</div>
+							<div class="mb-3">
+								<label for="priority" class="form-label fw-bold">Priority</label>
+								<select name="priority" id="priority" class="form-select form-select-lg">
+									<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>Not set</option>
+									<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>Low</option>
+									<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>Medium</option>
+									<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>High</option>
+								</select>
+							</div>
 
-						<div class="mb-4">
-							<label for="deadline" class="form-label fw-bold">Deadline</label>
-							<!-- [SECURITY 6] htmlspecialchars on the deadline -->
-							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
-						</div>
+							<div class="mb-4">
+								<label for="deadline" class="form-label fw-bold">Deadline</label>
+								<!-- [SECURITY 6] htmlspecialchars on the deadline -->
+								<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+							</div>
 
-						<div class="mb-4">
-							<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
-							<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
-							<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
-						</div>
+							<div class="mb-4">
+								<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
+								<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+								<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
+							</div>
 
-						<!-- [DESIGN 9] Big buttons -->
-						<div class="d-flex flex-wrap gap-2">
-							<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
-							<?php if ($row['status'] != 'Resolved'): ?>
-								<button type="submit" name="resolve" class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
-							<?php endif; ?>
-							<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
-								<button type="submit" name="release" class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
-							<?php endif; ?>
+							<!-- [DESIGN 9] Big buttons -->
+							<div class="d-flex flex-wrap gap-2">
+								<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
+								<?php if ($row['status'] != 'Resolved'): ?>
+									<button type="submit" name="resolve" class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
+								<?php endif; ?>
+								<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
+									<button type="submit" name="release" class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
+								<?php endif; ?>
+							</div>
+						</fieldset>
+
+						<div class="mt-2">
 							<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
 						</div>
-						</fieldset>
 					</form>
 				</div>
 			</div>
 
 		</div>
 	</div>
-<?php require_once "sidebar_end.php"; ?>
+	<?php require_once "sidebar_end.php"; ?>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
+
 </html>

@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 $message = "";
 $wrongcontact = "";
@@ -39,6 +40,7 @@ $prep->execute([$_SESSION['ID']]);
 $row = $prep->fetch();
 
 if (isset($_POST['edit'])) {
+	csrf_check();
 	$firstname = htmlspecialchars($_POST['firstname']);
 	$lastname = htmlspecialchars($_POST['lastname']);
 	$username = htmlspecialchars($_POST['username']);
@@ -120,6 +122,7 @@ if (isset($_POST['edit'])) {
 			<hr>
 			<h2 class="text-center mb-4">Edit Details</h2>
 			<form method="post">
+				<?php echo csrf_field(); ?>
 				<div class="row">
 					<div class="col">
 						<div class="mb-3">

@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -32,6 +33,7 @@ $badgeColors = [
 
 
 if (isset($_POST['post'])) {
+	csrf_check();
 	$title = trim($_POST['title']);
 	$message = trim($_POST['message']);
 	$type = $_POST['type'] ?? '';
@@ -57,6 +59,7 @@ if (isset($_POST['post'])) {
 }
 
 if (isset($_POST['delete'])) {
+	csrf_check();
 	$delete = $pdo->prepare("DELETE FROM announcements WHERE ID = ?");
 	$delete->execute([$_POST['announcement_id']]);
 
@@ -94,6 +97,7 @@ $announcements = $prep->fetchAll();
 			<?php endif; ?>
 
 			<form method="post">
+				<?php echo csrf_field(); ?>
 				<div class="mb-3">
 					<label for="type" class="form-label">Type</label>
 					<select class="form-select" id="type" name="type" required>
@@ -132,6 +136,7 @@ $announcements = $prep->fetchAll();
 						<small class="text-muted"><?php echo date("M d, Y h:i A", strtotime($a['date_posted'])); ?></small>
 					</div>
 					<form method="post" onsubmit="return confirm('Delete this announcement?');">
+						<?php echo csrf_field(); ?>
 						<input type="hidden" name="announcement_id" value="<?php echo $a['ID']; ?>">
 						<button type="submit" name="delete" class="btn btn-sm btn-danger">Delete</button>
 					</form>

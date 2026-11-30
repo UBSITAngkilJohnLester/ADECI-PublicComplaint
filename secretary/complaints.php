@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -13,7 +14,7 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'secretary') {
+if (!$account || $account['status'] != 'secretary') {
     session_destroy();
     header("location:../index.php");
     exit();
@@ -32,13 +33,9 @@ $badge = [
 // this officer's department is fixed (must match complaints.department exactly)
 $department = "Katarungang Pambarangay";
 
-// CSRF token (same one the update page uses)
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 // Claim button: the officer takes an unclaimed complaint of this department
 if (isset($_POST['claim_id'])) {
+    csrf_check();
     $token = $_POST['csrf_token'] ?? '';
     if (!hash_equals($_SESSION['csrf_token'], $token)) {
         http_response_code(403);
@@ -153,17 +150,16 @@ $complaints = $prep->fetchAll();
                 <div class="c-actions">
                     <?php if ($unclaimed): ?>
                         <form method="post">
-                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="claim_id" value="<?php echo (int) $c['ID']; ?>">
                             <button type="submit" class="btn btn-success btn-lg">Claim</button>
                         </form>
                     <?php endif; ?>
-                    <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
-                        <form method="post" action="manage_edit_complaints.php">
-                            <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                            <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                        </form>
-                    <?php endif; ?>
+                    <form method="post" action="manage_edit_complaints.php">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+                        <button type="submit" class="btn btn-primary btn-lg">Manage</button>
+                    </form>
                 </div>
             </div>
         <?php endforeach; ?>

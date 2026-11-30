@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -162,12 +163,11 @@ $complaints = $prep->fetchAll();
                             <button type="submit" class="btn btn-success btn-lg">Claim</button>
                         </form>
                     <?php endif; ?>
-                    <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
-                        <form method="post" action="manage_edit_complaints.php">
-                            <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                            <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                        </form>
-                    <?php endif; ?>
+                    <form method="post" action="manage_edit_complaints.php">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+                        <button type="submit" class="btn btn-primary btn-lg">Manage</button>
+                    </form>
                 </div>
             </div>
         <?php endforeach; ?>

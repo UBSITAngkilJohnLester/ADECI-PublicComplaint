@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 date_default_timezone_set("Asia/Manila");
 
 if (!isset($_SESSION['ID'])) {
@@ -21,11 +22,6 @@ if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
 }
 
 require_once "../check_password.php";
-
-// [SECURITY 3] Make a CSRF token once per session (used by the form below).
-if (empty($_SESSION['csrf_token'])) {
-	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 
 // [DESIGN 1] Colors for each status (the words always stay visible).
 $badge = [
@@ -73,13 +69,7 @@ $officers = $prep->fetchAll();
 
 // Save when either the Update or the Mark as Resolved button is pressed.
 if (isset($_POST['update']) || isset($_POST['resolve'])) {
-
-	// [SECURITY 4] Stop the request if the CSRF token is missing or wrong.
-	$token = $_POST['csrf_token'] ?? '';
-	if (!hash_equals($_SESSION['csrf_token'], $token)) {
-		http_response_code(403);
-		exit("Invalid request.");
-	}
+	csrf_check();
 
 	// The Resolved button sets the status by itself.
 	if (isset($_POST['resolve'])) {
@@ -218,10 +208,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
 					<form method="post">
-
-						<!-- [SECURITY 5] Hidden CSRF token -->
-						<input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
-
+						<?php echo csrf_field(); ?>
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
 							<select name="status" id="status" class="form-select form-select-lg">

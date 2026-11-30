@@ -53,7 +53,17 @@ $feedbacks = $prep->fetchAll();
 	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 <body>
-<?php require_once "sidebar.php"; ?>
+	<nav class="navbar bg-secondary-subtle sticky-top p-1">
+		<div class="container-fluid d-flex justify-content-start gap-4">
+			<a href="index.php" class="nav-item nav-link">Dashboard</a>
+			<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
+			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
+			<a href="reports.php" class="nav-item nav-link">Reports</a>
+			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
+			<a href="acc.php" class="nav-item nav-link">Account</a>
+			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
+		</div>
+	</nav>
 	<div class="container-fluid p-4">
 
 		<h1>Citizen Feedback</h1>

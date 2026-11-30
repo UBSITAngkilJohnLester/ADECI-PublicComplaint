@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -167,6 +168,7 @@ $today = date("Y-m-d");
 					</td>
 					<td>
 						<form method="post" action="manage_edit_complaints.php">
+							<?php echo csrf_field(); ?>
 							<input type="hidden" name="manage_id" value="<?php echo $u['ID']; ?>">
 							<button type="submit">Manage</button>
 						</form>

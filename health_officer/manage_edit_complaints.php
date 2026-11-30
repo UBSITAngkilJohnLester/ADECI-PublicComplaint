@@ -1,6 +1,8 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
+
 date_default_timezone_set("Asia/Manila");
 
 if (!isset($_SESSION['ID'])) {
@@ -15,9 +17,9 @@ $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
 if (!isset($_SESSION['ID']) || $account['status'] != 'health_officer') {
-    session_destroy();
-    header("location:../index.php");
-    exit();
+	session_destroy();
+	header("location:../index.php");
+	exit();
 }
 
 require_once "../check_password.php";
@@ -98,14 +100,8 @@ if (isset($_POST['release'])) {
 }
 
 // Save when either the Update or the Mark as Resolved button is pressed.
-if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
-
-	// [SECURITY 4] Stop the request if the CSRF token is missing or wrong.
-	$token = $_POST['csrf_token'] ?? '';
-	if (!hash_equals($_SESSION['csrf_token'], $token)) {
-		http_response_code(403);
-		exit("Invalid request.");
-	}
+if (isset($_POST['update']) || isset($_POST['resolve'])) {
+	csrf_check();
 
 	// The Resolved button sets the status by itself.
 	if (isset($_POST['resolve'])) {
@@ -185,6 +181,7 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 ?>
 <!DOCTYPE html>
 <html>
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -194,8 +191,9 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
+
 <body>
-<?php require_once "sidebar.php"; ?>
+	<?php require_once "sidebar.php"; ?>
 
 	<div class="container-fluid p-4">
 		<h1>Update Complaint Status</h1>
@@ -238,23 +236,7 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
 					<form method="post">
-
-						<!-- [SECURITY 5] Hidden CSRF token -->
-						<input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
-
-						<?php if (!$canEdit): ?>
-							<div class="alert alert-warning">
-								<?php if ($isClosed): ?>
-									This complaint is closed. Only the captain can reopen it.
-								<?php elseif ($row['assigned_to'] == ''): ?>
-									This complaint is not claimed yet. Claim it from the Complaints page to update it.
-								<?php else: ?>
-									This complaint is assigned to another officer, so you can only view it.
-								<?php endif; ?>
-							</div>
-						<?php endif; ?>
-						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
-
+						<?php echo csrf_field(); ?>
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
 							<select name="status" id="status" class="form-select form-select-lg">
@@ -306,8 +288,9 @@ if ($canEdit && (isset($_POST['update']) || isset($_POST['resolve']))) {
 
 		</div>
 	</div>
-<?php require_once "sidebar_end.php"; ?>
+	<?php require_once "sidebar_end.php"; ?>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
+
 </html>

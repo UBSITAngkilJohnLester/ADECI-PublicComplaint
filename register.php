@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "dbconn.php";
+require_once "csrf.php";
 
 $message = "";
 $wrongcontact = "";
@@ -19,6 +20,7 @@ $address = "";
 $contact = "";
 
 if (isset($_POST['register'])) {
+	csrf_check();
 	$retryHours = 24;
 
 	$pdo->prepare("DELETE FROM rejected_registrations WHERE rejected_at < (NOW() - INTERVAL $retryHours HOUR)")->execute();
@@ -144,6 +146,7 @@ $contactError = $wrongcontact !== "" ? $wrongcontact : $contactmessage;
 			<hr>
 			<h2 class="text-center mb-4">Register</h2>
 			<form method="post">
+				<?php echo csrf_field(); ?>
 				<div class="row g-3">
 					<div class="col-6">
 						<label for="firstname" class="form-label">First Name</label>

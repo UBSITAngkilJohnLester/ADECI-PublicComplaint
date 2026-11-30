@@ -34,28 +34,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['approve_id']) || iss
 
 	$approving = isset($_POST['approve_id']);
 	$targetId = (int) ($approving ? $_POST['approve_id'] : $_POST['reject_id']);
-	$newStatus = $approving ? 'approved' : 'rejected';
 
-	// only resident ("user") accounts go through approval
-	$prep = $pdo->prepare("SELECT firstname, lastname FROM accounts WHERE ID = ? AND status = 'user'");
+	// only pending resident accounts can be approved or rejected here
+	$prep = $pdo->prepare("SELECT firstname, lastname, contact_number FROM accounts WHERE ID = ? AND status = 'user' AND verification_status = 'pending'");
 	$prep->execute([$targetId]);
 	$target = $prep->fetch();
 
 	if ($target) {
-		$prep = $pdo->prepare("UPDATE accounts SET verification_status = ? WHERE ID = ? AND status = 'user'");
-		$prep->execute([$newStatus, $targetId]);
-
 		$fullName = htmlspecialchars($target['firstname'] . ' ' . $target['lastname']);
+
 		if ($approving) {
+			$prep = $pdo->prepare("UPDATE accounts SET verification_status = 'approved' WHERE ID = ?");
+			$prep->execute([$targetId]);
 			$message = "<strong>$fullName</strong> was approved and can now log in.";
 		} else {
-			$message = "<strong>$fullName</strong> was rejected.";
-			$messageType = 'warning';
+			try {
+				$pdo->beginTransaction();
+				$prep = $pdo->prepare("INSERT INTO rejected_registrations (contact_number, rejected_at) VALUES (?, NOW()) ON DUPLICATE KEY UPDATE rejected_at = NOW()");
+				$prep->execute([$target['contact_number']]);
+
+				$prep = $pdo->prepare("DELETE FROM accounts WHERE ID = ? AND status = 'user' AND verification_status = 'pending'");
+				$prep->execute([$targetId]);
+
+				$pdo->commit();
+				$message = "<strong>$fullName</strong>'s registration was rejected and removed. They can register again after the waiting period.";
+				$messageType = 'warning';
+			} catch (Exception $e) {
+				$pdo->rollBack();
+				$message = "Something went wrong. The registration was not changed.";
+				$messageType = 'danger';
+			}
 		}
 	}
 }
 
-$prep = $pdo->prepare("SELECT * FROM accounts WHERE status = 'user' AND verification_status != 'approved' ORDER BY verification_status = 'pending' DESC, ID DESC");
+$prep = $pdo->prepare("SELECT * FROM accounts WHERE status = 'user' AND verification_status = 'pending' ORDER BY ID DESC");
 $prep->execute();
 $rows = $prep->fetchAll();
 ?>
@@ -77,7 +90,7 @@ $rows = $prep->fetchAll();
 
 	<nav class="navbar navbar-expand-md">
 		<div class="container-fluid">
-			<span class="navbar-brand">Barangay Camp 7</span>
+			<span class="navbar-brand">Camp 7 Admin</span>
 
 			<button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideMenu" aria-controls="sideMenu" aria-label="Open menu">
 				<span class="navbar-toggler-icon"></span>
@@ -110,7 +123,7 @@ $rows = $prep->fetchAll();
 			</div>
 		<?php } ?>
 
-		<p class="mb-3">Approve a registration only after confirming the person lives in Barangay Camp 7.</p>
+		<p class="mb-3">Approve a registration only after confirming the person lives in Barangay Camp 7. A rejected registration is removed, and the person can register again after a waiting period.</p>
 
 		<div class="table-responsive">
 			<table class="table table-striped table-hover align-middle">
@@ -120,36 +133,26 @@ $rows = $prep->fetchAll();
 						<th>Username</th>
 						<th>Address</th>
 						<th>Contact Number</th>
-						<th>Status</th>
 						<th>Action</th>
 					</tr>
 				</thead>
 				<tbody>
 					<?php if (!$rows) { ?>
 						<tr>
-							<td colspan="6" class="text-center text-muted py-4">No registrations waiting for approval.</td>
+							<td colspan="5" class="text-center text-muted py-4">No registrations waiting for approval.</td>
 						</tr>
 					<?php } ?>
-					<?php foreach ($rows as $row) {
-						$isPending = $row['verification_status'] === 'pending';
-					?>
+					<?php foreach ($rows as $row) { ?>
 						<tr>
 							<td class="fw-semibold"><?php echo htmlspecialchars($row['firstname'] . ' ' . $row['lastname']) ?></td>
 							<td><?php echo htmlspecialchars($row['username']) ?></td>
 							<td><?php echo htmlspecialchars($row['address']) ?></td>
 							<td><?php echo htmlspecialchars($row['contact_number']) ?></td>
 							<td>
-								<span class="badge <?php echo $isPending ? 'bg-warning' : 'bg-danger' ?>">
-									<?php echo $isPending ? 'Pending' : 'Rejected' ?>
-								</span>
-							</td>
-							<td>
 								<form method="post" class="d-flex gap-1">
 									<input type="hidden" name="csrf" value="<?php echo $_SESSION['csrf']; ?>">
 									<button type="submit" name="approve_id" value="<?php echo (int) $row['ID']; ?>" class="btn btn-success btn-reset">Approve</button>
-									<?php if ($isPending) { ?>
-										<button type="submit" name="reject_id" value="<?php echo (int) $row['ID']; ?>" class="btn btn-danger btn-reset" onclick="return confirm('Reject this registration?');">Reject</button>
-									<?php } ?>
+									<button type="submit" name="reject_id" value="<?php echo (int) $row['ID']; ?>" class="btn btn-danger btn-reset" onclick="return confirm('Reject and remove this registration?');">Reject</button>
 								</form>
 							</td>
 						</tr>

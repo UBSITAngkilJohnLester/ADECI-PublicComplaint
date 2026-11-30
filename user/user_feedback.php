@@ -77,6 +77,13 @@
 			":resolution_status" => $_POST['resolution_status']
 			]);
 
+		// The citizen says it was NOT resolved: reopen it so the officer works on it again.
+		// The department and the captain see it as an alert on their dashboards.
+		if ($_POST['resolution_status'] == 'no') {
+			$reopen = $pdo->prepare("UPDATE complaints SET status = 'Under Investigation' WHERE ID = :id AND acc_id = :me AND status = 'Resolved'");
+			$reopen->execute([":id" => $complaintId, ":me" => $_SESSION['ID']]);
+		}
+
 		unset($_SESSION['feedback_complaint_id']);
 		header("location:index.php");
 		exit();

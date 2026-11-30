@@ -2,6 +2,13 @@
 session_start();
 require_once "../dbconn.php";
 require_once "../csrf.php";
+require_once "../image_clean.php";
+
+if (!isset($_SESSION['ID'])) {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
 
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
@@ -26,7 +33,7 @@ if (!isset($_SESSION['edit_id'])) {
 	header("location:index.php");
 	exit();
 }
-$id = $_SESSION['edit_id'];
+$id = (int) $_SESSION['edit_id'];
 
 // Load the current complaint (only if it belongs to the user).
 $select = $pdo->prepare("SELECT * FROM complaints WHERE ID = ? AND acc_id = ?");
@@ -41,25 +48,60 @@ if (!$row || $row['status'] != 'Pending') {
 
 $error = "";
 
+$description = $row['description'];
+$street      = $row['street'];
+$landmark    = $row['landmark'];
+
 // Save changes when the form is submitted.
 if (isset($_POST['update'])) {
 	csrf_check();
-	$description = $_POST['description'];
-	$street = $_POST['street'];
-	$landmark = $_POST['landmark'];
+
+	// make sure this form belongs to the complaint opened in this tab
+	if (isset($_POST['edit_id'])) {
+		csrf_check();
+		$_SESSION['edit_id'] = (int) $_POST['edit_id'];
+		header("location:edit_complain.php");
+		exit();
+	}
+
+	$description = mb_substr(trim($_POST['description'] ?? ''), 0, 1000);
+	$street      = mb_substr(trim($_POST['street'] ?? ''), 0, 100);
+	$landmark    = mb_substr(trim($_POST['landmark'] ?? ''), 0, 100);
+
+	if ($description == '' || $street == '') {
+		$error = "Please fill in all required fields.";
+	}
 
 	// Keep the old photo unless a new one is uploaded.
 	$photo_path = $row['photo_path'];
+	$newFile = '';
 
-	if ($_FILES['photo']['name'] != '') {
-		$ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
+	$hasNewPhoto = isset($_FILES['photo']) && $_FILES['photo']['error'] != UPLOAD_ERR_NO_FILE;
 
-		if ($ext == 'jpg' || $ext == 'jpeg' || $ext == 'png') {
-			$new_path = "uploads/complaint_" . uniqid() . "." . $ext;
-			move_uploaded_file($_FILES['photo']['tmp_name'], $new_path);
-			$photo_path = $new_path;
+	if ($error == '' && $hasNewPhoto) {
+		if ($_FILES['photo']['error'] != UPLOAD_ERR_OK) {
+			$error = "Photo upload failed. The file may be too big.";
+		} elseif ($_FILES['photo']['size'] > 5 * 1024 * 1024) {
+			$error = "Image must be 5 MB or smaller.";
 		} else {
-			$error = "Only JPG and PNG photos are allowed.";
+			// check the real image type
+			$info = @getimagesize($_FILES['photo']['tmp_name']);
+			$types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+
+			if ($info === false || !isset($types[$info[2]])) {
+				$error = "Only JPG, PNG, or WEBP images are allowed.";
+			} else {
+				$ext = $types[$info[2]];
+				$newName = uniqid('complaint_') . '.' . $ext;
+				$newFile = __DIR__ . '/uploads/' . $newName;
+
+				if (save_clean_image($_FILES['photo']['tmp_name'], $ext, $newFile)) {
+					$photo_path = 'uploads/' . $newName;
+				} else {
+					$newFile = '';
+					$error = "That file could not be saved as an image.";
+				}
+			}
 		}
 	}
 
@@ -69,9 +111,9 @@ if (isset($_POST['update'])) {
 				street = :street,
 				landmark = :landmark,
 				photo_path = :photo_path
-				WHERE ID = :id AND acc_id = :acc_id");
+				WHERE ID = :id AND acc_id = :acc_id AND status = 'Pending'");
 
-		$update->execute([
+		$saved = $update->execute([
 			':description' => $description,
 			':street' => $street,
 			':landmark' => $landmark,
@@ -79,9 +121,25 @@ if (isset($_POST['update'])) {
 			':id' => $id,
 			':acc_id' => $_SESSION['ID']
 		]);
-		unset($_SESSION['edit_id']);
-		header("location:index.php");
-		exit();
+
+		if ($saved) {
+			// the new photo is saved
+			if ($newFile != '' && $row['photo_path'] != '') {
+				$old = __DIR__ . '/uploads/' . basename($row['photo_path']);
+				if (is_file($old)) {
+					unlink($old);
+				}
+			}
+			unset($_SESSION['edit_id']);
+			header("location:index.php");
+			exit();
+		} else {
+			// don't leave the new photo behind
+			if ($newFile != '' && is_file($newFile)) {
+				unlink($newFile);
+			}
+			$error = "Something went wrong. Please try again.";
+		}
 	}
 }
 ?>
@@ -100,34 +158,35 @@ if (isset($_POST['update'])) {
 	<p>Reference No.: <?php echo htmlspecialchars($row['reference_no']); ?></p>
 
 	<?php if ($error != ''): ?>
-		<p style="color:red;"><?php echo $error; ?></p>
+		<p style="color:red;"><?php echo htmlspecialchars($error); ?></p>
 	<?php endif; ?>
 
 	<form method="post" enctype="multipart/form-data">
 		<?php echo csrf_field(); ?>
+		<input type="hidden" name="complaint_id" value="<?php echo (int) $id; ?>">
 		<p>
 			Description:<br>
-			<textarea name="description" rows="4" cols="40" required><?php echo htmlspecialchars($row['description']); ?></textarea>
+			<textarea name="description" rows="4" cols="40" maxlength="1000" required><?php echo htmlspecialchars($description); ?></textarea>
 		</p>
 		<p>
 			Street:<br>
-			<input type="text" name="street" value="<?php echo htmlspecialchars($row['street']); ?>" required>
+			<input type="text" name="street" value="<?php echo htmlspecialchars($street); ?>" maxlength="100" required>
 		</p>
 		<p>
 			Landmark:<br>
-			<input type="text" name="landmark" value="<?php echo htmlspecialchars($row['landmark']); ?>">
+			<input type="text" name="landmark" value="<?php echo htmlspecialchars($landmark); ?>" maxlength="100">
 		</p>
 		<p>
 			Current Photo:<br>
 			<?php if ($row['photo_path'] != ''): ?>
-				<img src="<?php echo htmlspecialchars($row['photo_path']); ?>" width="150">
+				<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" width="150" alt="Current photo">
 			<?php else: ?>
 				No photo
 			<?php endif; ?>
 		</p>
 		<p>
 			New Photo (optional):<br>
-			<input type="file" name="photo" accept="image/*">
+			<input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
 		</p>
 		<button type="submit" name="update">Update</button>
 		<a href="index.php">Cancel</a>

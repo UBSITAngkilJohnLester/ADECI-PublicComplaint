@@ -1,43 +1,63 @@
 <?php
-	session_start();
-	require_once "../dbconn.php";
+session_start();
+require_once "../dbconn.php";
+require_once "../csrf.php";
 
-	//check account status
-	$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
-	$prep->execute([$_SESSION['ID']]);
-	$account = $prep->fetch();
+if (!isset($_SESSION['ID'])) {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
 
-	if (!isset($_SESSION['ID']) || $account['status'] != 'user') {
-		session_destroy();
-		header("location:../index.php");
-		exit();
-	}
+//check account status
+$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+$prep->execute([$_SESSION['ID']]);
+$account = $prep->fetch();
 
-	// finds the complaint and makes sure it's pending before deletion
-	$select = "SELECT photo_path FROM complaints WHERE id = :id AND acc_id = :accId AND status = 'Pending'";
-	$prep = $pdo->prepare($select);
-	$prep->execute([
-		":id"    => $_GET['id'],
-		":accId" => $_SESSION['ID']
-	]);
-	$rows = $prep->fetchAll();
+if (!$account || $account['status'] != 'user') {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
 
-	if (count($rows) > 0) {
-		// deletes the photo if there is one
-		$photo = $rows[0]['photo_path'];
-		if ($photo != '' && file_exists($photo)) {
-			unlink($photo);
-		}
+require_once "../check_password.php";
 
-		// deletes the complaint
-		$delete = "DELETE FROM complaints WHERE id = :id AND acc_id = :accId AND status = 'Pending'";
-		$prep = $pdo->prepare($delete);
-		$prep->execute([
-			":id"    => $_GET['id'],
-			":accId" => $_SESSION['ID']
-		]);
-	}
-
+// deleting changes data, so only a POST with a valid token is accepted
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['delete_id'])) {
 	header("location:index.php");
 	exit();
-?>
+}
+csrf_check();
+
+$id = (int) $_POST['delete_id'];
+
+// finds the complaint and makes sure it's the resident's own and still pending
+$select = "SELECT photo_path FROM complaints WHERE ID = :id AND acc_id = :accId AND status = 'Pending'";
+$prep = $pdo->prepare($select);
+$prep->execute([
+	":id"    => $id,
+	":accId" => $_SESSION['ID']
+]);
+$complaint = $prep->fetch();
+
+if ($complaint) {
+	// deletes the complaint
+	$delete = "DELETE FROM complaints WHERE ID = :id AND acc_id = :accId AND status = 'Pending'";
+	$del = $pdo->prepare($delete);
+	$del->execute([
+		":id"    => $id,
+		":accId" => $_SESSION['ID']
+	]);
+
+	// deletes the photo only if the complaint was really deleted
+	if ($del->rowCount() === 1 && $complaint['photo_path'] != '') {
+		// basename() keeps it inside the uploads folder, whatever was saved in the database
+		$file = __DIR__ . '/uploads/' . basename($complaint['photo_path']);
+		if (is_file($file)) {
+			unlink($file);
+		}
+	}
+}
+
+header("location:index.php");
+exit();

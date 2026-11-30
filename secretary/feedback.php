@@ -14,9 +14,9 @@ $account = $prep->fetch();
 
 // check user is logged in and with the right credentials
 if (!$account || $account['status'] != 'secretary') {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
 
 require_once "../check_password.php";

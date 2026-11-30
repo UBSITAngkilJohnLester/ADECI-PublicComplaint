@@ -14,7 +14,7 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'secretary') {
+if (!$account || $account['status'] != 'secretary') {
     session_destroy();
     header("location:../index.php");
     exit();
@@ -33,13 +33,9 @@ $badge = [
 // this officer's department is fixed (must match complaints.department exactly)
 $department = "Katarungang Pambarangay";
 
-// CSRF token (same one the update page uses)
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 // Claim button: the officer takes an unclaimed complaint of this department
 if (isset($_POST['claim_id'])) {
+    csrf_check();
     $token = $_POST['csrf_token'] ?? '';
     if (!hash_equals($_SESSION['csrf_token'], $token)) {
         http_response_code(403);
@@ -67,7 +63,8 @@ if (isset($_POST['claim_id'])) {
 
 // complaints of this department, Pending first, oldest first
 $prep = $pdo->prepare("SELECT complaints.*, accounts.username, a.firstname AS assigned_name,
-        TIMESTAMPDIFF(HOUR, complaints.date_submitted, NOW()) AS wait_hours
+        TIMESTAMPDIFF(HOUR, complaints.date_submitted, NOW()) AS wait_hours,
+        (SELECT COUNT(*) FROM feedback WHERE feedback.complaint_id = complaints.ID AND feedback.resolution_status = 'no') AS not_resolved
     FROM complaints
     JOIN accounts ON complaints.acc_id = accounts.ID
     LEFT JOIN accounts a ON complaints.assigned_to = a.ID
@@ -107,6 +104,9 @@ $complaints = $prep->fetchAll();
                 <div class="c-card-head">
                     <h3><?php echo htmlspecialchars($c['category']); ?></h3>
                     <span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($c['status']); ?></span>
+                    <?php if ($c['not_resolved'] > 0 && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+                        <span class="badge fs-6 bg-danger">Citizen says not resolved</span>
+                    <?php endif; ?>
                 </div>
 
                 <p class="fs-5 mt-2 mb-2"><?php echo htmlspecialchars($c['description']); ?></p>
@@ -150,7 +150,7 @@ $complaints = $prep->fetchAll();
                 <div class="c-actions">
                     <?php if ($unclaimed): ?>
                         <form method="post">
-                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="claim_id" value="<?php echo (int) $c['ID']; ?>">
                             <button type="submit" class="btn btn-success btn-lg">Claim</button>
                         </form>

@@ -84,7 +84,7 @@ $rows = $prep->fetchAll();
 
 	<nav class="navbar navbar-expand-md">
 		<div class="container-fluid">
-			<span class="navbar-brand">Camp 7 Admin</span>
+			<span class="navbar-brand">Barangay Camp 7</span>
 
 			<button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideMenu" aria-controls="sideMenu" aria-label="Open menu">
 				<span class="navbar-toggler-icon"></span>

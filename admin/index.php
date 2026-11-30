@@ -22,7 +22,7 @@ if (!$account || $account['status'] != 'admin') {
 // badge colour per role
 $badges = [
 	'admin'               => 'bg-danger',
-	'barangay_captain'        => 'bg-primary',
+	'barangay_captain'    => 'bg-primary',
 	'secretary'           => 'bg-secondary',
 	'environment_officer' => 'bg-success',
 	'health_officer'      => 'bg-info',
@@ -32,9 +32,15 @@ $prep = $pdo->prepare("SELECT * FROM accounts ORDER BY status");
 $prep->execute();
 $rows = $prep->fetchAll();
 
+// registrations waiting for approval
 $prepPending = $pdo->prepare("SELECT COUNT(*) FROM accounts WHERE status = 'user' AND verification_status = 'pending'");
 $prepPending->execute();
 $pendingCount = (int) $prepPending->fetchColumn();
+
+// password reset requests
+$prepReset = $pdo->prepare("SELECT COUNT(*) FROM accounts WHERE reset_requested IS NOT NULL");
+$prepReset->execute();
+$resetCount = (int) $prepReset->fetchColumn();
 ?>
 
 <!DOCTYPE html>
@@ -88,6 +94,13 @@ $pendingCount = (int) $prepPending->fetchColumn();
 			</div>
 		<?php } ?>
 
+		<?php if ($resetCount > 0) { ?>
+			<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+				<span><strong><?php echo $resetCount ?></strong> password reset request<?php echo $resetCount > 1 ? 's' : '' ?>.</span>
+				<a href="manage_accounts.php" class="btn btn-primary btn-sm">Review</a>
+			</div>
+		<?php } ?>
+
 		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 			<h2 class="mb-0 mt-0">Staff Accounts</h2>
 			<div class="d-flex flex-wrap gap-2">
@@ -130,5 +143,6 @@ $pendingCount = (int) $prepPending->fetchColumn();
 	</div>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+</body>
 
 </html>

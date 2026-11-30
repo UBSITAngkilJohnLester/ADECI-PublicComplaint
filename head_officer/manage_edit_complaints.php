@@ -61,6 +61,16 @@ if (!$row) {
 
 $error = "";
 
+// officers who can be assigned (matches the complaint's department)
+$roleFor = [
+	'Katarungang Pambarangay' => 'secretary',
+	'Health and Sanitation'   => 'health_officer',
+	'Environment'             => 'environment_officer'
+];
+$prep = $pdo->prepare("SELECT ID, firstname, lastname FROM accounts WHERE status = ?");
+$prep->execute([$roleFor[$row['department']] ?? '']);
+$officers = $prep->fetchAll();
+
 // Save when either the Update or the Mark as Resolved button is pressed.
 if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
@@ -113,11 +123,16 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 			$resolved = date("Y-m-d H:i:s");
 		}
 
-		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
+		// assigned officer: empty = nobody; must be an officer of this department
+		$assigned = $_POST['assigned_to'] ?? '';
+		$assigned = in_array($assigned, array_column($officers, 'ID')) ? (int)$assigned : null;
+
+		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
 		$update->execute([
 			':status' => $status,
 			':priority' => $priority,
 			':deadline' => $deadline,
+			':assigned' => $assigned,
 			':responded' => $responded,
 			':resolved' => $resolved,
 			':id' => $id
@@ -223,6 +238,18 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 							<label for="deadline" class="form-label fw-bold">Deadline</label>
 							<!-- [SECURITY 6] htmlspecialchars on the deadline -->
 							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+						</div>
+
+						<div class="mb-3">
+							<label for="assigned_to" class="form-label fw-bold">Assigned To</label>
+							<select name="assigned_to" id="assigned_to" class="form-select form-select-lg">
+								<option value="">Not assigned</option>
+								<?php foreach ($officers as $o): ?>
+									<option value="<?php echo (int)$o['ID']; ?>" <?php if ($row['assigned_to'] == $o['ID']) echo 'selected'; ?>>
+										<?php echo htmlspecialchars($o['firstname'] . ' ' . $o['lastname']); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
 						</div>
 
 						<!-- [DESIGN 9] Big buttons -->

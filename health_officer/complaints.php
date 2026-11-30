@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -110,6 +111,7 @@ $complaints = $prep->fetchAll();
 
                 <div class="c-actions">
                     <form method="post" action="manage_edit_complaints.php">
+                        <?php echo csrf_field(); ?>
                         <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
                         <button type="submit" class="btn btn-primary btn-lg">Manage</button>
                     </form>

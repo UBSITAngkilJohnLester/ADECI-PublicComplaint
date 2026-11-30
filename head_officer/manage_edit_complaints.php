@@ -99,7 +99,6 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	$priorities = ['Low', 'Medium', 'High'];
 
 	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities))) {
-
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
 

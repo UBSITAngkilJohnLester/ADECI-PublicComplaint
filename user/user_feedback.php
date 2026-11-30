@@ -1,6 +1,7 @@
 <?php
 	session_start();
 	require_once "../dbconn.php";
+	require_once "../csrf.php";
 
 	//check account status
 	$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
@@ -56,6 +57,7 @@
 
 	// Save the feedback when the form is submitted.
 	if (isset($_POST['submit'])) {
+		csrf_check();
 		$insert = "INSERT INTO feedback
 			(complaint_id, acc_id, satisfaction_rating, comments, timeliness,
 			professionalism, communication, resolution_status, date_submitted)
@@ -140,7 +142,7 @@
 	   (<?php echo htmlspecialchars($complaint['category']); ?>)</p>
 
 	<form method="post">
-		
+		<?php echo csrf_field(); ?>
 		<h2>Satisfaction Ratings</h2>
 		<p>Overall satisfaction (1 = poor, 5 = excellent):<br>
 			<?php ratingRadio('satisfaction_rating'); ?></p>

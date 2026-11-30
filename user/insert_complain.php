@@ -1,6 +1,7 @@
 <?php
-	require_once "../dbconn.php";
 	session_start();
+	require_once "../dbconn.php";
+	require_once "../csrf.php";
 
 	//check account status
 	$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
@@ -36,6 +37,7 @@
 	$landmark    = "";
 
 	if (isset($_POST['submit'])) {
+		csrf_check();
 		$description = trim($_POST['description']);
 		$street      = trim($_POST['street']);
 		$landmark    = trim($_POST['landmark']);
@@ -158,6 +160,7 @@
 	<?php endforeach; ?>
 
 	<form method="POST" enctype="multipart/form-data">
+		<?php echo csrf_field(); ?>
 		<table>
 			<tr>
 				<td>Complaint Category</td>

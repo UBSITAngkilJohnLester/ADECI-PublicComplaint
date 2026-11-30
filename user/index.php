@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
@@ -202,6 +203,7 @@ $announcements = $prep->fetchAll();
 							<div class="cc-actions">
 								<?php if ($row['status'] == 'Pending'): ?>
 									<form method="post" action="edit_complain.php">
+										<?php echo csrf_field(); ?>
 										<input type="hidden" name="edit_id" value="<?php echo $row['ID']; ?>">
 										<button type="submit" class="act-btn">Edit</button>
 									</form>

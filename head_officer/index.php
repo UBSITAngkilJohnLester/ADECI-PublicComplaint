@@ -70,6 +70,15 @@ $prep = $pdo->prepare("SELECT COUNT(*) AS total,
 $prep->execute();
 $summary = $prep->fetch();
 
+// complaints nobody claimed for too long (open ones only)
+$prep = $pdo->prepare("SELECT reference_no, department, category,
+		TIMESTAMPDIFF(HOUR, date_submitted, NOW()) AS wait_hours
+		FROM complaints
+		WHERE assigned_to IS NULL AND status NOT IN ('Resolved', 'Rejected')
+		AND TIMESTAMPDIFF(HOUR, date_submitted, NOW()) >= " . (int) UNCLAIMED_ALERT_HOURS . "
+		ORDER BY date_submitted ASC");
+$prep->execute();
+$needsAttention = $prep->fetchAll();
 $badge = [
 	'Pending' => 'bg-warning',
 	'Under Investigation' => 'bg-info',
@@ -173,6 +182,31 @@ $badge = [
 				</div>
 			</div>
 		</div>
+
+		<?php if (count($needsAttention) > 0): ?>
+			<div class="alert alert-danger mb-4">
+				<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+					<strong>Needs attention: <?php echo count($needsAttention); ?> complaint<?php echo count($needsAttention) > 1 ? 's' : ''; ?> unclaimed for <?php echo (int) UNCLAIMED_ALERT_HOURS; ?>+ hours</strong>
+					<a href="manage_complaints.php" class="btn btn-danger btn-sm">Go to Manage</a>
+				</div>
+				<table class="table table-sm table-bordered bg-white mb-0">
+					<tr>
+						<th>Reference No.</th>
+						<th>Department</th>
+						<th>Category</th>
+						<th>Waiting</th>
+					</tr>
+					<?php foreach ($needsAttention as $n): ?>
+						<tr>
+							<td><?php echo htmlspecialchars($n['reference_no']); ?></td>
+							<td><?php echo htmlspecialchars($n['department']); ?></td>
+							<td><?php echo htmlspecialchars($n['category']); ?></td>
+							<td><?php echo floor($n['wait_hours'] / 24); ?> day(s)</td>
+						</tr>
+					<?php endforeach; ?>
+				</table>
+			</div>
+		<?php endif; ?>
 
 		<!-- 3. the five newest complaints -->
 		<h3 class="mb-3">Latest Complaints</h3>

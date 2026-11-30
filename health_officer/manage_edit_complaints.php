@@ -72,6 +72,33 @@ if ($row['department'] != $myDepartment) {
 
 $error = "";
 
+$isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
+
+$canEdit = ($row['assigned_to'] == $_SESSION['ID'] && !$isClosed);
+
+if (isset($_POST['release'])) {
+	$token = $_POST['csrf_token'] ?? '';
+	if (!hash_equals($_SESSION['csrf_token'], $token)) {
+		http_response_code(403);
+		exit("Invalid request.");
+	}
+
+	if ($canEdit && $row['status'] != 'Resolved' && $row['status'] != 'Rejected') {
+		$release = $pdo->prepare("UPDATE complaints SET assigned_to = NULL WHERE ID = :id AND assigned_to = :me");
+		$release->execute([':id' => $row['ID'], ':me' => $_SESSION['ID']]);
+
+		// write it in the logs (only if the release really happened)
+		if ($release->rowCount() == 1) {
+			$log = $pdo->prepare("INSERT INTO complaint_logs (complaint_id, reference_no, acc_id, action) VALUES (:id, :ref, :me, 'Released')");
+			$log->execute([':id' => $row['ID'], ':ref' => $row['reference_no'], ':me' => $_SESSION['ID']]);
+		}
+	}
+
+	unset($_SESSION['manage_id']);
+	header("location:complaints.php");
+	exit();
+}
+
 // Save when either the Update or the Mark as Resolved button is pressed.
 if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	csrf_check();
@@ -99,11 +126,21 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		$deadline = null;
 	}
 
+	// Notes for the resident (what was done, or why it was rejected)
+	$remarks = trim($_POST['officer_remarks'] ?? '');
+	$remarks = mb_substr($remarks, 0, 1000);
+	if ($remarks == '') {
+		$remarks = null;
+	}
+
 	// Only allow these statuses and priorities.
 	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	if ($row['status'] != 'Pending') {
+		$statuses = ['Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	}
 	$priorities = ['Low', 'Medium', 'High'];
 
-	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities))) {
+	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
 
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
@@ -118,11 +155,12 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 			$resolved = date("Y-m-d H:i:s");
 		}
 
-		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
+		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
 		$update->execute([
 			':status' => $status,
 			':priority' => $priority,
 			':deadline' => $deadline,
+			':remarks' => $remarks,
 			':responded' => $responded,
 			':resolved' => $resolved,
 			':id' => $id
@@ -132,7 +170,11 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		header("location:complaints.php");
 		exit();
 	} else {
-		$error = "Invalid status or priority.";
+		if ($status == 'Rejected' && $remarks == null) {
+			$error = "Please explain why this complaint is rejected.";
+		} else {
+			$error = "Invalid status or priority.";
+		}
 	}
 }
 
@@ -198,7 +240,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
 							<select name="status" id="status" class="form-select form-select-lg">
-								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; ?>>Pending</option>
+								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; else echo 'disabled hidden'; ?>>Pending</option>
 								<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
 								<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
 								<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
@@ -222,14 +264,24 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
 						</div>
 
+						<div class="mb-4">
+							<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
+							<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+							<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
+						</div>
+
 						<!-- [DESIGN 9] Big buttons -->
 						<div class="d-flex flex-wrap gap-2">
 							<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
 							<?php if ($row['status'] != 'Resolved'): ?>
 								<button type="submit" name="resolve" class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
 							<?php endif; ?>
+							<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
+								<button type="submit" name="release" class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
+							<?php endif; ?>
 							<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
 						</div>
+						</fieldset>
 					</form>
 				</div>
 			</div>

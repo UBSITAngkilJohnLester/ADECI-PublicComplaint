@@ -276,6 +276,27 @@ ALTER TABLE `complaints`
 ALTER TABLE `feedback`
   ADD CONSTRAINT `feedback_ibfk_1` FOREIGN KEY (`complaint_id`) REFERENCES `complaints` (`ID`) ON UPDATE CASCADE,
   ADD CONSTRAINT `feedback_ibfk_2` FOREIGN KEY (`acc_id`) REFERENCES `accounts` (`ID`) ON UPDATE CASCADE;
+--
+-- Added by the angkil branch: officer notes for the resident, and the
+-- claim/release log. Safe to run on an existing database.
+--
+ALTER TABLE `complaints`
+  ADD COLUMN IF NOT EXISTS `officer_remarks` text DEFAULT NULL;
+
+CREATE TABLE IF NOT EXISTS `complaint_logs` (
+  `ID` int(11) NOT NULL AUTO_INCREMENT,
+  `complaint_id` int(11) NOT NULL,
+  `reference_no` varchar(30) NOT NULL,
+  `acc_id` int(11) NOT NULL,
+  `action` varchar(20) NOT NULL,
+  `date_logged` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`ID`),
+  KEY `complaint_logs_ibfk_1` (`complaint_id`),
+  KEY `complaint_logs_ibfk_2` (`acc_id`),
+  CONSTRAINT `complaint_logs_ibfk_1` FOREIGN KEY (`complaint_id`) REFERENCES `complaints` (`ID`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `complaint_logs_ibfk_2` FOREIGN KEY (`acc_id`) REFERENCES `accounts` (`ID`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

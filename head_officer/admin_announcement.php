@@ -77,23 +77,14 @@ $announcements = $prep->fetchAll();
 	<title>Announcements</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 
 <body>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-		<div class="container-fluid d-flex justify-content-start gap-4">
-			<a href="index.php" class="nav-item nav-link">Dashboard</a>
-			<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
-			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
-			<a href="reports.php" class="nav-item nav-link">Reports</a>
-			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
-			<a href="acc.php" class="nav-item nav-link">Account</a>
-			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-		</div>
-	</nav>
+<?php require_once "sidebar.php"; ?>
 
 	<div class="container-fluid p-4">
-		<h2 class="mb-4">Announcements</h2>
+		<h1>Announcements</h1>
 
 		<div class="card shadow-sm p-3 mb-4">
 			<h5>Write an Announcement</h5>
@@ -150,6 +141,7 @@ $announcements = $prep->fetchAll();
 		<?php endforeach; ?>
 	</div>
 
+	<?php require_once "sidebar_end.php"; ?>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 

@@ -111,6 +111,9 @@ body[class], body {
 body > * { margin-left: var(--gutter); margin-right: var(--gutter); }
 body > nav,
 body > .container-fluid,
+body > .topbar,
+body > .layout,
+body > .backdrop,
 body > script,
 body > style { margin-left: 0; margin-right: 0; }
 body > .container { margin-left: auto; margin-right: auto; }

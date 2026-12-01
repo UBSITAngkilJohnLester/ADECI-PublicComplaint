@@ -556,11 +556,18 @@ $announcements = $prep->fetchAll();
 							<?php if (!empty($updatePhotos[$row['ID']])): ?>
 								<p class="cc-meta"><strong>Photos from the barangay:</strong></p>
 								<div class="cc-update-photos">
-									<?php foreach ($updatePhotos[$row['ID']] as $p): ?>
-										<a href="../photo.php?update=<?php echo (int) $p['ID']; ?>" class="zoom-link">
-											<img src="../photo.php?update=<?php echo (int) $p['ID']; ?>" alt="Photo from the barangay" loading="lazy">
-										</a>
-									<?php endforeach; ?>
+									<?php
+									// only the newest photo is shown; it replaces any earlier one
+									$latestPhoto = null;
+									foreach ($updatePhotos[$row['ID']] as $p) {
+										if ($latestPhoto === null || $p['ID'] > $latestPhoto['ID']) {
+											$latestPhoto = $p;
+										}
+									}
+									?>
+									<a href="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" class="zoom-link">
+										<img src="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" alt="Photo from the barangay" loading="lazy">
+									</a>
 								</div>
 							<?php endif; ?>
 						</div>

@@ -254,8 +254,24 @@ if (isset($_POST['update'])) {
 		}
 
 		.lightbox button.lightbox-close:hover {
-			background: #0b2a5c !important;
+			background: #0b2a5b !important;
 			color: #fff !important;
+		}
+
+		/* preview of the photos the officer just picked */
+		.preview-row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: .75rem;
+			margin-top: .75rem;
+		}
+
+		.preview-row .photo-link img {
+			width: 140px;
+			height: 105px;
+			object-fit: cover;
+			border: 2px solid #d9d2c0;
+			border-radius: .5rem;
 		}
 	</style>
 </head>
@@ -360,6 +376,7 @@ if (isset($_POST['update'])) {
 								<label for="update_photos" class="form-label fw-bold">Add Photos (optional)</label>
 								<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp" multiple>
 								<div class="form-text">Up to 3 photos, 5 MB each. The resident will see them.</div>
+								<div class="preview-row" id="previewRow"></div>
 							</div>
 							<!-- [DESIGN 9] Big buttons -->
 							<div class="d-flex flex-wrap gap-2">
@@ -397,6 +414,29 @@ if (isset($_POST['update'])) {
 			});
 			document.addEventListener('keydown', function(e) {
 				if (e.key === 'Escape') box.hidden = true;
+			});
+		})();
+
+		// show a small preview of each photo picked; click one to see it big (same page)
+		(function() {
+			var input = document.getElementById('update_photos');
+			var row = document.getElementById('previewRow');
+			if (!input || !row) return;
+			input.addEventListener('change', function() {
+				row.innerHTML = '';
+				Array.from(input.files).forEach(function(f) {
+					if (!f.type.startsWith('image/')) return;
+					var url = URL.createObjectURL(f);
+					var a = document.createElement('a');
+					a.href = url;
+					a.className = 'photo-link';
+					a.title = 'Click to see it bigger';
+					var img = document.createElement('img');
+					img.src = url;
+					img.alt = f.name;
+					a.appendChild(img);
+					row.appendChild(a);
+				});
 			});
 		})();
 	</script>

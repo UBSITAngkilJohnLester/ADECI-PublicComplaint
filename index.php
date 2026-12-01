@@ -114,7 +114,7 @@ if (isset($_POST['login'])) {
 					<label for="password" class="form-label">Password</label>
 					<div class="input-group has-validation">
 						<input type="password" class="form-control <?php echo $passwordError !== '' ? 'is-invalid' : '' ?>" id="password" name="password" <?php echo $passwordError !== '' ? 'autofocus' : '' ?> required>
-						<button class="btn btn-secondary" type="button" id="togglePassword">Show</button>
+						<button class="btn btn-primary" type="button" id="togglePassword">Show</button>
 						<?php if ($passwordError !== '') { ?>
 							<div class="invalid-feedback"><?php echo htmlspecialchars($passwordError, ENT_QUOTES, 'UTF-8'); ?></div>
 						<?php } ?>

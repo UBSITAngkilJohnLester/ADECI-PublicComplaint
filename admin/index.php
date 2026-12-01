@@ -105,7 +105,7 @@ $resetCount = (int) $prepReset->fetchColumn();
 			<h2 class="mb-0 mt-0">Staff Accounts</h2>
 			<div class="d-flex flex-wrap gap-2">
 				<a href="add_acc.php" class="btn btn-primary">+ New Account</a>
-				<a href="manage_accounts.php" class="btn btn-secondary">Manage</a>
+				<a href="manage_accounts.php" class="btn btn-primary">Manage</a>
 				<a href="admin_logs.php" class="btn btn-outline-dark">Logs</a>
 			</div>
 		</div>

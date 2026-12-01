@@ -228,6 +228,19 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 					<h4 class="mb-3">Update</h4>
 					<form method="post">
 						<?php echo csrf_field(); ?>
+
+						<?php if (!$canEdit): ?>
+							<div class="alert alert-warning">
+								<?php if ($isClosed): ?>
+									This complaint is closed. Only the captain can reopen it.
+								<?php elseif ($row['assigned_to'] == ''): ?>
+									This complaint is not claimed yet. Claim it from the Complaints page to update it.
+								<?php else: ?>
+									This complaint is assigned to another officer, so you can only view it.
+								<?php endif; ?>
+							</div>
+						<?php endif; ?>
+						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
 							<select name="status" id="status" class="form-select form-select-lg">

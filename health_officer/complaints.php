@@ -154,11 +154,13 @@ $complaints = $prep->fetchAll();
                             <button type="submit" class="btn btn-success btn-lg">Claim</button>
                         </form>
                     <?php endif; ?>
-                    <form method="post" action="manage_edit_complaints.php">
-                        <?php echo csrf_field(); ?>
-                        <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                        <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                    </form>
+                    <?php if ($c['assigned_to'] == $_SESSION['ID'] && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+                        <form method="post" action="manage_edit_complaints.php">
+                            <?php echo csrf_field(); ?>
+                            <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+                            <button type="submit" class="btn btn-primary btn-lg">Manage</button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             </div>
         <?php endforeach; ?>

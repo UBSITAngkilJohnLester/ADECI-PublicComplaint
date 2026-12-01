@@ -5,17 +5,22 @@ require_once "csrf.php";
 
 $registered = isset($_GET['registered']);
 $statusError = "";
+$lockError = "";
 $username = "";
 $usernameError = "";
 $passwordError = "";
 $roleError = "";
+
+$maxAttempts = 5;
+$lockMinutes = 15;
 
 if (isset($_POST['login'])) {
 	csrf_check();
 	$username = $_POST['username'];
 	$password = $_POST['password'];
 
-	$sql = "SELECT * FROM accounts WHERE username = ?";
+	// lock_left = seconds until the lock ends (NULL or negative when not locked)
+	$sql = "SELECT *, TIMESTAMPDIFF(SECOND, NOW(), locked_until) AS lock_left FROM accounts WHERE username = ?";
 	$prep = $pdo->prepare($sql);
 	$prep->execute([$username]);
 	$user = $prep->fetch();
@@ -31,28 +36,51 @@ if (isset($_POST['login'])) {
 
 	if (!$user) {
 		$usernameError = "Username not found.";
+	} elseif ((int) $user['lock_left'] > 0) {
+		// locked: even the right password is refused until the time is up
+		$minutes = (int) ceil($user['lock_left'] / 60);
+		$lockError = "Too many wrong passwords. Please try again in $minutes minute" . ($minutes > 1 ? "s" : "") . ".";
 	} elseif (!password_verify($password, $user['password'])) {
-		$passwordError = "Incorrect password.";
-	} elseif (!isset($redirects[$user['status']])) {
-		$roleError = "Your account role is not recognized. Please contact the administrator.";
-	} elseif ($user['verification_status'] === 'pending') {
-		$statusError = "Your registration is still waiting for approval from the barangay. Please try again later.";
-	} elseif ($user['verification_status'] === 'rejected') {
-		$statusError = "Your registration was not approved. Please visit the barangay hall for help.";
-	} else {
-		session_regenerate_id(true);
-		unset($_SESSION['csrf']);
-		$_SESSION['USERNAME']  = $user['username'];
-		$_SESSION['FIRSTNAME'] = $user['firstname'];
-		$_SESSION['ID']        = $user['ID'];
+		$attempts = (int) $user['failed_attempts'] + 1;
 
-		if ($user['must_change_password']) {
-			header("location:change_password.php");
-			exit();
+		if ($attempts >= $maxAttempts) {
+			// lock the account and start the count again for after the lock
+			$prep = $pdo->prepare("UPDATE accounts SET failed_attempts = 0, locked_until = DATE_ADD(NOW(), INTERVAL $lockMinutes MINUTE) WHERE ID = ?");
+			$prep->execute([$user['ID']]);
+			$lockError = "Too many wrong passwords. This account is locked for $lockMinutes minutes.";
+		} else {
+			$prep = $pdo->prepare("UPDATE accounts SET failed_attempts = ? WHERE ID = ?");
+			$prep->execute([$attempts, $user['ID']]);
+			$left = $maxAttempts - $attempts;
+			$passwordError = "Incorrect password. $left attempt" . ($left > 1 ? "s" : "") . " left.";
+		}
+	} else {
+		if ((int) $user['failed_attempts'] > 0 || $user['locked_until'] !== null) {
+			$prep = $pdo->prepare("UPDATE accounts SET failed_attempts = 0, locked_until = NULL WHERE ID = ?");
+			$prep->execute([$user['ID']]);
 		}
 
-		header("location:" . $redirects[$user['status']]);
-		exit();
+		if (!isset($redirects[$user['status']])) {
+			$roleError = "Your account role is not recognized. Please contact the administrator.";
+		} elseif ($user['verification_status'] === 'pending') {
+			$statusError = "Your registration is still waiting for approval from the barangay. Please try again later.";
+		} elseif ($user['verification_status'] === 'rejected') {
+			$statusError = "Your registration was not approved. Please visit the barangay hall for help.";
+		} else {
+			session_regenerate_id(true);
+			unset($_SESSION['csrf']);
+			$_SESSION['USERNAME']  = $user['username'];
+			$_SESSION['FIRSTNAME'] = $user['firstname'];
+			$_SESSION['ID']        = $user['ID'];
+
+			if ($user['must_change_password']) {
+				header("location:change_password.php");
+				exit();
+			}
+
+			header("location:" . $redirects[$user['status']]);
+			exit();
+		}
 	}
 }
 ?>
@@ -80,9 +108,13 @@ if (isset($_POST['login'])) {
 </style>
 
 <body class="bg-secondary-subtle">
-
 	<div class="container min-vh-100 d-flex justify-content-center align-items-center">
 		<div class="card show p-4" style="width: 100%; max-width: 450px;">
+			<?php if ($lockError !== '') { ?>
+				<div class="alert alert-danger" role="alert">
+					<?php echo htmlspecialchars($lockError, ENT_QUOTES, 'UTF-8'); ?>
+				</div>
+			<?php } ?>
 			<?php if ($roleError !== '') { ?>
 				<div class="alert alert-warning" role="alert">
 					<?php echo htmlspecialchars($roleError, ENT_QUOTES, 'UTF-8'); ?>
@@ -139,7 +171,6 @@ if (isset($_POST['login'])) {
 		});
 	</script>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
-
 </body>
 
 </html>

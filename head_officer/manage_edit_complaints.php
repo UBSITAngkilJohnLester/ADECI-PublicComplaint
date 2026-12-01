@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../update_photos.php";
 require_once "../csrf.php";
 date_default_timezone_set("Asia/Manila");
 
@@ -129,21 +130,27 @@ if (isset($_POST['update'])) {
 		$assigned = $_POST['assigned_to'] ?? '';
 		$assigned = in_array($assigned, array_column($officers, 'ID')) ? (int)$assigned : null;
 
-		$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
-		$update->execute([
-			':status' => $status,
-			':priority' => $priority,
-			':deadline' => $deadline,
-			':assigned' => $assigned,
-			':remarks' => $remarks,
-			':responded' => $responded,
-			':resolved' => $resolved,
-			':id' => $id
-		]);
+		$photoError = save_update_photos($pdo, (int) $id, (int) $_SESSION['ID']);
 
-		unset($_SESSION['manage_id']);
-		header("location:manage_complaints.php?department=" . urlencode($row['department']));
-		exit();
+		if ($photoError != '') {
+			$error = $photoError;
+		} else {
+			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
+			$update->execute([
+				':status' => $status,
+				':priority' => $priority,
+				':deadline' => $deadline,
+				':assigned' => $assigned,
+				':remarks' => $remarks,
+				':responded' => $responded,
+				':resolved' => $resolved,
+				':id' => $id
+			]);
+
+			unset($_SESSION['manage_id']);
+			header("location:manage_complaints.php?department=" . urlencode($row['department']));
+			exit();
+		}
 	} else {
 		if ($pastDeadline) {
 			$error = "The deadline cannot be a past date.";
@@ -158,6 +165,7 @@ if (isset($_POST['update'])) {
 ?>
 <!DOCTYPE html>
 <html>
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -168,36 +176,85 @@ if (isset($_POST['update'])) {
 
 	<!-- [DESIGN 3] Bigger text for easier reading -->
 	<style>
-		html { font-size: 112.5%; }
+		html {
+			font-size: 112.5%;
+		}
+
 		/* details on the left, photo in the free space beside them */
-		.details-layout { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
-		.details-text { flex: 1 1 260px; min-width: 0; }
-		.details-photo { flex: 0 0 auto; max-width: 100%; text-align: center; }
-		.details-photo img { width: 260px; max-width: 100%; }
-		.photo-link { display: inline-block; cursor: zoom-in; }
+		.details-layout {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1.5rem;
+			align-items: flex-start;
+		}
+
+		.details-text {
+			flex: 1 1 260px;
+			min-width: 0;
+		}
+
+		.details-photo {
+			flex: 0 0 auto;
+			max-width: 100%;
+			text-align: center;
+		}
+
+		.details-photo img {
+			width: 260px;
+			max-width: 100%;
+		}
+
+		.photo-link {
+			display: inline-block;
+			cursor: zoom-in;
+		}
+
 		.lightbox {
-			position: fixed; inset: 0; z-index: 2000;
-			display: flex; flex-direction: column;
-			align-items: center; justify-content: center;
-			gap: 1rem; padding: 1rem;
-			background: rgba(0, 0, 0, .88); cursor: zoom-out;
+			position: fixed;
+			inset: 0;
+			z-index: 2000;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 1rem;
+			padding: 1rem;
+			background: rgba(0, 0, 0, .88);
+			cursor: zoom-out;
 		}
-		.lightbox[hidden] { display: none; }
+
+		.lightbox[hidden] {
+			display: none;
+		}
+
 		.lightbox img {
-			max-width: 96vw; max-height: 82vh; object-fit: contain;
-			background: #fff; border: 4px solid #fff; border-radius: 6px;
+			max-width: 96vw;
+			max-height: 82vh;
+			object-fit: contain;
+			background: #fff;
+			border: 4px solid #fff;
+			border-radius: 6px;
 		}
+
 		.lightbox button.lightbox-close {
-			background: #f1b600 !important; color: #1a1a1a !important; border: 0;
-			font-size: 1.3rem; padding: .6rem 1.6rem;
+			background: #f1b600 !important;
+			color: #1a1a1a !important;
+			border: 0;
+			font-size: 1.3rem;
+			padding: .6rem 1.6rem;
 		}
-		.lightbox button.lightbox-close:hover { background: #0b2a5c !important; color: #fff !important; }
+
+		.lightbox button.lightbox-close:hover {
+			background: #0b2a5c !important;
+			color: #fff !important;
+		}
 	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
+
 <body>
-<?php require_once "sidebar.php"; ?>
+	<?php require_once "sidebar.php"; ?>
 	<div class="container-fluid p-4">
 		<h1>Update Complaint Status</h1>
 
@@ -214,17 +271,17 @@ if (isset($_POST['update'])) {
 					<h4 class="mb-3">Complaint Details</h4>
 					<div class="details-layout">
 						<div class="details-text">
-						<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
-						<p class="mb-2"><strong>Department:</strong> <?php echo htmlspecialchars($row['department']); ?></p>
-						<p class="mb-2"><strong>Category:</strong> <?php echo htmlspecialchars($row['category']); ?></p>
-						<p class="mb-2"><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
-						<p class="mb-2"><strong>Address:</strong> <?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?></p>
-						<p class="mb-0">
-							<strong>Current Status:</strong>
-							<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
-								<?php echo htmlspecialchars($row['status']); ?>
-							</span>
-						</p>
+							<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
+							<p class="mb-2"><strong>Department:</strong> <?php echo htmlspecialchars($row['department']); ?></p>
+							<p class="mb-2"><strong>Category:</strong> <?php echo htmlspecialchars($row['category']); ?></p>
+							<p class="mb-2"><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
+							<p class="mb-2"><strong>Address:</strong> <?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?></p>
+							<p class="mb-0">
+								<strong>Current Status:</strong>
+								<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
+									<?php echo htmlspecialchars($row['status']); ?>
+								</span>
+							</p>
 						</div>
 						<?php if ($row['photo_path'] != ''): ?>
 							<div class="details-photo">
@@ -242,12 +299,13 @@ if (isset($_POST['update'])) {
 			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
-					<form method="post">
+					<form method="post" enctype="multipart/form-data">
 						<?php echo csrf_field(); ?>
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
 							<select name="status" id="status" class="form-select form-select-lg">
-								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected'; else echo 'disabled hidden'; ?>>Pending</option>
+								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected';
+														else echo 'disabled hidden'; ?>>Pending</option>
 								<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
 								<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
 								<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
@@ -289,6 +347,11 @@ if (isset($_POST['update'])) {
 							<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
 						</div>
 
+						<div class="mb-4">
+							<label for="update_photos" class="form-label fw-bold">Add Photos (optional)</label>
+							<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp" multiple>
+							<div class="form-text">Up to 3 photos, 5 MB each. The resident will see them.</div>
+						</div>
 						<!-- [DESIGN 9] Big buttons -->
 						<div class="d-flex flex-wrap gap-2">
 							<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
@@ -324,8 +387,9 @@ if (isset($_POST['update'])) {
 			});
 		})();
 	</script>
-<?php require_once "sidebar_end.php"; ?>
+	<?php require_once "sidebar_end.php"; ?>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
+
 </html>

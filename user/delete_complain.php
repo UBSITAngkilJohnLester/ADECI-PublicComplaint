@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../update_photos.php";
 require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
@@ -50,11 +51,14 @@ if ($complaint) {
 	]);
 
 	// deletes the photo only if the complaint was really deleted
-	if ($del->rowCount() === 1 && $complaint['photo_path'] != '') {
-		// basename() keeps it inside the uploads folder, whatever was saved in the database
-		$file = __DIR__ . '/uploads/' . basename($complaint['photo_path']);
-		if (is_file($file)) {
-			unlink($file);
+	if ($del->rowCount() === 1) {
+		delete_update_photos($pdo, $id);
+
+		if ($complaint['photo_path'] != '') {
+			$file = __DIR__ . '/uploads/' . basename($complaint['photo_path']);
+			if (is_file($file)) {
+				unlink($file);
+			}
 		}
 	}
 }

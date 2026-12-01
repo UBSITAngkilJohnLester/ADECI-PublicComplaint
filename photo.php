@@ -8,12 +8,10 @@ function photo_not_found(): void
 	exit("Not found.");
 }
 
-// logged in check
+// must be logged in
 if (!isset($_SESSION['ID'])) {
 	photo_not_found();
 }
-
-$complaintId = (int) ($_GET['id'] ?? 0);
 
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
@@ -23,24 +21,34 @@ if (!$account) {
 	photo_not_found();
 }
 
-$prep = $pdo->prepare("SELECT acc_id, photo_path FROM complaints WHERE ID = ?");
-$prep->execute([$complaintId]);
+// which photo?
+$updateId = (int) ($_GET['update'] ?? 0);
+
+if ($updateId > 0) {
+	$prep = $pdo->prepare("SELECT complaints.acc_id, complaint_update_photos.photo_path
+		FROM complaint_update_photos
+		JOIN complaints ON complaint_update_photos.complaint_id = complaints.ID
+		WHERE complaint_update_photos.ID = ?");
+	$prep->execute([$updateId]);
+} else {
+	$prep = $pdo->prepare("SELECT acc_id, photo_path FROM complaints WHERE ID = ?");
+	$prep->execute([(int) ($_GET['id'] ?? 0)]);
+}
 $complaint = $prep->fetch();
 
 if (!$complaint || $complaint['photo_path'] == '') {
 	photo_not_found();
 }
 
-// who may see it: the resident who sent the complaint, or barangay staff
+// who may see it
 $staffRoles = ['barangay_captain', 'secretary', 'environment_officer', 'health_officer'];
 $isOwner = $account['status'] === 'user' && (int) $complaint['acc_id'] === (int) $_SESSION['ID'];
 
 if (!$isOwner && !in_array($account['status'], $staffRoles, true)) {
-	// same answer as "doesn't exist", so nobody can probe which photos exist
 	photo_not_found();
 }
 
-// where the photos are stored
+// where the photos are stored.
 $file = __DIR__ . '/user/uploads/' . basename($complaint['photo_path']);
 
 $types = [
@@ -72,5 +80,3 @@ if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
 header("Content-Type: " . $types[$ext]);
 header("Content-Length: " . filesize($file));
 readfile($file);
-
-?>

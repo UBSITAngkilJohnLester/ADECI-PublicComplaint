@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_id'])) {
         $hash = password_hash($temp, PASSWORD_DEFAULT);
 
         // reset_requested = NULL clears the "Reset requested" badge
-        $prep = $pdo->prepare("UPDATE accounts SET password = ?, must_change_password = 1, reset_requested = NULL WHERE ID = ?");
+       $prep = $pdo->prepare("UPDATE accounts SET password = ?, must_change_password = 1, reset_requested = NULL, failed_attempts = 0, locked_until = NULL WHERE ID = ?");
         $prep->execute([$hash, $targetId]);
 
         $message = "Password for <strong>" . htmlspecialchars($target['username']) .

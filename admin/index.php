@@ -76,7 +76,7 @@ $resetCount = (int) $prepReset->fetchColumn();
 						<li class="nav-item"><a class="nav-link active" href="index.php">Dashboard</a></li>
 						<li class="nav-item"><a class="nav-link" href="manage_accounts.php">Manage Accounts</a></li>
 						<li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
-						<li class="nav-item"><a class="nav-link" href="admin_logs.php">Logs</a></li>
+						<li class="nav-item"><a class="nav-link" href="retention.php">Retention</a></li>
 						<li class="nav-item ms-md-auto"><a class="nav-link ms-auto" href="logout.php">Logout</a></li>
 					</ul>
 				</div>
@@ -106,7 +106,7 @@ $resetCount = (int) $prepReset->fetchColumn();
 			<div class="d-flex flex-wrap gap-2">
 				<a href="add_acc.php" class="btn btn-primary">+ New Account</a>
 				<a href="manage_accounts.php" class="btn btn-primary">Manage</a>
-				<a href="admin_logs.php" class="btn btn-outline-dark">Logs</a>
+				<a href="retention.php" class="btn btn-primary">Retention</a>
 			</div>
 		</div>
 

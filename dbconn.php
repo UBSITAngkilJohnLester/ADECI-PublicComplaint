@@ -5,7 +5,9 @@
 	$db = "service_monitoring";
 	$charset = "utf8mb4";
 
-	define('UNCLAIMED_ALERT_HOURS', 48); // hours a complaint can stay unclaimed before the captain is alerted
+	define('UNCLAIMED_ALERT_HOURS', 48);
+	define('DEFAULT_DEADLINE_DAYS', 30);
+	define('RETENTION_MONTHS', 3);
 
 	$dsn = "mysql:host=$host;dbname=$db;charset=$charset;";
 	$attributes = [

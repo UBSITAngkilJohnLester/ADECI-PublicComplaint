@@ -39,11 +39,12 @@ if (isset($_POST['claim_id'])) {
 
     $claimId = (int) $_POST['claim_id'];
 
-    // the WHERE makes sure only ONE officer can win the claim
-    $claim = $pdo->prepare("UPDATE complaints SET assigned_to = :me
+    $defaultDeadline = date("Y-m-d", strtotime("+" . DEFAULT_DEADLINE_DAYS . " days"));
+
+    $claim = $pdo->prepare("UPDATE complaints SET assigned_to = :me, deadline = IFNULL(deadline, :deadline)
         WHERE ID = :id AND department = :department AND assigned_to IS NULL
         AND status NOT IN ('Resolved', 'Rejected')");
-    $claim->execute([":me" => $_SESSION['ID'], ":id" => $claimId, ":department" => $department]);
+    $claim->execute([":me" => $_SESSION['ID'], ":id" => $claimId, ":deadline" => $defaultDeadline, ":department" => $department]);
 
     // write it in the logs (only if the claim really happened)
     if ($claim->rowCount() == 1) {

@@ -15,11 +15,12 @@ if (!isset($_SESSION['ID']) || $account['status'] != 'user') {
 }
 
 // the resident's complaints (with feedback id, if feedback was already sent)
-$sql = "SELECT complaints.*, feedback.ID AS feedback_id, feedback.resolution_status AS feedback_result
+$sql = "SELECT complaints.*, feedback.ID AS feedback_id, feedback.resolution_status AS feedback_result,
+			IF(complaints.last_update >= DATE_SUB(NOW(), INTERVAL 7 DAY), complaints.last_update, NULL) AS recent_stamp
 		FROM complaints
 		LEFT JOIN feedback ON feedback.complaint_id = complaints.ID
 		WHERE complaints.acc_id = ?
-		ORDER BY complaints.ID DESC";
+		ORDER BY recent_stamp DESC, complaints.ID DESC";
 $stmt = $pdo->prepare($sql);
 $stmt->execute([$_SESSION['ID']]);
 $complaints = $stmt->fetchAll();
@@ -463,6 +464,58 @@ $announcements = $prep->fetchAll();
 			border-color: #0b2a5b;
 			color: #fff;
 		}
+
+		.updates-btn {
+			margin-right: .75rem;
+		}
+
+		.updates-btn[aria-expanded="true"] {
+			background: #fff;
+			color: #0b2a5b;
+		}
+
+		.new-tag {
+			display: inline-block;
+			margin-left: .4rem;
+			padding: .1rem .5rem;
+			font-size: .85rem;
+			background: #f1b600;
+			color: #1a1a1a;
+			border-radius: 1rem;
+		}
+
+		.cc-updates {
+			margin-top: 1rem;
+			padding: .9rem 1rem;
+			background: #f8f6f0;
+			border-left: 5px solid #f1b600;
+			border-radius: .4rem;
+		}
+
+		.cc-updates[hidden] {
+			display: none;
+		}
+
+		.cc-updates .cc-photo {
+			max-width: 360px;
+		}
+
+		.cc-actions button.del-btn {
+			background: #b3261e;
+			color: white;
+			border: 2px solid #b3261e;
+			padding: .4rem 1rem;
+			font-size: 1rem;
+			font-weight: 400;
+			margin-left: 1.25rem;
+		}
+
+		.cc-actions button.del-btn:hover {
+			background: #fff;
+			color: #b3261e;
+			border-color: #b3261e;
+			box-shadow: none;
+		}
 	</style>
 </head>
 
@@ -497,6 +550,17 @@ $announcements = $prep->fetchAll();
 			<?php endif; ?>
 
 			<?php foreach ($shown as $row): ?>
+				<?php
+				// the newest photo an officer added
+				$latestPhoto = null;
+				foreach ($updatePhotos[$row['ID']] ?? [] as $p) {
+					if ($latestPhoto === null || $p['ID'] > $latestPhoto['ID']) {
+						$latestPhoto = $p;
+					}
+				}
+				$hasUpdate = !empty($row['officer_remarks']) || $latestPhoto !== null;
+				$isRecent = $row['recent_stamp'] !== null;
+				?>
 				<div class="complaint-card">
 					<div class="cc-top">
 						<h3 class="cc-title"><?php echo htmlspecialchars($row['category']); ?></h3>
@@ -504,74 +568,69 @@ $announcements = $prep->fetchAll();
 					</div>
 
 					<div class="cc-body">
-					<div class="cc-info">
-					<p class="cc-desc"><?php echo htmlspecialchars($row['description']); ?></p>
+						<div class="cc-info">
+							<p class="cc-desc"><?php echo htmlspecialchars($row['description']); ?></p>
 
-					<p class="cc-meta">
-						Place: <?php echo htmlspecialchars($row['street']); ?>
-						<?php if ($row['landmark'] != ''): ?>
-							(near <?php echo htmlspecialchars($row['landmark']); ?>)
-						<?php endif; ?>
-						<br>Date: <?php echo date("M d, Y", strtotime($row['date_submitted'])); ?>
-					</p>
-					<p class="cc-ref">Reference No.: <?php echo htmlspecialchars($row['reference_no']); ?></p>
+							<p class="cc-meta">
+								Place: <?php echo htmlspecialchars($row['street']); ?>
+								<?php if ($row['landmark'] != ''): ?>
+									(near <?php echo htmlspecialchars($row['landmark']); ?>)
+								<?php endif; ?>
+								<br>Date: <?php echo date("M d, Y", strtotime($row['date_submitted'])); ?>
+							</p>
+							<p class="cc-ref">Reference No.: <?php echo htmlspecialchars($row['reference_no']); ?></p>
+							<div class="cc-actions">
+								<?php if ($hasUpdate): ?>
+									<button type="button" class="act-btn updates-btn" data-target="updates-<?php echo (int) $row['ID']; ?>" aria-expanded="false">
+										Updates<?php if ($isRecent): ?> <span class="new-tag">New</span><?php endif; ?>
+									</button>
+								<?php endif; ?>
 
-					<?php if (!empty($row['officer_remarks'])): ?>
-						<p class="cc-meta">
-							<strong><?php echo $row['status'] == 'Rejected' ? 'Reason for rejection:' : 'Note from the barangay:'; ?></strong><br>
-							<?php echo nl2br(htmlspecialchars($row['officer_remarks'])); ?>
-						</p>
-					<?php endif; ?>
-					<div class="cc-actions">
-						<?php if ($row['status'] == 'Pending'): ?>
-							<form method="post" action="edit_complain.php">
-								<?php echo csrf_field(); ?>
-								<input type="hidden" name="edit_id" value="<?php echo $row['ID']; ?>">
-								<button type="submit" class="act-btn">Edit</button>
-							</form>
-							<form method="post" action="delete_complain.php" onsubmit="return confirm('Are you sure you want to delete this complaint? This cannot be undone.');">
-								<?php echo csrf_field(); ?>
-								<input type="hidden" name="delete_id" value="<?php echo (int) $row['ID']; ?>">
-								<button type="submit" class="del-btn">Delete</button>
-							</form>
-						<?php elseif ($row['status'] == 'Under Investigation' || $row['status'] == 'Action Taken'): ?>
-							<span class="wait">We are working on it. Please wait for updates.</span>
-
-						<?php elseif ($row['feedback_id'] && !($row['status'] == 'Resolved' && $row['feedback_result'] == 'no')): ?>
-							<span class="wait">Feedback sent. Thank you!</span>
-
-						<?php elseif ($row['status'] == 'Resolved'): ?>
-							<a href="user_feedback.php?id=<?php echo $row['ID']; ?>" class="act-btn fb-btn"><?php echo $row['feedback_id'] ? 'Give Feedback Again' : 'Give Feedback'; ?></a>
-						<?php endif; ?>
-					</div>
-				</div>
-					<!-- end cc-info -->
-
-					<?php if ($row['photo_path'] != '' || !empty($updatePhotos[$row['ID']])): ?>
-						<div class="cc-side">
-							<?php if ($row['photo_path'] != ''): ?>
-								<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
-								<p class="cc-photo-note">Tap the photo to see it bigger.</p>
-							<?php endif; ?>
-							<?php if (!empty($updatePhotos[$row['ID']])): ?>
-								<p class="cc-meta"><strong>Photos from the barangay:</strong></p>
-								<div class="cc-update-photos">
-									<?php
-									// only the newest photo is shown; it replaces any earlier one
-									$latestPhoto = null;
-									foreach ($updatePhotos[$row['ID']] as $p) {
-										if ($latestPhoto === null || $p['ID'] > $latestPhoto['ID']) {
-											$latestPhoto = $p;
-										}
-									}
-									?>
-									<a href="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" class="zoom-link">
-										<img src="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" alt="Photo from the barangay" loading="lazy">
-									</a>
+								<?php if ($row['status'] == 'Pending'): ?>
+									<form method="post" action="edit_complain.php">
+										<?php echo csrf_field(); ?>
+										<input type="hidden" name="edit_id" value="<?php echo $row['ID']; ?>">
+										<button type="submit" class="act-btn">Edit</button>
+									</form>
+									<form method="post" action="delete_complain.php" onsubmit="return confirm('Are you sure you want to delete this complaint? This cannot be undone.');">
+										<?php echo csrf_field(); ?>
+										<input type="hidden" name="delete_id" value="<?php echo (int) $row['ID']; ?>">
+										<button type="submit" class="del-btn">Delete</button>
+									</form>
+								<?php elseif ($row['status'] == 'Under Investigation' || $row['status'] == 'Action Taken'): ?>
+									<span class="wait">We are working on it. Please wait for updates.</span>
+								<?php elseif ($row['feedback_id'] && !($row['status'] == 'Resolved' && $row['feedback_result'] == 'no')): ?>
+									<span class="wait">Feedback sent. Thank you!</span>
+								<?php elseif ($row['status'] == 'Resolved'): ?>
+									<a href="user_feedback.php?id=<?php echo $row['ID']; ?>" class="act-btn fb-btn"><?php echo $row['feedback_id'] ? 'Give Feedback Again' : 'Give Feedback'; ?></a>
+								<?php endif; ?>
+							</div>
+							<?php if ($hasUpdate): ?>
+								<div class="cc-updates" id="updates-<?php echo (int) $row['ID']; ?>" hidden>
+									<?php if (!empty($row['last_update'])): ?>
+										<p class="cc-ref">Last update: <?php echo date("M d, Y", strtotime($row['last_update'])); ?></p>
+									<?php endif; ?>
+									<?php if (!empty($row['officer_remarks'])): ?>
+										<p class="cc-meta">
+											<strong><?php echo $row['status'] == 'Rejected' ? 'Reason for rejection:' : 'Note from the barangay:'; ?></strong><br>
+											<?php echo nl2br(htmlspecialchars($row['officer_remarks'])); ?>
+										</p>
+									<?php endif; ?>
+									<?php if ($latestPhoto !== null): ?>
+										<a href="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" class="zoom-link">
+											<img src="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" alt="Photo from the barangay" class="cc-photo" loading="lazy">
+										</a>
+									<?php endif; ?>
 								</div>
 							<?php endif; ?>
 						</div>
-					<?php endif; ?>
+						<!-- end cc-info -->
+						<?php if ($row['photo_path'] != ''): ?>
+							<div class="cc-side">
+								<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
+								<p class="cc-photo-note">Tap the photo to see it bigger.</p>
+							</div>
+						<?php endif; ?>
 					</div>
 					<!-- end cc-body -->
 				</div>
@@ -627,6 +686,15 @@ $announcements = $prep->fetchAll();
 				if (e.key === 'Escape') lb.classList.remove('open');
 			});
 		})();
+
+		document.querySelectorAll('.updates-btn').forEach(function(btn) {
+			btn.addEventListener('click', function() {
+				var panel = document.getElementById(btn.dataset.target);
+				var opening = panel.hidden;
+				panel.hidden = !opening;
+				btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+			});
+		});
 	</script>
 	<?php include "side_end.php"; ?>
 </body>

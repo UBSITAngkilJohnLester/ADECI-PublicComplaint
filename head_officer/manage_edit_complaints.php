@@ -135,7 +135,7 @@ if (isset($_POST['update'])) {
 		if ($photoError != '') {
 			$error = $photoError;
 		} else {
-			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id");
+			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id");
 			$update->execute([
 				':status' => $status,
 				':priority' => $priority,

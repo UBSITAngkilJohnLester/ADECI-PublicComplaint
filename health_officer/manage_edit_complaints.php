@@ -117,6 +117,9 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		$deadline = null;
 	}
 
+	// Past dates are not allowed (an unchanged old deadline is still fine)
+	$pastDeadline = ($deadline != null && $deadline < date("Y-m-d") && $deadline != $row['deadline']);
+
 	// Notes for the resident (what was done, or why it was rejected)
 	$remarks = trim($_POST['officer_remarks'] ?? '');
 	$remarks = mb_substr($remarks, 0, 1000);
@@ -131,7 +134,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	}
 	$priorities = ['Low', 'Medium', 'High'];
 
-	if (in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
+	if (!$pastDeadline && in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
 
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
@@ -161,7 +164,9 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 		header("location:complaints.php");
 		exit();
 	} else {
-		if ($status == 'Rejected' && $remarks == null) {
+		if ($pastDeadline) {
+			$error = "The deadline cannot be a past date.";
+		} elseif ($status == 'Rejected' && $remarks == null) {
 			$error = "Please explain why this complaint is rejected.";
 		} else {
 			$error = "Invalid status or priority.";
@@ -181,6 +186,26 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
+	<style>
+		.photo-link { display: inline-block; cursor: zoom-in; }
+		.lightbox {
+			position: fixed; inset: 0; z-index: 2000;
+			display: flex; flex-direction: column;
+			align-items: center; justify-content: center;
+			gap: 1rem; padding: 1rem;
+			background: rgba(0, 0, 0, .88); cursor: zoom-out;
+		}
+		.lightbox[hidden] { display: none; }
+		.lightbox img {
+			max-width: 96vw; max-height: 82vh; object-fit: contain;
+			background: #fff; border: 4px solid #fff; border-radius: 6px;
+		}
+		.lightbox button.lightbox-close {
+			background: #f1b600 !important; color: #1a1a1a !important; border: 0;
+			font-size: 1.3rem; padding: .6rem 1.6rem;
+		}
+		.lightbox button.lightbox-close:hover { background: #0b2a5c !important; color: #fff !important; }
+	</style>
 </head>
 
 <body>
@@ -214,8 +239,8 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 					</p>
 					<?php if ($row['photo_path'] != ''): ?>
 						<p class="mt-3 mb-1"><strong>Photo:</strong></p>
-						<a href="../user/<?php echo htmlspecialchars($row['photo_path']); ?>" target="_blank" title="Click to see it bigger">
-							<img src="../user/<?php echo htmlspecialchars($row['photo_path']); ?>" width="260" class="img-thumbnail" alt="Photo of the problem">
+						<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
+							<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem" loading="lazy">
 						</a>
 						<p class="small mb-0">Click the photo to see it bigger.</p>
 					<?php endif; ?>
@@ -252,7 +277,7 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 						<div class="mb-4">
 							<label for="deadline" class="form-label fw-bold">Deadline</label>
 							<!-- [SECURITY 6] htmlspecialchars on the deadline -->
-							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
 						</div>
 
 						<div class="mb-4">
@@ -265,10 +290,10 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 						<div class="d-flex flex-wrap gap-2">
 							<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
 							<?php if ($row['status'] != 'Resolved'): ?>
-								<button type="submit" name="resolve" class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
+								<button type="submit" name="resolve" formnovalidate class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
 							<?php endif; ?>
 							<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
-								<button type="submit" name="release" class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
+								<button type="submit" name="release" formnovalidate class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
 							<?php endif; ?>
 							<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
 						</div>
@@ -279,6 +304,30 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 
 		</div>
 	</div>
+	<div class="lightbox" id="lightbox" hidden>
+		<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
+		<img id="lightboxImg" alt="Photo of the problem">
+	</div>
+	<script>
+		// click a photo to see it big; click anywhere, press Close or Esc to go back
+		(function() {
+			var box = document.getElementById('lightbox');
+			var big = document.getElementById('lightboxImg');
+			document.addEventListener('click', function(e) {
+				var link = e.target.closest('.photo-link');
+				if (link) {
+					e.preventDefault();
+					big.src = link.getAttribute('href');
+					box.hidden = false;
+				} else if (e.target.closest('#lightbox')) {
+					box.hidden = true;
+				}
+			});
+			document.addEventListener('keydown', function(e) {
+				if (e.key === 'Escape') box.hidden = true;
+			});
+		})();
+	</script>
 	<?php require_once "sidebar_end.php"; ?>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>

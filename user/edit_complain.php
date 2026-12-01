@@ -151,6 +151,42 @@ if (isset($_POST['update'])) {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Edit Complaint</title>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<style>
+		/* centered column (kept as direct children of <body> so barangay.css still styles the form) */
+		body > h1, body > p, body > form { max-width: 820px; margin-left: auto; margin-right: auto; }
+		.photo-link { display: inline-block; cursor: zoom-in; }
+		/* gold Cancel button (same look as the Cancel buttons on the other pages) */
+		a.cancel-btn {
+			display: inline-block; vertical-align: middle;
+			background: var(--gold); color: var(--navy-dark);
+			border: 2px solid var(--gold); border-radius: 6px;
+			padding: .75rem 1.8rem; line-height: 1.4; font-size: 1.2rem;
+			font-family: var(--font-body); font-weight: 700; letter-spacing: .02em;
+			text-decoration: none; cursor: pointer;
+		}
+		/* larger Update button (beats the plain-button rule in barangay.css) */
+		button[name="update"]:not(.btn):not(.btn-close) {
+			padding: .75rem 1.8rem; font-size: 1.2rem; margin-right: .5rem; vertical-align: middle;
+		}
+		a.cancel-btn:hover { background: #ffc933; border-color: #ffc933; color: var(--navy-dark); }
+		.lightbox {
+			position: fixed; inset: 0; z-index: 2000;
+			display: flex; flex-direction: column;
+			align-items: center; justify-content: center;
+			gap: 1rem; padding: 1rem;
+			background: rgba(0, 0, 0, .88); cursor: zoom-out;
+		}
+		.lightbox[hidden] { display: none; }
+		.lightbox img {
+			max-width: 96vw; max-height: 82vh; object-fit: contain;
+			background: #fff; border: 4px solid #fff; border-radius: 6px;
+		}
+		.lightbox button.lightbox-close {
+			background: #f1b600 !important; color: #1a1a1a !important; border: 0;
+			font-size: 1.3rem; padding: .6rem 1.6rem;
+		}
+		.lightbox button.lightbox-close:hover { background: #0b2a5c !important; color: #fff !important; }
+	</style>
 </head>
 
 <body>
@@ -179,7 +215,10 @@ if (isset($_POST['update'])) {
 		<p>
 			Current Photo:<br>
 			<?php if ($row['photo_path'] != ''): ?>
-				<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" width="150" alt="Current photo">
+				<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
+					<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" width="150" alt="Current photo">
+				</a><br>
+				<small>Click the photo to see it bigger.</small>
 			<?php else: ?>
 				No photo
 			<?php endif; ?>
@@ -189,8 +228,33 @@ if (isset($_POST['update'])) {
 			<input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
 		</p>
 		<button type="submit" name="update">Update</button>
-		<a href="index.php">Cancel</a>
+		<a href="index.php" class="cancel-btn">Cancel</a>
 	</form>
+
+	<div class="lightbox" id="lightbox" hidden>
+		<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
+		<img id="lightboxImg" alt="Photo of the problem">
+	</div>
+	<script>
+		// click a photo to see it big; click anywhere, press Close or Esc to go back
+		(function() {
+			var box = document.getElementById('lightbox');
+			var big = document.getElementById('lightboxImg');
+			document.addEventListener('click', function(e) {
+				var link = e.target.closest('.photo-link');
+				if (link) {
+					e.preventDefault();
+					big.src = link.getAttribute('href');
+					box.hidden = false;
+				} else if (e.target.closest('#lightbox')) {
+					box.hidden = true;
+				}
+			});
+			document.addEventListener('keydown', function(e) {
+				if (e.key === 'Escape') box.hidden = true;
+			});
+		})();
+	</script>
 </body>
 
 </html>

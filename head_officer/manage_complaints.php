@@ -104,12 +104,14 @@ if ($department == "") {
 		}
 
 		.lightbox button.lightbox-close {
-			background: #f1b600;
-			color: #1a1a1a;
+			background: #f1b600 !important;
+			color: #1a1a1a !important;
 			border: 0;
 			font-size: 1.3rem;
 			padding: .6rem 1.6rem;
 		}
+
+		.lightbox button.lightbox-close:hover { background: #0b2a5c !important; color: #fff !important; }
 	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">

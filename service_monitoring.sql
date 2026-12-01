@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 30, 2026 at 06:37 AM
+-- Generation Time: Nov 30, 2026 at 11:26 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -20,6 +20,8 @@ SET time_zone = "+00:00";
 --
 -- Database: `service_monitoring`
 --
+CREATE DATABASE IF NOT EXISTS `service_monitoring` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `service_monitoring`;
 
 -- --------------------------------------------------------
 
@@ -37,27 +39,31 @@ CREATE TABLE `accounts` (
   `address` varchar(50) NOT NULL,
   `contact_number` varchar(11) NOT NULL,
   `must_change_password` tinyint(1) NOT NULL DEFAULT 0,
-  `verification_status` varchar(10) NOT NULL DEFAULT 'approved'
+  `verification_status` varchar(10) NOT NULL DEFAULT 'approved',
+  `reset_requested` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `accounts`
 --
 
-INSERT INTO `accounts` (`ID`, `firstname`, `lastname`, `username`, `password`, `status`, `address`, `contact_number`, `must_change_password`, `verification_status`) VALUES
-(1, 'admin', 'admin', 'admin', '$2y$10$habbZJu9ClS6Yq29UyqxDuFdNs53KIFg7o0tVTVC6gVXKQbtjMdjy', 'admin', 'n/a', '977675843', 0, 'approved'),
-(2, 'Jada', 'Isar', 'jada', '$2y$10$4iMvB5dJQmEgVvBYgPcWQudBXZuM0CykuphTiMPE6/pJWGOmhRDbq', 'user', 'n/a', '977675865', 0, 'approved'),
-(3, 'Yumi', 'Jada', 'yumi', '$2y$10$KqiAmXRkRfESNk9W7BLp9.IgQkTBY5HHwHqLj/1sH5T34vg66IKeu', 'user', 'n/a', '977675800', 1, 'approved'),
-(8, 'Jada', 'Isar', 'mayumi', '$2y$10$7yWPE39xy83rBgOAUAmgK.V7ndkLIbqJS7mVH0BRc/H1GZCPqGWTW', 'user', 'n/a', '967675843', 0, 'approved'),
-(9, 'Jada Mayumi M.', 'Isar', 'jade', '$2y$10$E4vmsBostsxYFH4cGIZHguGpbcIHGy6yo7JRbRFZ.cWJxHGfcFKLW', 'secretary', 'n/a', '977685800', 0, 'approved'),
-(10, 'Lester', 'Angkil', 'les', '$2y$10$6AhzZ3bOLBKU1tLs2dovNunIkRFfMgOu8OruVJADZXxP5jACBe3GG', 'environment_officer', '123 st.', '09776888010', 0, 'approved'),
-(11, 'Nash', 'Carlo', 'nash', '$2y$10$wQo7WRYN31zqpilpLz6Zluz2dtpNJw1dWHMpxOPiHWuJP.63YJGIi', 'barangay_captain', 'n/a', '09976675800', 0, 'approved'),
-(12, 'Vin', 'Cabs', 'cabs', '$2y$10$qeoZgl/118bJ.wvFQ1aH1u8QS9P/1fH/Nk/6OiF/V7nIKHX7we2WO', 'health_officer', 'n/a', '976975800', 0, 'approved'),
-(15, 'Jada', 'Isar', 'jadehisui_owo', '$2y$10$m7LR0yk/ViKfPjByquR6IOqxGWKEf8wxh7P/r8yuAsZHt4oFd5uoK', 'user', '121 trancoville', '2147483647', 0, 'approved'),
-(17, 'Jada', 'Isar', 'yumi_health', '$2y$10$SqmFCMFmIeT3YRXBYy8RbeqEQZcx/uZdnYdQr8PNwgvKc829/IRH2', 'health_officer', '121 trancoville', '09665432211', 0, 'approved'),
-(18, 'Jada', 'Mayumi', 'yumi_environment', '$2y$10$4YWtq.dfF8A7U/tWNuLUW.G1wtZxuqJwacXlFHNOkeq//6mX3Mzau', 'environment_officer', '121 Trancoville', '09884654433', 0, 'approved'),
-(19, 'John Lester', 'Angkil', 'angkil', '$2y$10$IAdXvwxG34xoa1N9.K/QMu2bP4oWzr89Aj9ttoChaSD0W5Vu31Qay', 'user', 'N/A', '56789245143', 0, 'approved'),
-(20, 'Marie', 'Santos', 'secretary', '$2y$10$ssQsKFEnNlgrQ5LnjKIJXeFpyDQA80nQ5xbMw5QBHeLtIRJ8RT4ym', 'secretary', 'N/A', '67895432671', 0, 'approved');
+INSERT INTO `accounts` (`ID`, `firstname`, `lastname`, `username`, `password`, `status`, `address`, `contact_number`, `must_change_password`, `verification_status`, `reset_requested`) VALUES
+(1, 'admin', 'admin', 'admin', '$2y$10$habbZJu9ClS6Yq29UyqxDuFdNs53KIFg7o0tVTVC6gVXKQbtjMdjy', 'admin', 'n/a', '977675843', 0, 'approved', NULL),
+(2, 'Jada', 'Isar', 'jada', '$2y$10$4iMvB5dJQmEgVvBYgPcWQudBXZuM0CykuphTiMPE6/pJWGOmhRDbq', 'user', 'n/a', '977675865', 0, 'approved', NULL),
+(3, 'Yumi', 'Jada', 'yumi', '$2y$10$jqhWnfE2mLfR3ge8uA9sZOin8w3RFvxsSCAZwcIHM82mSLbQGrAIO', 'user', 'n/a', '977675800', 0, 'approved', NULL),
+(8, 'Jada', 'Isar', 'mayumi', '$2y$10$7yWPE39xy83rBgOAUAmgK.V7ndkLIbqJS7mVH0BRc/H1GZCPqGWTW', 'user', 'n/a', '967675843', 0, 'approved', NULL),
+(9, 'Jada Mayumi M.', 'Isar', 'jade', '$2y$10$E4vmsBostsxYFH4cGIZHguGpbcIHGy6yo7JRbRFZ.cWJxHGfcFKLW', 'secretary', 'n/a', '977685800', 0, 'approved', NULL),
+(10, 'Lester', 'Angkil', 'les', '$2y$10$6AhzZ3bOLBKU1tLs2dovNunIkRFfMgOu8OruVJADZXxP5jACBe3GG', 'environment_officer', '123 st.', '09776888010', 0, 'approved', NULL),
+(11, 'Nash', 'Carlo', 'nash', '$2y$10$wQo7WRYN31zqpilpLz6Zluz2dtpNJw1dWHMpxOPiHWuJP.63YJGIi', 'barangay_captain', 'n/a', '09976675800', 0, 'approved', NULL),
+(12, 'Vin', 'Cabs', 'cabs', '$2y$10$qeoZgl/118bJ.wvFQ1aH1u8QS9P/1fH/Nk/6OiF/V7nIKHX7we2WO', 'health_officer', 'n/a', '976975800', 0, 'approved', NULL),
+(15, 'Jada', 'Isar', 'jadehisui_owo', '$2y$10$m7LR0yk/ViKfPjByquR6IOqxGWKEf8wxh7P/r8yuAsZHt4oFd5uoK', 'user', '121 trancoville', '2147483647', 0, 'approved', NULL),
+(17, 'Jada', 'Isar', 'yumi_health', '$2y$10$SqmFCMFmIeT3YRXBYy8RbeqEQZcx/uZdnYdQr8PNwgvKc829/IRH2', 'health_officer', '121 trancoville', '09665432211', 0, 'approved', NULL),
+(18, 'Jada', 'Mayumi', 'yumi_environment', '$2y$10$4YWtq.dfF8A7U/tWNuLUW.G1wtZxuqJwacXlFHNOkeq//6mX3Mzau', 'environment_officer', '121 Trancoville', '09884654433', 0, 'approved', NULL),
+(19, 'John Lester', 'Angkil', 'angkil', '$2y$10$IAdXvwxG34xoa1N9.K/QMu2bP4oWzr89Aj9ttoChaSD0W5Vu31Qay', 'user', 'N/A', '56789245143', 0, 'approved', NULL),
+(20, 'Marie', 'Santos', 'secretary', '$2y$10$ssQsKFEnNlgrQ5LnjKIJXeFpyDQA80nQ5xbMw5QBHeLtIRJ8RT4ym', 'secretary', 'N/A', '67895432671', 0, 'approved', NULL),
+(21, 'Joji', 'Joji', 'user1', '$2y$10$CLI8URZS56tEJa9nBlVY9OIgwli2Mj9mb3taN5s39amMy69qP9vRi', 'user', 'N/A', '67291738271', 0, 'approved', NULL),
+(22, 'yeah', 'right', 'yeah', '$2y$10$6vwd5RGQ8DEjFSsTX4Atn.OmzojnHz0J6N36go2VNpBmI1SSjTL6q', 'user', 'sadasd', '78453624132', 0, 'approved', NULL),
+(24, 'Jada', 'Isar', 'jada2', '$2y$10$v9b/akzkGC.oe3TYLuBHiOkjzAj8yA6qIH9Y2P8HmFv9XGj1sCmOq', 'user', '123 st.', '09772401010', 0, 'approved', NULL);
 
 -- --------------------------------------------------------
 
@@ -133,15 +139,24 @@ CREATE TABLE `complaints` (
   `date_submitted` datetime NOT NULL DEFAULT current_timestamp(),
   `date_responded` datetime DEFAULT NULL,
   `date_resolved` datetime DEFAULT NULL,
-  `assigned_to` int(11) DEFAULT NULL
+  `assigned_to` int(11) DEFAULT NULL,
+  `officer_remarks` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+
 --
--- Dumping data for table `complaints`
+-- Table structure for table `complaint_logs`
 --
 
-INSERT INTO `complaints` (`ID`, `reference_no`, `department`, `category`, `description`, `barangay`, `street`, `landmark`, `photo_path`, `status`, `priority`, `deadline`, `acc_id`, `date_submitted`, `date_responded`, `date_resolved`, `assigned_to`) VALUES
-(1, 'CMP-20261130-8176', 'Katarungang Pambarangay', 'Neighbor Dispute', 'yayay', 'Camp 7', 'Purok1', 'Kennon Road 1', 'uploads/complaint_6b0cd94840cb1.png', 'Resolved', 'Medium', '2026-11-12', 19, '2026-11-30 10:02:48', '2026-11-30 10:05:13', '2026-11-30 10:05:13', 9);
+CREATE TABLE `complaint_logs` (
+  `ID` int(11) NOT NULL,
+  `complaint_id` int(11) DEFAULT NULL,
+  `reference_no` varchar(30) NOT NULL,
+  `acc_id` int(11) NOT NULL,
+  `action` varchar(10) NOT NULL,
+  `date_logged` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -162,19 +177,16 @@ CREATE TABLE `feedback` (
   `date_submitted` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Dumping data for table `feedback`
---
-
-INSERT INTO `feedback` (`ID`, `complaint_id`, `acc_id`, `satisfaction_rating`, `comments`, `timeliness`, `professionalism`, `communication`, `resolution_status`, `date_submitted`) VALUES
-(1, 1, 19, 5, 'yeqa', 5, 5, 5, 'yes', '2026-11-30 10:05:39');
+-- --------------------------------------------------------
 
 --
--- Dumping data for table `feedback`
+-- Table structure for table `rejected_registrations`
 --
 
-INSERT INTO `feedback` (`ID`, `complaint_id`, `acc_id`, `satisfaction_rating`, `comments`, `timeliness`, `professionalism`, `communication`, `resolution_status`, `date_submitted`) VALUES
-(1, 1, 19, 5, 'yeqa', 5, 5, 5, 'yes', '2026-11-30 10:05:39');
+CREATE TABLE `rejected_registrations` (
+  `contact_number` varchar(20) NOT NULL,
+  `rejected_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Indexes for dumped tables
@@ -212,12 +224,26 @@ ALTER TABLE `complaints`
   ADD KEY `complaints_ibfk_2` (`assigned_to`);
 
 --
+-- Indexes for table `complaint_logs`
+--
+ALTER TABLE `complaint_logs`
+  ADD PRIMARY KEY (`ID`),
+  ADD KEY `complaint_id` (`complaint_id`),
+  ADD KEY `acc_id` (`acc_id`);
+
+--
 -- Indexes for table `feedback`
 --
 ALTER TABLE `feedback`
   ADD PRIMARY KEY (`ID`),
   ADD UNIQUE KEY `complaint_id` (`complaint_id`,`acc_id`),
   ADD KEY `feedback_ibfk_2` (`acc_id`);
+
+--
+-- Indexes for table `rejected_registrations`
+--
+ALTER TABLE `rejected_registrations`
+  ADD PRIMARY KEY (`contact_number`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -227,7 +253,7 @@ ALTER TABLE `feedback`
 -- AUTO_INCREMENT for table `accounts`
 --
 ALTER TABLE `accounts`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
 
 --
 -- AUTO_INCREMENT for table `announcements`
@@ -245,13 +271,19 @@ ALTER TABLE `categories`
 -- AUTO_INCREMENT for table `complaints`
 --
 ALTER TABLE `complaints`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `complaint_logs`
+--
+ALTER TABLE `complaint_logs`
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `feedback`
 --
 ALTER TABLE `feedback`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- Constraints for dumped tables
@@ -271,32 +303,18 @@ ALTER TABLE `complaints`
   ADD CONSTRAINT `complaints_ibfk_2` FOREIGN KEY (`assigned_to`) REFERENCES `accounts` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
+-- Constraints for table `complaint_logs`
+--
+ALTER TABLE `complaint_logs`
+  ADD CONSTRAINT `complaint_logs_ibfk_1` FOREIGN KEY (`complaint_id`) REFERENCES `complaints` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `complaint_logs_ibfk_2` FOREIGN KEY (`acc_id`) REFERENCES `accounts` (`ID`) ON UPDATE CASCADE;
+
+--
 -- Constraints for table `feedback`
 --
 ALTER TABLE `feedback`
   ADD CONSTRAINT `feedback_ibfk_1` FOREIGN KEY (`complaint_id`) REFERENCES `complaints` (`ID`) ON UPDATE CASCADE,
   ADD CONSTRAINT `feedback_ibfk_2` FOREIGN KEY (`acc_id`) REFERENCES `accounts` (`ID`) ON UPDATE CASCADE;
---
--- Added by the angkil branch: officer notes for the resident, and the
--- claim/release log. Safe to run on an existing database.
---
-ALTER TABLE `complaints`
-  ADD COLUMN IF NOT EXISTS `officer_remarks` text DEFAULT NULL;
-
-CREATE TABLE IF NOT EXISTS `complaint_logs` (
-  `ID` int(11) NOT NULL AUTO_INCREMENT,
-  `complaint_id` int(11) NOT NULL,
-  `reference_no` varchar(30) NOT NULL,
-  `acc_id` int(11) NOT NULL,
-  `action` varchar(20) NOT NULL,
-  `date_logged` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`ID`),
-  KEY `complaint_logs_ibfk_1` (`complaint_id`),
-  KEY `complaint_logs_ibfk_2` (`acc_id`),
-  CONSTRAINT `complaint_logs_ibfk_1` FOREIGN KEY (`complaint_id`) REFERENCES `complaints` (`ID`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `complaint_logs_ibfk_2` FOREIGN KEY (`acc_id`) REFERENCES `accounts` (`ID`) ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

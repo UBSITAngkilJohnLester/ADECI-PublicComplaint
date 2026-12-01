@@ -163,7 +163,7 @@ if ($canEdit && isset($_POST['update'])) {
 			$error = $photoError;
 		} else {
 			// the AND assigned_to = :me part makes sure it is still this officer's complaint
-			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id AND assigned_to = :me");
+			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW()  WHERE ID = :id AND assigned_to = :me");
 			$update->execute([
 				':status' => $status,
 				':priority' => $priority,

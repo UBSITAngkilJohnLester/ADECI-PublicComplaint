@@ -80,6 +80,19 @@ $complaints = $prep->fetchAll();
     <link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
     <style>
         .photo-link { display: inline-block; cursor: zoom-in; }
+
+        /* desktop: the photo goes in the empty space on the right of the card.
+           Phones (under 768px) keep the original stacked layout. */
+        @media (min-width: 768px) {
+            .c-card.has-photo { position: relative; min-height: 21rem; }
+            .c-card.has-photo > p { padding-right: 300px; }
+            .c-card.has-photo > .c-photo {
+                position: absolute; top: 4.5rem; right: 1.5rem; width: 260px; text-align: center;
+            }
+            .c-card.has-photo > .c-photo p { padding-right: 0; margin-top: 0 !important; }
+            .c-card.has-photo > .c-photo img { width: 260px; max-width: 100%; margin-top: 0 !important; }
+        }
+
         .lightbox {
             position: fixed; inset: 0; z-index: 2000;
             display: flex; flex-direction: column;
@@ -115,7 +128,7 @@ $complaints = $prep->fetchAll();
             $unclaimed = ($c['assigned_to'] == '' && $c['status'] != 'Resolved' && $c['status'] != 'Rejected');
             $overdueClaim = $unclaimed && $c['wait_hours'] >= UNCLAIMED_ALERT_HOURS;
         ?>
-            <div class="c-card"<?php if ($unclaimed): ?> style="border-left: 6px solid var(<?php echo $overdueClaim ? '--red' : '--gold'; ?>);"<?php endif; ?>>
+            <div class="c-card<?php echo $c['photo_path'] != '' ? ' has-photo' : ''; ?>"<?php if ($unclaimed): ?> style="border-left: 6px solid var(<?php echo $overdueClaim ? '--red' : '--gold'; ?>);"<?php endif; ?>>
                 <div class="c-card-head">
                     <h3><?php echo htmlspecialchars($c['category']); ?></h3>
                     <span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($c['status']); ?></span>
@@ -163,11 +176,12 @@ $complaints = $prep->fetchAll();
                 <p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
 
                 <?php if ($c['photo_path'] != ''): ?>
-                    <p class="mt-3 mb-1"><strong>Photo:</strong></p>
-                    <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
-                        <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem" loading="lazy">
-                    </a>
-                    <p class="meta small mb-0">Click the photo to see it bigger.</p>
+                    <div class="c-photo">
+                        <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
+                            <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem" loading="lazy">
+                        </a>
+                        <p class="meta small mb-0">Click the photo to see it bigger.</p>
+                    </div>
                 <?php endif; ?>
 
                 <div class="c-actions">
@@ -178,13 +192,11 @@ $complaints = $prep->fetchAll();
                             <button type="submit" class="btn btn-success btn-lg">Claim</button>
                         </form>
                     <?php endif; ?>
-                    <?php if ($c['assigned_to'] == $_SESSION['ID'] && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
-                        <form method="post" action="manage_edit_complaints.php">
-                            <?php echo csrf_field(); ?>
-                            <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                            <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                        </form>
-                    <?php endif; ?>
+                    <form method="post" action="manage_edit_complaints.php">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+                        <button type="submit" class="btn btn-primary btn-lg">Manage</button>
+                    </form>
                 </div>
             </div>
         <?php endforeach; ?>

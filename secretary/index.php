@@ -43,12 +43,13 @@ foreach ($prep->fetchAll() as $r) {
 }
 $total = array_sum($counts);
 
-// complaints per category (every category of this department, even with 0)
+// complaints per category (only categories that have at least 1 complaint)
 $prep = $pdo->prepare("SELECT categories.category, COUNT(complaints.ID) AS total
     FROM categories
     LEFT JOIN complaints ON complaints.category = categories.category AND complaints.department = :department1
     WHERE categories.department = :department2
     GROUP BY categories.category
+    HAVING COUNT(complaints.ID) > 0
     ORDER BY categories.category");
 $prep->execute([":department1" => $department, ":department2" => $department]);
 $byCategory = $prep->fetchAll();
@@ -106,10 +107,12 @@ $rows = [
         /* use the whole width of the screen (the shared .wide class stops at 1200px) */
         .page-wrap.wide { max-width: none; }
 
-        /* left: two cards + latest complaints | right: summary card */
-        .dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 1.25rem; align-items: start; }
-        .dash-main { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
-        .dash-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; align-items: start; }
+        /* 3 columns: Complaints summary (left) | Feedback + Latest complaints | Category (right) */
+        .dash-grid { display: grid; grid-template-columns: 400px minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+        .dash-side { grid-column: 1; grid-row: 1; }
+        .dash-mid { grid-column: 2; grid-row: 1; }
+        .dash-cat { grid-column: 3; grid-row: 1; }
+        .dash-cat, .dash-mid { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
         .dash-grid .card { margin-bottom: 0; }
 
         /* one row per status: label on the left, number on the right, colored edge */
@@ -124,9 +127,17 @@ $rows = [
         .side-buttons { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
         .side-buttons .btn { display: flex; width: fit-content; margin-bottom: .7rem; }
 
+        @media (max-width: 1500px) {
+            .dash-grid { grid-template-columns: 380px minmax(0, 1fr); }
+            .dash-side { grid-column: 1; grid-row: 1 / span 2; }
+            .dash-mid { grid-column: 2; grid-row: 1; }
+            .dash-cat { grid-column: 2; grid-row: 2; }
+        }
         @media (max-width: 1100px) {
             .dash-grid { grid-template-columns: minmax(0, 1fr); }
-            .dash-side { order: -1; }
+            .dash-side, .dash-mid, .dash-cat { grid-column: 1; grid-row: auto; }
+            .dash-side { order: -1; } /* on small screens the numbers come first */
+            .dash-cat { order: 1; }
         }
     </style>
 </head>
@@ -160,20 +171,18 @@ $rows = [
         <?php endif; ?>
 
         <div class="dash-grid">
-          <div class="dash-main">
-            <div class="dash-top">
-
+            <div class="dash-cat">
             <div class="card p-3">
                 <h3 class="mt-0">Complaints by Category</h3>
                 <div class="table-responsive">
                     <table class="table table-striped table-bordered text-center mb-0">
                         <tr>
-                            <th>Category</th>
                             <th>Complaints</th>
+                            <th># of Complaints</th>
                         </tr>
                         <?php if (count($byCategory) == 0): ?>
                             <tr>
-                                <td colspan="2">No categories yet.</td>
+                                <td colspan="2">No complaints yet.</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($byCategory as $cat): ?>
@@ -186,6 +195,9 @@ $rows = [
                 </div>
             </div>
 
+            </div>
+
+            <div class="dash-mid">
             <div class="card p-3">
                 <h3 class="mt-0">Citizen Feedback</h3>
                 <div class="stat-row"><span>Feedback received</span><strong><?php echo $fb['total']; ?></strong></div>
@@ -194,12 +206,10 @@ $rows = [
                 <div class="stat-row"><span>Said it was not resolved</span><strong><?php echo $fb['resolved_no'] ?? 0; ?></strong></div>
             </div>
 
-            </div><!-- .dash-top -->
-
-            <div class="dash-latest">
-                <h3 class="mb-3">Latest Complaints</h3>
+            <div class="card p-3 dash-latest">
+                <h3 class="mt-0">Latest Complaints</h3>
                 <div class="table-responsive">
-                    <table class="table table-striped table-bordered align-middle text-center">
+                    <table class="table table-striped table-bordered align-middle text-center mb-0">
                         <tr>
                             <th>Reference No.</th>
                             <th>Category</th>
@@ -223,7 +233,7 @@ $rows = [
                 </div>
             </div>
 
-          </div><!-- .dash-main -->
+            </div>
 
             <div class="card p-3 dash-side">
                 <h3 class="mt-0">Complaints</h3>

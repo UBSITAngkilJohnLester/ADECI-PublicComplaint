@@ -90,16 +90,11 @@ if (isset($_POST['release'])) {
 	exit();
 }
 
-// Save when either the Update or the Mark as Resolved button is pressed.
-if (isset($_POST['update']) || isset($_POST['resolve'])) {
+// Save when the Update button is pressed.
+if (isset($_POST['update'])) {
 	csrf_check();
 
-	// The Resolved button sets the status by itself.
-	if (isset($_POST['resolve'])) {
-		$status = 'Resolved';
-	} else {
-		$status = $_POST['status'] ?? '';
-	}
+	$status = $_POST['status'] ?? '';
 	$priority = $_POST['priority'] ?? '';
 
 	// Empty priority means "Not set".
@@ -187,6 +182,11 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 	<style>
+		/* details on the left, photo in the free space beside them */
+		.details-layout { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+		.details-text { flex: 1 1 260px; min-width: 0; }
+		.details-photo { flex: 0 0 auto; max-width: 100%; text-align: center; }
+		.details-photo img { width: 260px; max-width: 100%; }
 		.photo-link { display: inline-block; cursor: zoom-in; }
 		.lightbox {
 			position: fixed; inset: 0; z-index: 2000;
@@ -225,25 +225,30 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Complaint Details</h4>
-					<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
-					<p class="mb-2"><strong>Department:</strong> <?php echo htmlspecialchars($row['department']); ?></p>
-					<p class="mb-2"><strong>Category:</strong> <?php echo htmlspecialchars($row['category']); ?></p>
-					<p class="mb-2"><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
-					<p class="mb-2"><strong>Address:</strong> <?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?></p>
-					<p class="mb-2"><strong>Date sent:</strong> <?php echo date("M d, Y", strtotime($row['date_submitted'])); ?></p>
-					<p class="mb-0">
-						<strong>Current Status:</strong>
-						<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
-							<?php echo htmlspecialchars($row['status']); ?>
-						</span>
-					</p>
-					<?php if ($row['photo_path'] != ''): ?>
-						<p class="mt-3 mb-1"><strong>Photo:</strong></p>
-						<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
-							<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem" loading="lazy">
-						</a>
-						<p class="small mb-0">Click the photo to see it bigger.</p>
-					<?php endif; ?>
+					<div class="details-layout">
+						<div class="details-text">
+						<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
+						<p class="mb-2"><strong>Department:</strong> <?php echo htmlspecialchars($row['department']); ?></p>
+						<p class="mb-2"><strong>Category:</strong> <?php echo htmlspecialchars($row['category']); ?></p>
+						<p class="mb-2"><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
+						<p class="mb-2"><strong>Address:</strong> <?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?></p>
+						<p class="mb-2"><strong>Date sent:</strong> <?php echo date("M d, Y", strtotime($row['date_submitted'])); ?></p>
+						<p class="mb-0">
+							<strong>Current Status:</strong>
+							<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
+								<?php echo htmlspecialchars($row['status']); ?>
+							</span>
+						</p>
+						</div>
+						<?php if ($row['photo_path'] != ''): ?>
+							<div class="details-photo">
+								<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
+									<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
+								</a>
+								<p class="small mb-0">Click the photo to see it bigger.</p>
+							</div>
+						<?php endif; ?>
+					</div>
 				</div>
 			</div>
 
@@ -302,9 +307,6 @@ if (isset($_POST['update']) || isset($_POST['resolve'])) {
 						<!-- [DESIGN 9] Big buttons -->
 						<div class="d-flex flex-wrap gap-2">
 							<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
-							<?php if ($row['status'] != 'Resolved'): ?>
-								<button type="submit" name="resolve" formnovalidate class="btn btn-success btn-lg" onclick="return confirm('Mark this complaint as Resolved?');">Mark as Resolved</button>
-							<?php endif; ?>
 							<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
 								<button type="submit" name="release" formnovalidate class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
 							<?php endif; ?>

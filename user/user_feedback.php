@@ -46,10 +46,12 @@
 		exit();
 	}
 
-	// Only one feedback per complaint.
-	$check = $pdo->prepare("SELECT ID FROM feedback WHERE complaint_id = ? AND acc_id = ?");
+	// One feedback per complaint. The only exception: if the last answer was "No"
+	// and the complaint is Resolved again, the citizen can answer once more.
+	$check = $pdo->prepare("SELECT ID, resolution_status FROM feedback WHERE complaint_id = ? AND acc_id = ?");
 	$check->execute([$complaintId, $_SESSION['ID']]);
-	if ($check->fetch()) {
+	$existing = $check->fetch();
+	if ($existing && $existing['resolution_status'] != 'no') {
 		unset($_SESSION['feedback_complaint_id']);
 		header("location:index.php");
 		exit();
@@ -58,29 +60,38 @@
 	// Save the feedback when the form is submitted.
 	if (isset($_POST['submit'])) {
 		csrf_check();
-		$insert = "INSERT INTO feedback
-			(complaint_id, acc_id, satisfaction_rating, comments, timeliness,
-			professionalism, communication, resolution_status, date_submitted)
-			VALUES
-			(:complaint_id, :acc_id, :rating, :comments, :timeliness,
-			:professionalism, :communication, :resolution_status, NOW())";
-
-		$prep = $pdo->prepare($insert);
-		$prep->execute([
-			":complaint_id"      => $complaintId,
-			":acc_id"            => $_SESSION['ID'],
+		$data = [
 			":rating"            => $_POST['satisfaction_rating'],
 			":comments"          => trim($_POST['comments']),
 			":timeliness"        => $_POST['timeliness'],
 			":professionalism"   => $_POST['professionalism'],
 			":communication"     => $_POST['communication'],
 			":resolution_status" => $_POST['resolution_status']
-			]);
+		];
+
+		if ($existing) {
+			// answering again after the complaint was reopened and resolved again
+			$prep = $pdo->prepare("UPDATE feedback SET satisfaction_rating = :rating, comments = :comments,
+				timeliness = :timeliness, professionalism = :professionalism, communication = :communication,
+				resolution_status = :resolution_status, date_submitted = NOW()
+				WHERE ID = :id");
+			$data[":id"] = $existing['ID'];
+		} else {
+			$prep = $pdo->prepare("INSERT INTO feedback
+				(complaint_id, acc_id, satisfaction_rating, comments, timeliness,
+				professionalism, communication, resolution_status, date_submitted)
+				VALUES
+				(:complaint_id, :acc_id, :rating, :comments, :timeliness,
+				:professionalism, :communication, :resolution_status, NOW())");
+			$data[":complaint_id"] = $complaintId;
+			$data[":acc_id"] = $_SESSION['ID'];
+		}
+		$prep->execute($data);
 
 		// The citizen says it was NOT resolved: reopen it so the officer works on it again.
 		// The department and the captain see it as an alert on their dashboards.
 		if ($_POST['resolution_status'] == 'no') {
-			$reopen = $pdo->prepare("UPDATE complaints SET status = 'Under Investigation' WHERE ID = :id AND acc_id = :me AND status = 'Resolved'");
+			$reopen = $pdo->prepare("UPDATE complaints SET status = 'Under Investigation', date_resolved = NULL WHERE ID = :id AND acc_id = :me AND status = 'Resolved'");
 			$reopen->execute([":id" => $complaintId, ":me" => $_SESSION['ID']]);
 		}
 
@@ -112,7 +123,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Citizen Feedback</title>
-	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
 	<style>
 		.form-wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
 		.form-wrap form {
@@ -140,9 +151,40 @@
 		margin-left: 1rem;
 		}
 		.back-btn:hover { background: #0b2a5b; color: #fff; }
+		.form-wrap { width: 100%; box-sizing: border-box; }
+		.form-wrap textarea {
+			width: 100%;
+			box-sizing: border-box;
+			font-size: 1.15rem;
+			padding: .75rem;
+			border: 2px solid #d9d2c0;
+			border-radius: .5rem;
+		}
+		.form-wrap label {
+			display: block;
+			padding: .65rem .9rem;
+			margin: 0 0 .5rem;
+			border: 2px solid #d9d2c0;
+			border-radius: .5rem;
+			background: #fff;
+			cursor: pointer;
+		}
+		.form-wrap label:has(input:checked) { border-color: #0b2a5b; background: #eef3fb; }
+		.form-wrap input[type="radio"] { width: 1.4rem; height: 1.4rem; margin-right: .6rem; vertical-align: middle; }
+		.form-wrap button[type="submit"] { font-size: 1.25rem; padding: .8rem 1.6rem; }
+		@media (max-width: 600px) {
+			.form-wrap form { padding: 1rem; }
+			.form-wrap button[type="submit"], .form-wrap .back-btn {
+				display: block;
+				width: 100%;
+				text-align: center;
+				margin: .6rem 0 0;
+			}
+		}
 	</style>
 </head>
 <body>
+	<?php $active = 'complaints'; include "side_start.php"; ?>
 	<div class="form-wrap">
 	<h1>Citizen Feedback</h1>
 	<p>Complaint: <?php echo htmlspecialchars($complaint['reference_no']); ?>
@@ -176,5 +218,6 @@
 		<hr>
 	</form>
 	</div>
+		<?php include "side_end.php"; ?>
 </body>
 </html>

@@ -14,7 +14,7 @@ if (!isset($_SESSION['ID']) || $account['status'] != 'user') {
 }
 
 // the resident's complaints (with feedback id, if feedback was already sent)
-$sql = "SELECT complaints.*, feedback.ID AS feedback_id
+$sql = "SELECT complaints.*, feedback.ID AS feedback_id, feedback.resolution_status AS feedback_result
 		FROM complaints
 		LEFT JOIN feedback ON feedback.complaint_id = complaints.ID
 		WHERE complaints.acc_id = ?
@@ -22,6 +22,19 @@ $sql = "SELECT complaints.*, feedback.ID AS feedback_id
 $stmt = $pdo->prepare($sql);
 $stmt->execute([$_SESSION['ID']]);
 $complaints = $stmt->fetchAll();
+$ongoing = [];
+$finished = [];
+foreach ($complaints as $c) {
+	$isFinished = $c['status'] == 'Rejected'
+		|| ($c['status'] == 'Resolved' && $c['feedback_id'] && $c['feedback_result'] != 'no');
+	if ($isFinished) {
+		$finished[] = $c;
+	} else {
+		$ongoing[] = $c;
+	}
+}
+$tab = (($_GET['tab'] ?? '') == 'finished') ? 'finished' : 'ongoing';
+$shown = ($tab == 'finished') ? $finished : $ongoing;
 
 $statusClass = [
 	'Pending' => 'st-pending',
@@ -297,6 +310,19 @@ $announcements = $prep->fetchAll();
 			-webkit-box-orient: vertical;
 			overflow: hidden;
 		}
+
+		.tab-row { display: flex; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+		.tab-btn {
+			font-size: 1.15rem;
+			font-weight: 700;
+			padding: .5rem 1.25rem;
+			border: 2px solid #0b2a5b;
+			border-radius: .5rem;
+			background: #fff;
+			color: #0b2a5b;
+			text-decoration: none;
+		}
+		.tab-btn.active { background: #0b2a5b; color: #fff; }
 	</style>
 </head>
 
@@ -314,11 +340,20 @@ $announcements = $prep->fetchAll();
 				<?php unset($_SESSION['success']); ?>
 			<?php endif; ?>
 
-			<?php if (count($complaints) == 0): ?>
-				<p style="font-size: 1.2rem;">No complaints yet. <a href="choose_category.php"> Press File a Complaint </a> to send one.</p>
+			<div class="tab-row">
+				<a href="index.php" class="tab-btn <?php echo $tab == 'ongoing' ? 'active' : ''; ?>">Ongoing (<?php echo count($ongoing); ?>)</a>
+				<a href="index.php?tab=finished" class="tab-btn <?php echo $tab == 'finished' ? 'active' : ''; ?>">Finished (<?php echo count($finished); ?>)</a>
+			</div>
+
+			<?php if (count($shown) == 0): ?>
+				<?php if ($tab == 'finished'): ?>
+					<p style="font-size: 1.2rem;">No finished complaints yet.</p>
+				<?php else: ?>
+					<p style="font-size: 1.2rem;">No ongoing complaints. <a href="choose_category.php"> Press File a Complaint </a> to send one.</p>
+				<?php endif; ?>
 			<?php endif; ?>
 
-			<?php foreach ($complaints as $row): ?>
+			<?php foreach ($shown as $row): ?>
 				<div class="complaint-card">
 					<div class="cc-top">
 						<h3 class="cc-title"><?php echo htmlspecialchars($row['category']); ?></h3>
@@ -365,11 +400,11 @@ $announcements = $prep->fetchAll();
 						<?php elseif ($row['status'] == 'Under Investigation' || $row['status'] == 'Action Taken'): ?>
 							<span class="wait">We are working on it. Please wait for updates.</span>
 
-						<?php elseif ($row['feedback_id']): ?>
+						<?php elseif ($row['feedback_id'] && !($row['status'] == 'Resolved' && $row['feedback_result'] == 'no')): ?>
 							<span class="wait">Feedback sent. Thank you!</span>
 
 						<?php elseif ($row['status'] == 'Resolved'): ?>
-							<a href="user_feedback.php?id=<?php echo $row['ID']; ?>" class="act-btn fb-btn">Give Feedback</a>
+							<a href="user_feedback.php?id=<?php echo $row['ID']; ?>" class="act-btn fb-btn"><?php echo $row['feedback_id'] ? 'Give Feedback Again' : 'Give Feedback'; ?></a>
 						<?php endif; ?>
 					</div>
 				</div>

@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../update_photos.php";
 require_once "../csrf.php";
 
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
@@ -22,6 +23,7 @@ $sql = "SELECT complaints.*, feedback.ID AS feedback_id, feedback.resolution_sta
 $stmt = $pdo->prepare($sql);
 $stmt->execute([$_SESSION['ID']]);
 $complaints = $stmt->fetchAll();
+$updatePhotos = get_update_photos($pdo, array_column($complaints, 'ID'));
 $ongoing = [];
 $finished = [];
 foreach ($complaints as $c) {
@@ -311,7 +313,13 @@ $announcements = $prep->fetchAll();
 			overflow: hidden;
 		}
 
-		.tab-row { display: flex; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+		.tab-row {
+			display: flex;
+			gap: .75rem;
+			margin-bottom: 1rem;
+			flex-wrap: wrap;
+		}
+
 		.tab-btn {
 			font-size: 1.15rem;
 			font-weight: 700;
@@ -322,7 +330,26 @@ $announcements = $prep->fetchAll();
 			color: #0b2a5b;
 			text-decoration: none;
 		}
-		.tab-btn.active { background: #0b2a5b; color: #fff; }
+
+		.tab-btn.active {
+			background: #0b2a5b;
+			color: #fff;
+		}
+
+		.cc-update-photos {
+			display: flex;
+			flex-wrap: wrap;
+			gap: .5rem;
+			margin-bottom: .9rem;
+		}
+
+		.cc-update-photos img {
+			width: 160px;
+			max-width: 100%;
+			height: auto;
+			border: 2px solid #d9d2c0;
+			border-radius: .5rem;
+		}
 	</style>
 </head>
 
@@ -377,7 +404,16 @@ $announcements = $prep->fetchAll();
 							<?php echo nl2br(htmlspecialchars($row['officer_remarks'])); ?>
 						</p>
 					<?php endif; ?>
-
+					<?php if (!empty($updatePhotos[$row['ID']])): ?>
+						<p class="cc-meta"><strong>Photos from the barangay:</strong></p>
+						<div class="cc-update-photos">
+							<?php foreach ($updatePhotos[$row['ID']] as $p): ?>
+								<a href="../photo.php?update=<?php echo (int) $p['ID']; ?>" target="_blank">
+									<img src="../photo.php?update=<?php echo (int) $p['ID']; ?>" alt="Photo from the barangay" loading="lazy">
+								</a>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
 					<?php if ($row['photo_path'] != ''): ?>
 						<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" target="_blank">
 							<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo">

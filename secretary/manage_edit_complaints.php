@@ -71,34 +71,8 @@ $error = "";
 // Resolved and Rejected are closed: officers can no longer change them
 $isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
 
-// only the officer who claimed the complaint can change it
+// only the officer the captain assigned the complaint to can change it
 $canEdit = ($row['assigned_to'] == $_SESSION['ID'] && !$isClosed);
-
-// Release button: the officer gives the complaint back so any officer can claim it
-if (isset($_POST['release'])) {
-	csrf_check();
-
-	// make sure this form belongs to the complaint opened in this tab
-	if ((int) ($_POST['complaint_id'] ?? 0) !== $id) {
-		header("location:complaints.php");
-		exit();
-	}
-
-	if ($canEdit) {
-		$release = $pdo->prepare("UPDATE complaints SET assigned_to = NULL WHERE ID = :id AND assigned_to = :me");
-		$release->execute([':id' => $row['ID'], ':me' => $_SESSION['ID']]);
-
-		// write it in the logs (only if the release really happened)
-		if ($release->rowCount() == 1) {
-			$log = $pdo->prepare("INSERT INTO complaint_logs (complaint_id, reference_no, acc_id, action) VALUES (:id, :ref, :me, 'Released')");
-			$log->execute([':id' => $row['ID'], ':ref' => $row['reference_no'], ':me' => $_SESSION['ID']]);
-		}
-	}
-
-	unset($_SESSION['manage_id']);
-	header("location:complaints.php");
-	exit();
-}
 
 // Save when the Update button is pressed.
 if ($canEdit && isset($_POST['update'])) {
@@ -347,7 +321,7 @@ if ($canEdit && isset($_POST['update'])) {
 								<?php if ($isClosed): ?>
 									This complaint is closed. Only the captain can reopen it.
 								<?php elseif ($row['assigned_to'] == ''): ?>
-									This complaint is not claimed yet. Claim it from the dashboard to update it.
+									This complaint is not assigned yet. The captain will assign it to an officer.
 								<?php else: ?>
 									This complaint is assigned to another officer, so you can only view it.
 								<?php endif; ?>
@@ -398,9 +372,6 @@ if ($canEdit && isset($_POST['update'])) {
 							<!-- [DESIGN 9] Big buttons -->
 							<div class="d-flex flex-wrap gap-2">
 								<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
-								<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
-									<button type="submit" name="release" formnovalidate class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
-								<?php endif; ?>
 								<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
 							</div>
 						</fieldset>

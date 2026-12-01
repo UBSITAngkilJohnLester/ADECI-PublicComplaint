@@ -195,7 +195,7 @@ if (isset($_POST['register'])) {
 
 					<div class="col-12 col-md-8">
 						<label for="address" class="form-label">Address</label>
-						<input type="text" class="form-control" id="address" name="address" placeholder="e.g. Camp 7 Washingan" value="<?php echo htmlspecialchars($address, ENT_QUOTES, 'UTF-8') ?>" required>
+						<input type="text" class="form-control" id="address" name="address" placeholder="e.g. Washingan, Kennon Rd." value="<?php echo htmlspecialchars($address, ENT_QUOTES, 'UTF-8') ?>" required>
 					</div>
 					<div class="col-12 col-md-4">
 						<label for="contact" class="form-label">Contact No.</label>

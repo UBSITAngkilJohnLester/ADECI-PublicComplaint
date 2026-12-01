@@ -79,6 +79,11 @@ $complaints = $prep->fetchAll();
     <link rel="stylesheet" href="../assets/css/barangay.css">
     <link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
     <style>
+        /* text on the left, photo on the right */
+        .c-layout { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+        .c-info { flex: 1 1 320px; min-width: 0; }
+        .c-photo { flex: 0 0 auto; max-width: 100%; text-align: center; }
+        .c-photo img { width: 240px; max-width: 100%; }
         .photo-link { display: inline-block; cursor: zoom-in; }
         .lightbox {
             position: fixed; inset: 0; z-index: 2000;
@@ -124,66 +129,70 @@ $complaints = $prep->fetchAll();
                     <?php endif; ?>
                 </div>
 
-                <p class="fs-5 mt-2 mb-2"><?php echo htmlspecialchars($c['description']); ?></p>
+                <div class="c-layout">
+                    <div class="c-info">
+                        <p class="fs-5 mt-2 mb-2"><?php echo htmlspecialchars($c['description']); ?></p>
 
-                <p class="meta"><strong>Place:</strong> <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?><?php if ($c['landmark'] != ''): ?> (near <?php echo htmlspecialchars($c['landmark']); ?>)<?php endif; ?></p>
-                <p class="meta">
-                    <strong>Sent by:</strong> <?php echo htmlspecialchars($c['username']); ?>
-                    &nbsp;&nbsp;
-                    <strong>Date:</strong> <?php echo date("M d, Y", strtotime($c['date_submitted'])); ?>
-                </p>
-                <p class="meta">
-                    <strong>Priority:</strong> <?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?>
-                    &nbsp;&nbsp;
-                    <strong>Deadline:</strong>
-                    <?php if ($c['deadline'] == ''): ?>
-                        Not set
-                    <?php else: ?>
-                        <?php echo date("M d, Y", strtotime($c['deadline'])); ?>
-                        <?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
-                            <span class="badge bg-danger fs-6">Overdue</span>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                </p>
-                <p class="meta">
-                    <strong>Assigned to:</strong>
-                    <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
-                        <span class="badge bg-success">Me</span>
-                    <?php elseif ($c['assigned_to'] == ''): ?>
-                        <?php if ($unclaimed): ?>
-                            <span class="badge <?php echo $overdueClaim ? 'bg-danger' : 'bg-warning text-dark'; ?>">Unclaimed</span>
-                            <small>waiting <?php echo $c['wait_hours'] < 24 ? $c['wait_hours'] . ' hr' : floor($c['wait_hours'] / 24) . ' day' . (floor($c['wait_hours'] / 24) > 1 ? 's' : ''); ?></small>
-                        <?php else: ?>
-                            Not assigned
-                        <?php endif; ?>
-                    <?php else: ?>
-                        <?php echo htmlspecialchars($c['assigned_name']); ?>
-                    <?php endif; ?>
-                </p>
-                <p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
+                        <p class="meta"><strong>Place:</strong> <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?><?php if ($c['landmark'] != ''): ?> (near <?php echo htmlspecialchars($c['landmark']); ?>)<?php endif; ?></p>
+                        <p class="meta">
+                            <strong>Sent by:</strong> <?php echo htmlspecialchars($c['username']); ?>
+                            &nbsp;&nbsp;
+                            <strong>Date:</strong> <?php echo date("M d, Y", strtotime($c['date_submitted'])); ?>
+                        </p>
+                        <p class="meta">
+                            <strong>Priority:</strong> <?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?>
+                            &nbsp;&nbsp;
+                            <strong>Deadline:</strong>
+                            <?php if ($c['deadline'] == ''): ?>
+                                Not set
+                            <?php else: ?>
+                                <?php echo date("M d, Y", strtotime($c['deadline'])); ?>
+                                <?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+                                    <span class="badge bg-danger fs-6">Overdue</span>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </p>
+                        <p class="meta">
+                            <strong>Assigned to:</strong>
+                            <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
+                                <span class="badge bg-success">Me</span>
+                            <?php elseif ($c['assigned_to'] == ''): ?>
+                                <?php if ($unclaimed): ?>
+                                    <span class="badge <?php echo $overdueClaim ? 'bg-danger' : 'bg-warning text-dark'; ?>">Unclaimed</span>
+                                    <small>waiting <?php echo $c['wait_hours'] < 24 ? $c['wait_hours'] . ' hr' : floor($c['wait_hours'] / 24) . ' day' . (floor($c['wait_hours'] / 24) > 1 ? 's' : ''); ?></small>
+                                <?php else: ?>
+                                    Not assigned
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <?php echo htmlspecialchars($c['assigned_name']); ?>
+                            <?php endif; ?>
+                        </p>
+                        <p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
 
-                <?php if ($c['photo_path'] != ''): ?>
-                    <p class="mt-3 mb-1"><strong>Photo:</strong></p>
-                    <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
-                        <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" width="220" class="img-thumbnail mt-1" alt="Photo of the problem" loading="lazy">
-                    </a>
-                    <p class="meta small mb-0">Click the photo to see it bigger.</p>
-                <?php endif; ?>
-
-                <div class="c-actions">
-                    <?php if ($unclaimed): ?>
-                        <form method="post">
-                            <?php echo csrf_field(); ?>
-                            <input type="hidden" name="claim_id" value="<?php echo (int) $c['ID']; ?>">
-                            <button type="submit" class="btn btn-success btn-lg">Claim</button>
-                        </form>
-                    <?php endif; ?>
-                    <?php if ($c['assigned_to'] == $_SESSION['ID'] && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
-                        <form method="post" action="manage_edit_complaints.php">
-                            <?php echo csrf_field(); ?>
-                            <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                            <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                        </form>
+                        <div class="c-actions">
+                            <?php if ($unclaimed): ?>
+                                <form method="post">
+                                    <?php echo csrf_field(); ?>
+                                    <input type="hidden" name="claim_id" value="<?php echo (int) $c['ID']; ?>">
+                                    <button type="submit" class="btn btn-success btn-lg">Claim</button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($c['assigned_to'] == $_SESSION['ID'] && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+                                <form method="post" action="manage_edit_complaints.php">
+                                    <?php echo csrf_field(); ?>
+                                    <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+                                    <button type="submit" class="btn btn-primary btn-lg">Manage</button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php if ($c['photo_path'] != ''): ?>
+                        <div class="c-photo">
+                            <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
+                                <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
+                            </a>
+                            <p class="meta small mb-0">Click the photo to see it bigger.</p>
+                        </div>
                     <?php endif; ?>
                 </div>
             </div>

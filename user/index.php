@@ -204,7 +204,8 @@ $announcements = $prep->fetchAll();
 		.cc-photo {
 			display: block;
 			width: 100%;
-			max-width: 360px;
+			max-width: 100%;
+			cursor: zoom-in;
 			height: auto;
 			border: 2px solid #d9d2c0;
 			border-radius: .5rem;
@@ -320,6 +321,23 @@ $announcements = $prep->fetchAll();
 			flex-wrap: wrap;
 		}
 
+		/* mobile-only quick button (sidebar is hidden on small screens) */
+		.mobile-file-btn {
+			display: none;
+			text-align: center;
+			margin-bottom: 1rem;
+		}
+
+		@media (max-width: 991px) {
+			.mobile-file-btn {
+				display: block;
+			}
+
+			.empty-file-btn {
+				display: none;
+			}
+		}
+
 		.tab-btn {
 			font-size: 1.15rem;
 			font-weight: 700;
@@ -350,6 +368,101 @@ $announcements = $prep->fetchAll();
 			border: 2px solid #d9d2c0;
 			border-radius: .5rem;
 		}
+
+		/* ---------- text on the left, photo on the right ---------- */
+		.cc-body {
+			display: flex;
+			gap: 1.25rem;
+			align-items: flex-start;
+		}
+
+		.cc-info {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+
+		.cc-side {
+			flex: 0 0 300px;
+			max-width: 300px;
+		}
+
+		.cc-update-photos img {
+			cursor: zoom-in;
+		}
+
+		.cc-side .cc-update-photos {
+			flex-direction: column;
+		}
+
+		.cc-side .cc-update-photos a {
+			display: block;
+		}
+
+		.cc-side .cc-update-photos img {
+			width: 100%;
+			display: block;
+		}
+
+		.cc-side {
+			margin-top: .5rem;
+		}
+
+		@media (max-width: 700px) {
+			.cc-body {
+				flex-direction: column;
+			}
+
+			.cc-side {
+				flex-basis: auto;
+				max-width: 100%;
+				width: 100%;
+			}
+		}
+
+		/* ---------- same-page photo viewer ---------- */
+		#lightbox {
+			display: none;
+			position: fixed;
+			inset: 0;
+			background: rgba(0, 0, 0, .85);
+			z-index: 9999;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 1rem;
+			padding: 1rem;
+			cursor: zoom-out;
+		}
+
+		#lightbox.open {
+			display: flex;
+		}
+
+		#lightbox img {
+			max-width: 92vw;
+			max-height: 80vh;
+			border: 3px solid #fff;
+			border-radius: .3rem;
+			cursor: default;
+		}
+
+		#lightbox .lb-close {
+			font-size: 1.15rem;
+			font-weight: 700;
+			line-height: 1.2;
+			padding: .55rem 1.4rem;
+			border: 2px solid #f1b600;
+			border-radius: .5rem;
+			background: #f1b600;
+			color: #1a1a1a;
+			cursor: pointer;
+		}
+
+		#lightbox .lb-close:hover {
+			background: #0b2a5b;
+			border-color: #0b2a5b;
+			color: #fff;
+		}
 	</style>
 </head>
 
@@ -367,6 +480,8 @@ $announcements = $prep->fetchAll();
 				<?php unset($_SESSION['success']); ?>
 			<?php endif; ?>
 
+			<a href="choose_category.php" class="act-btn fb-btn mobile-file-btn">+ File a Complaint</a>
+
 			<div class="tab-row">
 				<a href="index.php" class="tab-btn <?php echo $tab == 'ongoing' ? 'active' : ''; ?>">Ongoing (<?php echo count($ongoing); ?>)</a>
 				<a href="index.php?tab=finished" class="tab-btn <?php echo $tab == 'finished' ? 'active' : ''; ?>">Finished (<?php echo count($finished); ?>)</a>
@@ -376,7 +491,8 @@ $announcements = $prep->fetchAll();
 				<?php if ($tab == 'finished'): ?>
 					<p style="font-size: 1.2rem;">No finished complaints yet.</p>
 				<?php else: ?>
-					<p style="font-size: 1.2rem;">No ongoing complaints. <a href="choose_category.php"> Press File a Complaint </a> to send one.</p>
+					<p style="font-size: 1.2rem;">No ongoing complaints. Press the button below to send one.</p>
+					<a href="choose_category.php" class="act-btn fb-btn empty-file-btn">+ File a Complaint</a>
 				<?php endif; ?>
 			<?php endif; ?>
 
@@ -387,6 +503,8 @@ $announcements = $prep->fetchAll();
 						<span class="status <?php echo $statusClass[$row['status']] ?? 'st-action'; ?>"><?php echo htmlspecialchars($row['status']); ?></span>
 					</div>
 
+					<div class="cc-body">
+					<div class="cc-info">
 					<p class="cc-desc"><?php echo htmlspecialchars($row['description']); ?></p>
 
 					<p class="cc-meta">
@@ -404,23 +522,6 @@ $announcements = $prep->fetchAll();
 							<?php echo nl2br(htmlspecialchars($row['officer_remarks'])); ?>
 						</p>
 					<?php endif; ?>
-					<?php if (!empty($updatePhotos[$row['ID']])): ?>
-						<p class="cc-meta"><strong>Photos from the barangay:</strong></p>
-						<div class="cc-update-photos">
-							<?php foreach ($updatePhotos[$row['ID']] as $p): ?>
-								<a href="../photo.php?update=<?php echo (int) $p['ID']; ?>" target="_blank">
-									<img src="../photo.php?update=<?php echo (int) $p['ID']; ?>" alt="Photo from the barangay" loading="lazy">
-								</a>
-							<?php endforeach; ?>
-						</div>
-					<?php endif; ?>
-					<?php if ($row['photo_path'] != ''): ?>
-						<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" target="_blank">
-							<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo">
-						</a>
-						<p class="cc-photo-note">Tap the photo to see it bigger.</p>
-					<?php endif; ?>
-
 					<div class="cc-actions">
 						<?php if ($row['status'] == 'Pending'): ?>
 							<form method="post" action="edit_complain.php">
@@ -444,6 +545,29 @@ $announcements = $prep->fetchAll();
 						<?php endif; ?>
 					</div>
 				</div>
+					<!-- end cc-info -->
+
+					<?php if ($row['photo_path'] != '' || !empty($updatePhotos[$row['ID']])): ?>
+						<div class="cc-side">
+							<?php if ($row['photo_path'] != ''): ?>
+								<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
+								<p class="cc-photo-note">Tap the photo to see it bigger.</p>
+							<?php endif; ?>
+							<?php if (!empty($updatePhotos[$row['ID']])): ?>
+								<p class="cc-meta"><strong>Photos from the barangay:</strong></p>
+								<div class="cc-update-photos">
+									<?php foreach ($updatePhotos[$row['ID']] as $p): ?>
+										<a href="../photo.php?update=<?php echo (int) $p['ID']; ?>" class="zoom-link">
+											<img src="../photo.php?update=<?php echo (int) $p['ID']; ?>" alt="Photo from the barangay" loading="lazy">
+										</a>
+									<?php endforeach; ?>
+								</div>
+							<?php endif; ?>
+						</div>
+					<?php endif; ?>
+					</div>
+					<!-- end cc-body -->
+				</div>
 			<?php endforeach; ?>
 		</div>
 
@@ -465,6 +589,38 @@ $announcements = $prep->fetchAll();
 		</div>
 
 	</div>
+	<div id="lightbox">
+		<button type="button" class="lb-close">Close</button>
+		<img alt="Enlarged photo">
+	</div>
+	<script>
+		(function() {
+			var lb = document.getElementById('lightbox');
+			var lbImg = lb.querySelector('img');
+
+			function openPhoto(src) {
+				lbImg.src = src;
+				lb.classList.add('open');
+			}
+			document.querySelectorAll('.zoomable').forEach(function(img) {
+				img.addEventListener('click', function() {
+					openPhoto(img.src);
+				});
+			});
+			document.querySelectorAll('.zoom-link').forEach(function(a) {
+				a.addEventListener('click', function(e) {
+					e.preventDefault();
+					openPhoto(a.querySelector('img').src);
+				});
+			});
+			lb.addEventListener('click', function(e) {
+				if (e.target !== lbImg) lb.classList.remove('open');
+			});
+			document.addEventListener('keydown', function(e) {
+				if (e.key === 'Escape') lb.classList.remove('open');
+			});
+		})();
+	</script>
 	<?php include "side_end.php"; ?>
 </body>
 

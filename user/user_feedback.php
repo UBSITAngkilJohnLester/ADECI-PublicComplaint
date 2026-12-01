@@ -123,13 +123,36 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Citizen Feedback</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css">
 	<style>
 		.form-wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
+		.form-wrap h1 { text-align: center; }
+		.form-wrap h2 { font-size: 1.4rem; margin: .25rem 0 .75rem; color: #0b2a5b; }
+		.form-wrap hr { margin: 1.25rem 0; }
+		.fb-ref { font-size: 1.15rem; margin: 0 0 1rem; }
+		.fb-ref strong { color: #0b2a5b; }
+		.fb-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+		.act-btn {
+			display: inline-block;
+			box-sizing: border-box;
+			font-size: 1.15rem;
+			font-weight: 700;
+			line-height: 1.2;
+			padding: .55rem 1.4rem;
+			border: 2px solid #0b2a5b;
+			border-radius: .5rem;
+			background: #0b2a5b;
+			color: #fff;
+			text-decoration: none;
+			cursor: pointer;
+		}
+		.act-btn:hover { background: #fff; color: #0b2a5b; }
 		.form-wrap form {
 			background: #fff;
 			border: 1px solid #d9d2c0;
-			border-top: 4px solid #0b2a5b;
+			border-left: 6px solid #0b2a5b;
 			border-radius: .6rem;
 			padding: 1.25rem 1.5rem;
 			box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
@@ -148,7 +171,7 @@
 		background: #fff;
 		color: #0b2a5b;
 		text-decoration: none;
-		margin-left: 1rem;
+		margin-left: 0;
 		}
 		.back-btn:hover { background: #0b2a5b; color: #fff; }
 		.form-wrap { width: 100%; box-sizing: border-box; }
@@ -171,10 +194,10 @@
 		}
 		.form-wrap label:has(input:checked) { border-color: #0b2a5b; background: #eef3fb; }
 		.form-wrap input[type="radio"] { width: 1.4rem; height: 1.4rem; margin-right: .6rem; vertical-align: middle; }
-		.form-wrap button[type="submit"] { font-size: 1.25rem; padding: .8rem 1.6rem; }
+		
 		@media (max-width: 600px) {
 			.form-wrap form { padding: 1rem; }
-			.form-wrap button[type="submit"], .form-wrap .back-btn {
+			.form-wrap .act-btn, .form-wrap .back-btn {
 				display: block;
 				width: 100%;
 				text-align: center;
@@ -187,7 +210,7 @@
 	<?php $active = 'complaints'; include "side_start.php"; ?>
 	<div class="form-wrap">
 	<h1>Citizen Feedback</h1>
-	<p>Complaint: <?php echo htmlspecialchars($complaint['reference_no']); ?>
+	<p class="fb-ref"><strong>Complaint:</strong> <?php echo htmlspecialchars($complaint['reference_no']); ?>
 	   (<?php echo htmlspecialchars($complaint['category']); ?>)</p>
 
 	<form method="post">
@@ -213,8 +236,10 @@
 			<label><input type="radio" name="resolution_status" value="no" required> No</label>
 		</p>
 
-		<p><button type="submit" name="submit">Submit Feedback</button>
-		   <a href="index.php" class="back-btn">Cancel</a></p>
+		<div class="fb-actions">
+			<button type="submit" name="submit" class="act-btn">Submit Feedback</button>
+			<a href="index.php" class="back-btn">Cancel</a>
+		</div>
 		<hr>
 	</form>
 	</div>

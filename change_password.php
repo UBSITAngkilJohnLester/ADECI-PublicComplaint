@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					<label for="new_password" class="form-label">New Password</label>
 					<div class="input-group">
 						<input type="password" class="form-control" id="new_password" name="new_password" minlength="8" autocomplete="new-password" required>
-						<button class="btn btn-secondary toggle-pw" type="button" data-target="new_password">Show</button>
+						<button class="btn btn-primary toggle-pw" type="button" data-target="new_password">Show</button>
 					</div>
 					<div class="form-text">At least 8 characters.</div>
 				</div>
@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					<label for="confirm_password" class="form-label">Confirm New Password</label>
 					<div class="input-group has-validation">
 						<input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="8" autocomplete="new-password" required>
-						<button class="btn btn-secondary toggle-pw" type="button" data-target="confirm_password">Show</button>
+						<button class="btn btn-primary toggle-pw" type="button" data-target="confirm_password">Show</button>
 						<div class="invalid-feedback">Passwords do not match.</div>
 					</div>
 				</div>

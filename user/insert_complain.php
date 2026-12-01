@@ -84,8 +84,10 @@ if (isset($_POST['submit'])) {
 		$barangay = "Camp 7";
 		$reference  = "CMP-" . date("Ymd") . "-" . rand(1000, 9999);
 
-		$insert = "INSERT INTO complaints(reference_no, department, category, description, barangay, street, landmark, photo_path, status, acc_id)
-				VALUES(:reference, :department, :category, :description, :barangay, :street, :landmark, :photo, 'Pending', :accId)";
+		$deadline = date("Y-m-d", strtotime("+" . DEFAULT_DEADLINE_DAYS . " days"));
+
+		$insert = "INSERT INTO complaints(reference_no, department, category, description, barangay, street, landmark, photo_path, status, deadline, acc_id)
+		VALUES(:reference, :department, :category, :description, :barangay, :street, :landmark, :photo, 'Pending', :deadline, :accId)";
 		$prep = $pdo->prepare($insert);
 		$saved = $prep->execute([
 			":reference" => $reference,
@@ -96,6 +98,7 @@ if (isset($_POST['submit'])) {
 			":street" => $street,
 			":landmark" => $landmark,
 			":photo" => $photoPath,
+			":deadline" => $deadline,
 			":accId" => $_SESSION['ID']
 		]);
 

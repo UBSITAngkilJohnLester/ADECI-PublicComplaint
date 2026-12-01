@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 30, 2026 at 11:26 PM
+-- Generation Time: Dec 01, 2026 at 01:14 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -40,30 +40,33 @@ CREATE TABLE `accounts` (
   `contact_number` varchar(11) NOT NULL,
   `must_change_password` tinyint(1) NOT NULL DEFAULT 0,
   `verification_status` varchar(10) NOT NULL DEFAULT 'approved',
-  `reset_requested` datetime DEFAULT NULL
+  `reset_requested` datetime DEFAULT NULL,
+  `failed_attempts` int(11) NOT NULL DEFAULT 0,
+  `locked_until` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `accounts`
 --
 
-INSERT INTO `accounts` (`ID`, `firstname`, `lastname`, `username`, `password`, `status`, `address`, `contact_number`, `must_change_password`, `verification_status`, `reset_requested`) VALUES
-(1, 'admin', 'admin', 'admin', '$2y$10$habbZJu9ClS6Yq29UyqxDuFdNs53KIFg7o0tVTVC6gVXKQbtjMdjy', 'admin', 'n/a', '977675843', 0, 'approved', NULL),
-(2, 'Jada', 'Isar', 'jada', '$2y$10$4iMvB5dJQmEgVvBYgPcWQudBXZuM0CykuphTiMPE6/pJWGOmhRDbq', 'user', 'n/a', '977675865', 0, 'approved', NULL),
-(3, 'Yumi', 'Jada', 'yumi', '$2y$10$jqhWnfE2mLfR3ge8uA9sZOin8w3RFvxsSCAZwcIHM82mSLbQGrAIO', 'user', 'n/a', '977675800', 0, 'approved', NULL),
-(8, 'Jada', 'Isar', 'mayumi', '$2y$10$7yWPE39xy83rBgOAUAmgK.V7ndkLIbqJS7mVH0BRc/H1GZCPqGWTW', 'user', 'n/a', '967675843', 0, 'approved', NULL),
-(9, 'Jada Mayumi M.', 'Isar', 'jade', '$2y$10$E4vmsBostsxYFH4cGIZHguGpbcIHGy6yo7JRbRFZ.cWJxHGfcFKLW', 'secretary', 'n/a', '977685800', 0, 'approved', NULL),
-(10, 'Lester', 'Angkil', 'les', '$2y$10$6AhzZ3bOLBKU1tLs2dovNunIkRFfMgOu8OruVJADZXxP5jACBe3GG', 'environment_officer', '123 st.', '09776888010', 0, 'approved', NULL),
-(11, 'Nash', 'Carlo', 'nash', '$2y$10$wQo7WRYN31zqpilpLz6Zluz2dtpNJw1dWHMpxOPiHWuJP.63YJGIi', 'barangay_captain', 'n/a', '09976675800', 0, 'approved', NULL),
-(12, 'Vin', 'Cabs', 'cabs', '$2y$10$qeoZgl/118bJ.wvFQ1aH1u8QS9P/1fH/Nk/6OiF/V7nIKHX7we2WO', 'health_officer', 'n/a', '976975800', 0, 'approved', NULL),
-(15, 'Jada', 'Isar', 'jadehisui_owo', '$2y$10$m7LR0yk/ViKfPjByquR6IOqxGWKEf8wxh7P/r8yuAsZHt4oFd5uoK', 'user', '121 trancoville', '2147483647', 0, 'approved', NULL),
-(17, 'Jada', 'Isar', 'yumi_health', '$2y$10$SqmFCMFmIeT3YRXBYy8RbeqEQZcx/uZdnYdQr8PNwgvKc829/IRH2', 'health_officer', '121 trancoville', '09665432211', 0, 'approved', NULL),
-(18, 'Jada', 'Mayumi', 'yumi_environment', '$2y$10$4YWtq.dfF8A7U/tWNuLUW.G1wtZxuqJwacXlFHNOkeq//6mX3Mzau', 'environment_officer', '121 Trancoville', '09884654433', 0, 'approved', NULL),
-(19, 'John Lester', 'Angkil', 'angkil', '$2y$10$IAdXvwxG34xoa1N9.K/QMu2bP4oWzr89Aj9ttoChaSD0W5Vu31Qay', 'user', 'N/A', '56789245143', 0, 'approved', NULL),
-(20, 'Marie', 'Santos', 'secretary', '$2y$10$ssQsKFEnNlgrQ5LnjKIJXeFpyDQA80nQ5xbMw5QBHeLtIRJ8RT4ym', 'secretary', 'N/A', '67895432671', 0, 'approved', NULL),
-(21, 'Joji', 'Joji', 'user1', '$2y$10$CLI8URZS56tEJa9nBlVY9OIgwli2Mj9mb3taN5s39amMy69qP9vRi', 'user', 'N/A', '67291738271', 0, 'approved', NULL),
-(22, 'yeah', 'right', 'yeah', '$2y$10$6vwd5RGQ8DEjFSsTX4Atn.OmzojnHz0J6N36go2VNpBmI1SSjTL6q', 'user', 'sadasd', '78453624132', 0, 'approved', NULL),
-(24, 'Jada', 'Isar', 'jada2', '$2y$10$v9b/akzkGC.oe3TYLuBHiOkjzAj8yA6qIH9Y2P8HmFv9XGj1sCmOq', 'user', '123 st.', '09772401010', 0, 'approved', NULL);
+INSERT INTO `accounts` (`ID`, `firstname`, `lastname`, `username`, `password`, `status`, `address`, `contact_number`, `must_change_password`, `verification_status`, `reset_requested`, `failed_attempts`, `locked_until`) VALUES
+(1, 'admin', 'admin', 'admin', '$2y$10$habbZJu9ClS6Yq29UyqxDuFdNs53KIFg7o0tVTVC6gVXKQbtjMdjy', 'admin', 'n/a', '977675843', 0, 'approved', NULL, 0, NULL),
+(2, 'Jada', 'Isar', 'jada', '$2y$10$4iMvB5dJQmEgVvBYgPcWQudBXZuM0CykuphTiMPE6/pJWGOmhRDbq', 'user', 'n/a', '977675865', 0, 'approved', NULL, 0, NULL),
+(3, 'Yumi', 'Jada', 'yumi', '$2y$10$jqhWnfE2mLfR3ge8uA9sZOin8w3RFvxsSCAZwcIHM82mSLbQGrAIO', 'user', 'n/a', '977675800', 0, 'approved', NULL, 0, NULL),
+(8, 'Jada', 'Isar', 'mayumi', '$2y$10$7yWPE39xy83rBgOAUAmgK.V7ndkLIbqJS7mVH0BRc/H1GZCPqGWTW', 'user', 'n/a', '967675843', 0, 'approved', NULL, 0, NULL),
+(9, 'Jada Mayumi M.', 'Isar', 'jade', '$2y$10$E4vmsBostsxYFH4cGIZHguGpbcIHGy6yo7JRbRFZ.cWJxHGfcFKLW', 'secretary', 'n/a', '977685800', 0, 'approved', NULL, 0, NULL),
+(10, 'Lester', 'Angkil', 'les', '$2y$10$6AhzZ3bOLBKU1tLs2dovNunIkRFfMgOu8OruVJADZXxP5jACBe3GG', 'environment_officer', '123 st.', '09776888010', 0, 'approved', NULL, 0, NULL),
+(11, 'Nash', 'Carlo', 'nash', '$2y$10$wQo7WRYN31zqpilpLz6Zluz2dtpNJw1dWHMpxOPiHWuJP.63YJGIi', 'barangay_captain', 'n/a', '09976675800', 0, 'approved', NULL, 0, NULL),
+(12, 'Vin', 'Cabs', 'cabs', '$2y$10$qeoZgl/118bJ.wvFQ1aH1u8QS9P/1fH/Nk/6OiF/V7nIKHX7we2WO', 'health_officer', 'n/a', '976975800', 0, 'approved', NULL, 0, NULL),
+(15, 'Jada', 'Isar', 'jadehisui_owo', '$2y$10$m7LR0yk/ViKfPjByquR6IOqxGWKEf8wxh7P/r8yuAsZHt4oFd5uoK', 'user', '121 trancoville', '2147483647', 0, 'approved', NULL, 0, NULL),
+(17, 'Jada', 'Isar', 'yumi_health', '$2y$10$SqmFCMFmIeT3YRXBYy8RbeqEQZcx/uZdnYdQr8PNwgvKc829/IRH2', 'health_officer', '121 trancoville', '09665432211', 0, 'approved', NULL, 0, NULL),
+(18, 'Jada', 'Mayumi', 'yumi_environment', '$2y$10$4YWtq.dfF8A7U/tWNuLUW.G1wtZxuqJwacXlFHNOkeq//6mX3Mzau', 'environment_officer', '121 Trancoville', '09884654433', 0, 'approved', NULL, 0, NULL),
+(19, 'John Lester', 'Angkil', 'angkil', '$2y$10$IAdXvwxG34xoa1N9.K/QMu2bP4oWzr89Aj9ttoChaSD0W5Vu31Qay', 'user', 'N/A', '56789245143', 0, 'approved', NULL, 0, NULL),
+(20, 'Marie', 'Santos', 'secretary', '$2y$10$ssQsKFEnNlgrQ5LnjKIJXeFpyDQA80nQ5xbMw5QBHeLtIRJ8RT4ym', 'secretary', 'N/A', '67895432671', 0, 'approved', NULL, 0, NULL),
+(21, 'Joji', 'Joji', 'user1', '$2y$10$CLI8URZS56tEJa9nBlVY9OIgwli2Mj9mb3taN5s39amMy69qP9vRi', 'user', 'N/A', '67291738271', 0, 'approved', NULL, 0, NULL),
+(22, 'yeah', 'right', 'yeah', '$2y$10$6vwd5RGQ8DEjFSsTX4Atn.OmzojnHz0J6N36go2VNpBmI1SSjTL6q', 'user', 'sadasd', '78453624132', 0, 'approved', NULL, 0, NULL),
+(24, 'Jada', 'Isar', 'jada2', '$2y$10$v9b/akzkGC.oe3TYLuBHiOkjzAj8yA6qIH9Y2P8HmFv9XGj1sCmOq', 'user', '123 st.', '09772401010', 0, 'approved', NULL, 0, NULL),
+(25, 'Dummy', 'Test', 'locktest', '$2y$10$48cifGu2MqQ4s7aJTbZv.eaMatHn7SBkhaGP.T8t4E7P2JDAGKuKK', 'user', '123', '09887766554', 0, 'approved', NULL, 0, '2026-12-01 19:31:57');
 
 -- --------------------------------------------------------
 
@@ -161,6 +164,20 @@ CREATE TABLE `complaint_logs` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `complaint_update_photos`
+--
+
+CREATE TABLE `complaint_update_photos` (
+  `ID` int(11) NOT NULL,
+  `complaint_id` int(11) NOT NULL,
+  `acc_id` int(11) NOT NULL,
+  `photo_path` varchar(255) NOT NULL,
+  `date_added` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `feedback`
 --
 
@@ -232,6 +249,13 @@ ALTER TABLE `complaint_logs`
   ADD KEY `acc_id` (`acc_id`);
 
 --
+-- Indexes for table `complaint_update_photos`
+--
+ALTER TABLE `complaint_update_photos`
+  ADD PRIMARY KEY (`ID`),
+  ADD KEY `complaint_id` (`complaint_id`);
+
+--
 -- Indexes for table `feedback`
 --
 ALTER TABLE `feedback`
@@ -253,7 +277,7 @@ ALTER TABLE `rejected_registrations`
 -- AUTO_INCREMENT for table `accounts`
 --
 ALTER TABLE `accounts`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=26;
 
 --
 -- AUTO_INCREMENT for table `announcements`
@@ -277,6 +301,12 @@ ALTER TABLE `complaints`
 -- AUTO_INCREMENT for table `complaint_logs`
 --
 ALTER TABLE `complaint_logs`
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `complaint_update_photos`
+--
+ALTER TABLE `complaint_update_photos`
   MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
 
 --

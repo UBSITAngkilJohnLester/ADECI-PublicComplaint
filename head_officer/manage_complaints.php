@@ -132,11 +132,18 @@ if ($department == "") {
 		}
 
 		.lightbox button.lightbox-close {
-			background: #f1b600;
-			color: #1a1a1a;
-			border: 0;
+			background: #f1b600 !important;
+			color: #1a1a1a !important;
+			border: 2px solid #f1b600 !important;
 			font-size: 1.3rem;
 			padding: .6rem 1.6rem;
+			cursor: pointer;
+		}
+
+		.lightbox button.lightbox-close:hover {
+			background: #0b2a5b !important;
+			border-color: #0b2a5b !important;
+			color: #fff !important;
 		}
 	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">

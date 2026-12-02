@@ -70,29 +70,11 @@ $error = "";
 
 $isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
 
+// only the officer the captain assigned the complaint to can change it
 $canEdit = ($row['assigned_to'] == $_SESSION['ID'] && !$isClosed);
 
-if (isset($_POST['release'])) {
-	csrf_check();
-
-	if ($canEdit && $row['status'] != 'Resolved' && $row['status'] != 'Rejected') {
-		$release = $pdo->prepare("UPDATE complaints SET assigned_to = NULL WHERE ID = :id AND assigned_to = :me");
-		$release->execute([':id' => $row['ID'], ':me' => $_SESSION['ID']]);
-
-		// write it in the logs (only if the release really happened)
-		if ($release->rowCount() == 1) {
-			$log = $pdo->prepare("INSERT INTO complaint_logs (complaint_id, reference_no, acc_id, action) VALUES (:id, :ref, :me, 'Released')");
-			$log->execute([':id' => $row['ID'], ':ref' => $row['reference_no'], ':me' => $_SESSION['ID']]);
-		}
-	}
-
-	unset($_SESSION['manage_id']);
-	header("location:complaints.php");
-	exit();
-}
-
 // Save when the Update button is pressed.
-if (isset($_POST['update'])) {
+if ($canEdit && isset($_POST['update'])) {
 	csrf_check();
 
 	$status = $_POST['status'] ?? '';
@@ -150,7 +132,7 @@ if (isset($_POST['update'])) {
 		if ($photoError != '') {
 			$error = $photoError;
 		} else {
-			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id");
+			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id AND assigned_to = :me");
 			$update->execute([
 				':status' => $status,
 				':priority' => $priority,
@@ -158,7 +140,8 @@ if (isset($_POST['update'])) {
 				':remarks' => $remarks,
 				':responded' => $responded,
 				':resolved' => $resolved,
-				':id' => $id
+				':id' => $id,
+				':me' => $_SESSION['ID']
 			]);
 
 			unset($_SESSION['manage_id']);
@@ -332,7 +315,7 @@ if (isset($_POST['update'])) {
 								<?php if ($isClosed): ?>
 									This complaint is closed. Only the captain can reopen it.
 								<?php elseif ($row['assigned_to'] == ''): ?>
-									This complaint is not claimed yet. Claim it from the Complaints page to update it.
+									This complaint is not assigned to you yet. The captain has to assign it to you before you can update it.
 								<?php else: ?>
 									This complaint is assigned to another officer, so you can only view it.
 								<?php endif; ?>
@@ -381,9 +364,6 @@ if (isset($_POST['update'])) {
 							<!-- [DESIGN 9] Big buttons -->
 							<div class="d-flex flex-wrap gap-2">
 								<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
-								<?php if ($row['status'] != 'Resolved' && $row['status'] != 'Rejected'): ?>
-									<button type="submit" name="release" formnovalidate class="btn btn-outline-secondary btn-lg" onclick="return confirm('Release this complaint so another officer can claim it?');">Release</button>
-								<?php endif; ?>
 								<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
 							</div>
 						</fieldset>

@@ -146,7 +146,7 @@ if (isset($_POST['register'])) {
 						<li class="nav-item"><a class="nav-link" href="index.php">Dashboard</a></li>
 						<li class="nav-item"><a class="nav-link active" href="manage_accounts.php">Manage Accounts</a></li>
 						<li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
-						<li class="nav-item"><a class="nav-link" href="admin_logs.php">Logs</a></li>
+						<li class="nav-item"><a class="nav-link" href="retention.php">Complaint Deletion</a></li>
 						<li class="nav-item ms-md-auto"><a class="nav-link ms-auto" href="logout.php">Logout</a></li>
 					</ul>
 				</div>

@@ -18,7 +18,7 @@ if (isset($pdo)) {
 // which menu item is highlighted on which page
 $menu = [
 	['label' => 'Dashboard',  'href' => 'index.php',      'pages' => ['index.php']],
-	['label' => 'Complaints', 'href' => 'complaints.php', 'pages' => ['complaints.php', 'manage_edit_complaints.php'], 'badge' => $waiting],
+	['label' => 'Complaints', 'href' => 'manage_complaints.php', 'pages' => ['manage_complaints.php', 'manage_edit_complaints.php'], 'badge' => $waiting],
 	['label' => 'Feedback',   'href' => 'feedback.php',   'pages' => ['feedback.php']],
 	['label' => 'Account',    'href' => 'acc.php',        'pages' => ['acc.php', 'edit_acc.php']]
 ];

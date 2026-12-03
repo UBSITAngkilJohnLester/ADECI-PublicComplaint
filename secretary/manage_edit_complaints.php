@@ -68,6 +68,16 @@ if ($row['department'] != $myDepartment) {
 
 $error = "";
 
+// officers who can be assigned (matches the complaint's department)
+$roleFor = [
+	'Katarungang Pambarangay' => 'secretary',
+	'Health and Sanitation'   => 'health_officer',
+	'Environment'             => 'environment_officer'
+];
+$prep = $pdo->prepare("SELECT ID, firstname, lastname FROM accounts WHERE status = ?");
+$prep->execute([$roleFor[$row['department']] ?? '']);
+$officers = $prep->fetchAll();
+
 // Resolved and Rejected are closed: officers can no longer change them
 $isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
 
@@ -131,21 +141,25 @@ if ($canEdit && isset($_POST['update'])) {
 			$resolved = date("Y-m-d H:i:s");
 		}
 
+		// assigned officer: empty = nobody; must be an officer of this department
+		$assigned = $_POST['assigned_to'] ?? '';
+		$assigned = in_array($assigned, array_column($officers, 'ID')) ? (int)$assigned : null;
+
 		$photoError = save_update_photos($pdo, (int) $id, (int) $_SESSION['ID']);
 
 		if ($photoError != '') {
 			$error = $photoError;
 		} else {
-			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved WHERE ID = :id AND department = :department");
+			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id");
 			$update->execute([
 				':status' => $status,
 				':priority' => $priority,
 				':deadline' => $deadline,
+				':assigned' => $assigned,
 				':remarks' => $remarks,
 				':responded' => $responded,
 				':resolved' => $resolved,
-				':id' => $id,
-				':department' => $myDepartment
+				':id' => $id
 			]);
 
 			unset($_SESSION['manage_id']);
@@ -350,6 +364,18 @@ if ($canEdit && isset($_POST['update'])) {
 								<!-- [SECURITY 6] htmlspecialchars on the deadline -->
 								<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
 							</div>
+
+							<div class="mb-3">
+							<label for="assigned_to" class="form-label fw-bold">Assigned To</label>
+							<select name="assigned_to" id="assigned_to" class="form-select form-select-lg">
+								<option value="">Not assigned</option>
+								<?php foreach ($officers as $o): ?>
+									<option value="<?php echo (int)$o['ID']; ?>" <?php if ($row['assigned_to'] == $o['ID']) echo 'selected'; ?>>
+										<?php echo htmlspecialchars($o['firstname'] . ' ' . $o['lastname']); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+						</div>
 
 							<div class="mb-4">
 								<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>

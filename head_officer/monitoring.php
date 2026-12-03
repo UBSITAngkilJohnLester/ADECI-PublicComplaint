@@ -3,22 +3,12 @@ session_start();
 require_once "../dbconn.php";
 require_once "../csrf.php";
 
-<<<<<<< HEAD
-$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
-$prep->execute([$_SESSION['ID']]);
-$account = $prep->fetch();
-
-if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
-=======
 if (!isset($_SESSION['ID'])) {
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	session_destroy();
 	header("location:../index.php");
 	exit();
 }
 
-<<<<<<< HEAD
-=======
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
@@ -33,7 +23,6 @@ if (!$account || $account['status'] != 'barangay_captain') {
 require_once "../check_password.php";
 
 // turns a number of hours into text like "1d 4h" or "35m"
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 function format_hours($hours)
 {
 	if ($hours === null) {
@@ -52,6 +41,7 @@ function format_hours($hours)
 	return $hrs . "h " . ($minutes % 60) . "m";
 }
 
+// Task 6.2: average response time and resolution time
 $prep = $pdo->prepare("SELECT
 		AVG(TIMESTAMPDIFF(MINUTE, date_submitted, date_responded)) / 60 AS avg_response,
 		AVG(TIMESTAMPDIFF(MINUTE, date_submitted, date_resolved)) / 60 AS avg_resolution
@@ -59,6 +49,7 @@ $prep = $pdo->prepare("SELECT
 $prep->execute();
 $times = $prep->fetch();
 
+// Task 6.3: department performance (one row per department)
 $prep = $pdo->prepare("SELECT c.department,
 		COUNT(DISTINCT c.ID) AS total,
 		COUNT(DISTINCT CASE WHEN c.status = 'Resolved' THEN c.ID END) AS resolved,
@@ -71,10 +62,7 @@ $prep = $pdo->prepare("SELECT c.department,
 $prep->execute();
 $departments = $prep->fetchAll();
 
-<<<<<<< HEAD
-=======
 // Task 6.4: unresolved complaints (Pending / Under Investigation / Action Taken), oldest first
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 $prep = $pdo->prepare("SELECT complaints.*, accounts.username
 	FROM complaints
 	JOIN accounts ON complaints.acc_id = accounts.ID
@@ -142,11 +130,7 @@ $today = date("Y-m-d");
 	</div>
 
 	<h3 class="mb-2">Needs Attention</h3>
-<<<<<<< HEAD
-	<p>Unfinished complaints, oldest first. Overdue ones are marked.</p>
-=======
 	<p>Pending, Under Investigation and Action Taken complaints, oldest first. Overdue ones are marked.</p>
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	<div class="table-responsive">
 		<table class="table table-striped table-bordered align-middle text-center">
 			<tr>

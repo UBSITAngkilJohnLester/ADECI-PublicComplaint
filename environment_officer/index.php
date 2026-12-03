@@ -1,10 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
-require_once "../cleanup.php";
 
-<<<<<<< HEAD
-=======
 if (!isset($_SESSION['ID'])) {
     session_destroy();
     header("location:../index.php");
@@ -12,7 +9,6 @@ if (!isset($_SESSION['ID'])) {
 }
 
 //check account status
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
@@ -23,11 +19,7 @@ if (!$account || $account['status'] != 'environment_officer') {
     exit();
 }
 
-<<<<<<< HEAD
-deleteOldComplaints($pdo);
-=======
 require_once "../check_password.php";
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 
 $badge = [
     'Pending' => 'bg-warning text-white',
@@ -37,52 +29,9 @@ $badge = [
     'Rejected' => 'bg-danger text-white'
 ];
 
+// this officer's department is fixed (must match complaints.department exactly)
 $department = "Environment";
 
-<<<<<<< HEAD
-$prep = $pdo->prepare("SELECT complaints.*, accounts.username,
-        ((complaints.status = 'Rejected' AND complaints.closed_at < NOW() - INTERVAL 7 DAY)
-        OR (complaints.status = 'Resolved' AND complaints.closed_at < NOW() - INTERVAL 30 DAY)) AS is_old
-    FROM complaints
-    JOIN accounts ON complaints.acc_id = accounts.ID
-    WHERE complaints.department = :department
-    ORDER BY FIELD(complaints.status, 'Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'), complaints.ID ASC");
-$prep->execute([":department" => $department]);
-$complaints = $prep->fetchAll();
-
-$total = count($complaints);
-$pending = 0;
-$progress = 0;
-$actiontaken = 0;
-$resolved = 0;
-$rejected = 0;
-
-foreach ($complaints as $c) {
-    if ($c['status'] == "Pending") {
-        $pending++;
-    }
-    if ($c['status'] == "Under Investigation") {
-        $progress++;
-    }
-    if ($c['status'] == "Action Taken") {
-        $actiontaken++;
-    }
-    if ($c['status'] == "Resolved") {
-        $resolved++;
-    }
-    if ($c['status'] == "Rejected") {
-        $rejected++;
-    }
-}
-
-$showAll = isset($_GET['show']) && $_GET['show'] == 'all';
-$visible = [];
-foreach ($complaints as $c) {
-    if ($showAll || !$c['is_old']) {
-        $visible[] = $c;
-    }
-}
-=======
 // number of complaints per status (this department only)
 $counts = ['Pending' => 0, 'Under Investigation' => 0, 'Action Taken' => 0, 'Resolved' => 0, 'Rejected' => 0];
 $prep = $pdo->prepare("SELECT status, COUNT(*) AS total FROM complaints WHERE department = :department GROUP BY status");
@@ -144,7 +93,6 @@ $rows = [
     ['Resolved', $counts['Resolved'], 'var(--green, #2e7d4f)'],
     ['Rejected', $counts['Rejected'], 'var(--red, #b3261e)']
 ];
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 ?>
 <!DOCTYPE html>
 <html>
@@ -205,127 +153,11 @@ $rows = [
                     <strong>Citizen says not resolved: <?php echo count($notResolved); ?> complaint<?php echo count($notResolved) > 1 ? 's were' : ' was'; ?> reopened</strong>
                     <a href="complaints.php" class="btn btn-danger btn-sm">Go to Complaints</a>
                 </div>
-<<<<<<< HEAD
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-warning h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Pending</h6>
-                        <h2 class="text-white"><?php echo $pending; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-info h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Under Investigation</h6>
-                        <h2 class="text-white"><?php echo $progress; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-secondary h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Action Taken</h6>
-                        <h2 class="text-white"><?php echo $actiontaken; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-success h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Resolved</h6>
-                        <h2 class="text-white"><?php echo $resolved; ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card shadow-sm rounded p-3 bg-danger h-100">
-                    <div class="card-body">
-                        <h6 class="text-white">Rejected</h6>
-                        <h2 class="text-white"><?php echo $rejected; ?></h2>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <p>
-            <?php if ($showAll): ?>
-                <a href="index.php" class="btn btn-secondary">Hide old complaints</a>
-            <?php else: ?>
-                <a href="index.php?show=all" class="btn btn-secondary">Show all (<?php echo $total - count($visible); ?> hidden)</a>
-            <?php endif; ?>
-        </p>
-
-        <div class="table-responsive">
-            <table class="table table-striped table-hover table-bordered align-middle">
-                <tr>
-                    <th>Reference No.</th>
-                    <th>Sent By</th>
-                    <th>Category</th>
-                    <th>Description</th>
-                    <th>Address</th>
-                    <th>Status</th>
-                    <th>Priority</th>
-                    <th>Deadline</th>
-                    <th>Date</th>
-                    <th>Photo</th>
-                    <th>Actions</th>
-                </tr>
-                <?php if (count($visible) == 0): ?>
-                    <tr>
-                        <td colspan="11">No complaints to show.</td>
-                    </tr>
-                <?php endif; ?>
-                <?php foreach ($visible as $c): ?>
-                    <tr>
-                        <td><?php echo htmlspecialchars($c['reference_no']); ?></td>
-                        <td><?php echo htmlspecialchars($c['username']); ?></td>
-                        <td><?php echo htmlspecialchars($c['category']); ?></td>
-                        <td><?php echo htmlspecialchars($c['description']); ?></td>
-                        <td>
-                            <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?>
-                            <?php if ($c['landmark'] != ''): ?>
-                                <br>Near <?php echo htmlspecialchars($c['landmark']); ?>
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>">
-                                <?php echo htmlspecialchars($c['status']); ?>
-                            </span>
-                        </td>
-                        <td><?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?></td>
-                        <td>
-                            <?php if ($c['deadline'] == ''): ?>
-                                Not set
-                            <?php else: ?>
-                                <?php echo date("M d, Y", strtotime($c['deadline'])); ?>
-                                <?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
-                                    <br><span class="badge bg-danger fs-6">Overdue</span>
-                                <?php endif; ?>
-                            <?php endif; ?>
-                        </td>
-                        <td><?php echo date("M d, Y", strtotime($c['date_submitted'])); ?></td>
-                        <td>
-                            <?php if ($c['photo_path'] != ''): ?>
-                                <img src="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" width="100" class="img-thumbnail">
-                            <?php else: ?>
-                                No photo
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <form method="post" action="manage_edit_complaints.php">
-                                <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                                <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                            </form>
-                        </td>
-=======
                 <table class="table table-sm table-bordered bg-white mb-0 text-center">
                     <tr>
                         <th>Reference No.</th>
                         <th>Category</th>
                         <th>Reported</th>
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
                     </tr>
                     <?php foreach ($notResolved as $n): ?>
                         <tr>

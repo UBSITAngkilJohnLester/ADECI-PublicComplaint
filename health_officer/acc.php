@@ -2,8 +2,6 @@
 session_start();
 require_once "../dbconn.php";
 
-<<<<<<< HEAD
-=======
 if (!isset($_SESSION['ID'])) {
     session_destroy();
     header("location:../index.php");
@@ -11,7 +9,6 @@ if (!isset($_SESSION['ID'])) {
 }
 
 //check account status
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();

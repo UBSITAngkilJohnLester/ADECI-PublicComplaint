@@ -2,15 +2,7 @@
 session_start();
 require_once "../dbconn.php";
 
-<<<<<<< HEAD
-$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
-$prep->execute([$_SESSION['ID']]);
-$account = $prep->fetch();
-
-if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
-=======
 if (!isset($_SESSION['ID'])) {
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	session_destroy();
 	header("location:../index.php");
 	exit();

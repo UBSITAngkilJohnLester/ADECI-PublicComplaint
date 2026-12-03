@@ -1,26 +1,13 @@
 <?php
 session_start();
 require_once "../dbconn.php";
-require_once "../cleanup.php";
 
-<<<<<<< HEAD
-$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
-$prep->execute([$_SESSION['ID']]);
-$account = $prep->fetch();
-
-if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
-=======
 if (!isset($_SESSION['ID'])) {
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	session_destroy();
 	header("location:../index.php");
 	exit();
 }
 
-<<<<<<< HEAD
-deleteOldComplaints($pdo);
-
-=======
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
@@ -35,7 +22,6 @@ if (!$account || $account['status'] != 'barangay_captain') {
 require_once "../check_password.php";
 
 // all complaints (for the counters)
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 $prep = $pdo->prepare("SELECT * FROM complaints");
 $prep->execute();
 $row = $prep->fetchAll();
@@ -65,22 +51,17 @@ foreach ($row as $r) {
 	}
 }
 
+// complaints per department
 $prep = $pdo->prepare("SELECT department, COUNT(*) AS total FROM complaints GROUP BY department ORDER BY total DESC");
 $prep->execute();
 $departments = $prep->fetchAll();
 
-<<<<<<< HEAD
-$prep = $pdo->prepare("SELECT complaints.*, accounts.username
-		FROM complaints
-		JOIN accounts ON complaints.acc_id = accounts.ID
-		ORDER BY complaints.ID DESC LIMIT 10");
-=======
 // latest 5 complaints
 $prep = $pdo->prepare("SELECT * FROM complaints ORDER BY ID DESC LIMIT 5");
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 $prep->execute();
 $latest = $prep->fetchAll();
 
+// feedback: average scores
 $prep = $pdo->prepare("SELECT COUNT(*) AS total,
 			ROUND(AVG(satisfaction_rating), 1) AS overall,
 			SUM(resolution_status = 'yes') AS resolved_yes,

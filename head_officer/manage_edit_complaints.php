@@ -5,26 +5,12 @@ require_once "../update_photos.php";
 require_once "../csrf.php";
 date_default_timezone_set("Asia/Manila");
 
-<<<<<<< HEAD
-$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
-$prep->execute([$_SESSION['ID']]);
-$account = $prep->fetch();
-
-if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
-=======
 if (!isset($_SESSION['ID'])) {
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	session_destroy();
 	header("location:../index.php");
 	exit();
 }
 
-<<<<<<< HEAD
-if (empty($_SESSION['csrf_token'])) {
-	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
-=======
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
@@ -39,7 +25,6 @@ if (!$account || $account['status'] != 'barangay_captain') {
 require_once "../check_password.php";
 
 // [DESIGN 1] Colors for each status (the words always stay visible).
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 $badge = [
 	'Pending' => 'bg-warning text-white',
 	'Under Investigation' => 'bg-info text-white',
@@ -48,6 +33,7 @@ $badge = [
 	'Rejected' => 'bg-danger text-white'
 ];
 
+// Save the clicked complaint ID in the session, then clean the URL.
 if (isset($_POST['manage_id'])) {
 	$_SESSION['manage_id'] = $_POST['manage_id'];
 	header("location:manage_edit_complaints.php");
@@ -60,6 +46,7 @@ if (!isset($_SESSION['manage_id'])) {
 }
 $id = $_SESSION['manage_id'];
 
+// Load the complaint (no acc_id check, the admin can see all complaints).
 $select = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
 $select->execute([$id]);
 $row = $select->fetch();
@@ -71,21 +58,6 @@ if (!$row) {
 
 $error = "";
 
-<<<<<<< HEAD
-if (isset($_POST['update']) || isset($_POST['resolve'])) {
-
-	$token = $_POST['csrf_token'] ?? '';
-	if (!hash_equals($_SESSION['csrf_token'], $token)) {
-		http_response_code(403);
-		exit("Invalid request.");
-	}
-
-	if (isset($_POST['resolve'])) {
-		$status = 'Resolved';
-	} else {
-		$status = $_POST['status'];
-	}
-=======
 // officers who can be assigned (matches the complaint's department)
 $roleFor = [
 	'Katarungang Pambarangay' => 'secretary',
@@ -101,24 +73,23 @@ if (isset($_POST['update'])) {
 	csrf_check();
 
 	$status = $_POST['status'] ?? '';
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	$priority = $_POST['priority'];
 
+	// Empty priority means "Not set".
 	if ($priority == '') {
 		$priority = null;
 	}
 
+	// Empty deadline means "Not set".
 	$deadline = $_POST['deadline'];
 	if ($deadline == '') {
 		$deadline = null;
 	}
-
+	// A wrong date is treated as "Not set".
 	if ($deadline != null && strtotime($deadline) == false) {
 		$deadline = null;
 	}
 
-<<<<<<< HEAD
-=======
 	// Past dates are not allowed (an unchanged old deadline is still fine)
 	$pastDeadline = ($deadline != null && $deadline < date("Y-m-d") && $deadline != $row['deadline']);
 
@@ -130,7 +101,6 @@ if (isset($_POST['update'])) {
 	}
 
 	// Only allow these statuses and priorities.
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
 	if ($row['status'] != 'Pending') {
 		$statuses = ['Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
@@ -142,10 +112,12 @@ if (isset($_POST['update'])) {
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
 
+		// First time it leaves Pending = responded.
 		if ($status != 'Pending' && $responded == '') {
 			$responded = date("Y-m-d H:i:s");
 		}
 
+		// First time it becomes Resolved = resolved.
 		if ($status == 'Resolved' && $resolved == '') {
 			$resolved = date("Y-m-d H:i:s");
 		}
@@ -199,8 +171,10 @@ if (isset($_POST['update'])) {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Update Complaint Status</title>
 
+	<!-- [DESIGN 2] Bootswatch theme (same link as the other pages) -->
 	<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
 
+	<!-- [DESIGN 3] Bigger text for easier reading -->
 	<style>
 		html {
 			font-size: 112.5%;
@@ -300,18 +274,15 @@ if (isset($_POST['update'])) {
 	<div class="container-fluid p-4">
 		<h1>Update Complaint Status</h1>
 
+		<!-- [DESIGN 6] Red box for error messages -->
 		<?php if ($error != ''): ?>
 			<div class="alert alert-danger fs-5"><?php echo htmlspecialchars($error); ?></div>
 		<?php endif; ?>
 
 		<div class="row">
 
-<<<<<<< HEAD
-			<div class="col-md-5 mb-4">
-=======
 			<!-- [DESIGN 7] Complaint details (read-only) in a card -->
 			<div class="col-12 mb-4">
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Complaint Details</h4>
 					<div class="details-layout">
@@ -340,22 +311,12 @@ if (isset($_POST['update'])) {
 				</div>
 			</div>
 
-<<<<<<< HEAD
-			<div class="col-md-5 mb-4">
-				<div class="card shadow-sm p-3 h-100">
-					<h4 class="mb-3">Update</h4>
-					<form method="post">
-
-						<input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
-
-=======
 			<!-- [DESIGN 8] Update form in a card -->
 			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
 					<form method="post" enctype="multipart/form-data">
 						<?php echo csrf_field(); ?>
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">Status</label>
 							<select name="status" id="status" class="form-select form-select-lg">
@@ -380,12 +341,8 @@ if (isset($_POST['update'])) {
 
 						<div class="mb-4">
 							<label for="deadline" class="form-label fw-bold">Deadline</label>
-<<<<<<< HEAD
-							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
-=======
 							<!-- [SECURITY 6] htmlspecialchars on the deadline -->
 							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
->>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 						</div>
 
 						<div class="mb-3">

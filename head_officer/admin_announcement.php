@@ -1,16 +1,34 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
+<<<<<<< HEAD
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
 if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
+=======
+if (!isset($_SESSION['ID'])) {
+>>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	session_destroy();
 	header("location:../index.php");
 	exit();
 }
+
+//check account status
+$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+$prep->execute([$_SESSION['ID']]);
+$account = $prep->fetch();
+
+if (!$account || $account['status'] != 'barangay_captain') {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
+
+require_once "../check_password.php";
 
 $error = "";
 
@@ -23,6 +41,7 @@ $badgeColors = [
 
 
 if (isset($_POST['post'])) {
+	csrf_check();
 	$title = trim($_POST['title']);
 	$message = trim($_POST['message']);
 	$type = $_POST['type'] ?? '';
@@ -48,6 +67,7 @@ if (isset($_POST['post'])) {
 }
 
 if (isset($_POST['delete'])) {
+	csrf_check();
 	$delete = $pdo->prepare("DELETE FROM announcements WHERE ID = ?");
 	$delete->execute([$_POST['announcement_id']]);
 
@@ -68,25 +88,14 @@ $announcements = $prep->fetchAll();
 	<title>Announcements</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 
 <body>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-		<div class="container-fluid d-flex justify-content-start gap-4">
-			<a href="index.php" class="nav-item nav-link">Dashboard</a>
-			<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
-			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
-			<a href="reports.php" class="nav-item nav-link">Reports</a>
-			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
-			<a href="acc.php" class="nav-item nav-link">Account</a>
-			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-		</div>
-	</nav>
+<?php require_once "sidebar.php"; ?>
 
 	<div class="container-fluid p-4">
-		<h1 class="mb-2">Barangay Camp 7: Service Monitoring System</h1>
-		<hr>
-		<h2 class="mb-4">Announcements</h2>
+		<h1>Announcements</h1>
 
 		<div class="card shadow-sm p-3 mb-4">
 			<h5>Write an Announcement</h5>
@@ -96,6 +105,7 @@ $announcements = $prep->fetchAll();
 			<?php endif; ?>
 
 			<form method="post">
+				<?php echo csrf_field(); ?>
 				<div class="mb-3">
 					<label for="type" class="form-label">Type</label>
 					<select class="form-select" id="type" name="type" required>
@@ -134,6 +144,7 @@ $announcements = $prep->fetchAll();
 						<small class="text-muted"><?php echo date("M d, Y h:i A", strtotime($a['date_posted'])); ?></small>
 					</div>
 					<form method="post" onsubmit="return confirm('Delete this announcement?');">
+						<?php echo csrf_field(); ?>
 						<input type="hidden" name="announcement_id" value="<?php echo $a['ID']; ?>">
 						<button type="submit" name="delete" class="btn btn-sm btn-danger">Delete</button>
 					</form>
@@ -143,6 +154,7 @@ $announcements = $prep->fetchAll();
 		<?php endforeach; ?>
 	</div>
 
+	<?php require_once "sidebar_end.php"; ?>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 

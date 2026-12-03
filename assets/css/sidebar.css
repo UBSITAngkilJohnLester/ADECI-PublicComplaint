@@ -1,0 +1,198 @@
+/* Resident sidebar (shared by all user/ pages) */
+
+/* ---------- layout ---------- */
+.layout { display: flex; min-height: 100vh; }
+.main { flex: 1; min-width: 0; padding: 1.5rem; }
+.page-wrap { max-width: 820px; margin: 0 auto; }
+.page-wrap h1 { text-align: center; }
+
+/* ---------- sidebar ---------- */
+.side {
+	width: 270px;
+	flex-shrink: 0;
+	position: sticky;
+	top: 0;
+	height: 100vh;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: .75rem;
+	padding: 1.5rem 1.1rem;
+	background: #0b2a5b;
+	color: #fff;
+	border-right: 4px solid #f1b600;
+}
+.side-brand { font-weight: 700; font-size: 1.25rem; line-height: 1.3; margin-bottom: .75rem; }
+.side-brand small { display: block; font-weight: 400; font-size: .95rem; color: #fff !important; opacity: 1; }
+.side a {
+	display: block;
+	box-sizing: border-box;
+	text-align: center;
+	font-size: 1.2rem;
+	font-weight: 700;
+	padding: .8rem 1rem;
+	border-radius: .5rem;
+	text-decoration: none !important;
+}
+.side-cta { background: #f1b600; color: #1a1a1a !important; font-size: 1.3rem !important; }
+.side-cta:hover { background: #ffd34d; }
+.side-link { color: #fff !important; border: 2px solid rgba(255, 255, 255, .35); }
+.side-link:hover, .side-link.active { background: #fff; color: #0b2a5b !important; }
+.side-logout { margin-top: auto; border-color: #f1b600 !important; color: #f1b600 !important; }
+
+/* ---------- phone: sidebar slides in from the left ---------- */
+.topbar { display: none !important; }
+.side-close { display: none !important; }
+.backdrop { display: none; }
+
+@media (max-width: 991px) {
+	.topbar {
+		display: flex !important;
+		align-items: center;
+		gap: 1rem;
+		position: sticky;
+		top: 0;
+		z-index: 1030;
+		padding: .6rem 1rem;
+		background: #0b2a5b;
+		color: #fff;
+		border-bottom: 4px solid #f1b600;
+	}
+	.topbar .brand { font-weight: 700; font-size: 1.1rem; line-height: 1.2; }
+	.menu-btn, .side-close {
+		font-size: 1.2rem;
+		font-weight: 700;
+		background: #f1b600;
+		color: #1a1a1a;
+		border: 0;
+		border-radius: .5rem;
+		padding: .5rem 1.1rem;
+		cursor: pointer;
+	}
+	.side-close { display: block !important; align-self: flex-end; background: #fff; color: #0b2a5b; }
+
+	.layout { display: block; min-height: 0; }
+	.side {
+		position: fixed;
+		top: 0;
+		left: 0;
+		height: 100%;
+		width: 290px;
+		max-width: 85vw;
+		overflow-y: auto;
+		transform: translateX(-100%);
+		transition: transform .25s ease;
+		z-index: 1050;
+	}
+	.side.open { transform: none; }
+	.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 1040; }
+	.backdrop.show { display: block; }
+}
+
+/* ---------- additions for the Barangay Captain pages ---------- */
+
+/* the number of waiting complaints, next to "Complaints" */
+.side-badge {
+	display: inline-block;
+	min-width: 1.9rem;
+	margin-left: .5rem;
+	padding: 0 .55rem;
+	border-radius: 999px;
+	background: #f1b600;
+	color: #1a1a1a;
+	font-size: 1.05rem;
+	line-height: 1.7;
+}
+
+/* pages already wrap their content in .container-fluid.p-4; .main supplies the padding now */
+.main > .container-fluid.p-4 { padding: 0 !important; }
+
+/* centered page, like the resident pages. Add .wide for pages with wide tables */
+.page-wrap.wide { max-width: 1200px; }
+.page-wrap > .container-fluid.p-4 { padding: 0 !important; }
+
+/* a record shown as a card (same look as the resident "My Complaints" cards) */
+.c-card {
+	background: #fff;
+	border: 1px solid var(--line);
+	border-left: 6px solid var(--navy);
+	border-radius: 10px;
+	box-shadow: var(--shadow);
+	padding: 1.1rem 1.25rem;
+	margin-bottom: 1rem;
+}
+.c-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.c-card h3, .c-card h4 { margin: 0; }
+.c-card .meta { margin: .2rem 0; font-size: 1.05rem; }
+.c-card .meta strong { color: var(--navy); }
+.c-actions { margin-top: .9rem; display: flex; gap: .6rem; flex-wrap: wrap; }
+
+/* big tappable row for picking a department */
+.dept-link {
+	display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+	padding: 1rem 1.25rem; margin-bottom: .8rem;
+	background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--gold);
+	border-radius: 10px; box-shadow: var(--shadow);
+	color: var(--navy) !important; font-weight: 700; font-size: 1.25rem; text-decoration: none !important;
+}
+.dept-link:hover { background: var(--gold-soft); }
+.dept-link small { color: var(--muted); font-weight: 600; font-size: 1rem; }
+
+/* label on the left, number on the right */
+.stat-row { display: flex; justify-content: space-between; align-items: baseline; padding: .6rem 0; border-bottom: 1px solid var(--line-soft); font-size: 1.15rem; }
+.stat-row:last-of-type { border-bottom: 0; }
+.stat-row strong { font-size: 1.4rem; color: var(--navy); }
+
+/* phone menu buttons: barangay.css styles every <button>, so these need a little more weight */
+.topbar button.menu-btn,
+.topbar button.menu-btn:hover { background: #f1b600; color: #1a1a1a; border: 0; }
+.side button.side-close,
+.side button.side-close:hover { background: #fff; color: #0b2a5b; border: 0; }
+.side.open { transform: none !important; }
+
+/* printing: no menu, content uses the full page */
+@media print {
+	.side, .topbar, .backdrop { display: none !important; }
+	.layout { display: block; min-height: 0; }
+	.main { padding: 0; }
+}
+
+/* ---------- bigger buttons for senior users (page content only) ----------
+   Scoped to .main so the sidebar and phone menu buttons are NOT affected.
+   Buttons grow taller and wider in padding, but keep their natural width
+   (no width:100%), so they never stretch across the screen. */
+.main .btn:not(.btn-close),
+.main button:not(.btn-close):not(.lightbox-close),
+.main input[type="submit"],
+.main input[type="button"],
+.main input[type="reset"] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	min-height: 3.4rem;
+	padding: .8rem 2rem;
+	font-size: 1.35rem;
+	font-weight: 700;
+	line-height: 1.2;
+	border-radius: .6rem;
+	margin: 0 .75rem .6rem 0;   /* space between neighbouring buttons */
+}
+
+/* the small "Delete" button on announcements stays smaller than the main ones, but is still easy to tap */
+.main .btn-sm {
+	min-height: 3rem;
+	padding: .65rem 1.5rem;
+	font-size: 1.2rem;
+}
+
+/* buttons inside table cells (Monitoring > Manage): no extra bottom gap */
+.main td .btn,
+.main td button { margin-bottom: 0; }
+
+/* clearer keyboard / tap focus */
+.main .btn:focus-visible,
+.main button:focus-visible {
+	outline: 3px solid #f1b600;
+	outline-offset: 2px;
+}

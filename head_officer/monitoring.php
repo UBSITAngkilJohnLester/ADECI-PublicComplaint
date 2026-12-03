@@ -1,17 +1,39 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once "../csrf.php";
 
+<<<<<<< HEAD
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
 if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
+=======
+if (!isset($_SESSION['ID'])) {
+>>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	session_destroy();
 	header("location:../index.php");
 	exit();
 }
 
+<<<<<<< HEAD
+=======
+//check account status
+$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+$prep->execute([$_SESSION['ID']]);
+$account = $prep->fetch();
+
+if (!$account || $account['status'] != 'barangay_captain') {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
+
+require_once "../check_password.php";
+
+// turns a number of hours into text like "1d 4h" or "35m"
+>>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 function format_hours($hours)
 {
 	if ($hours === null) {
@@ -49,6 +71,10 @@ $prep = $pdo->prepare("SELECT c.department,
 $prep->execute();
 $departments = $prep->fetchAll();
 
+<<<<<<< HEAD
+=======
+// Task 6.4: unresolved complaints (Pending / Under Investigation / Action Taken), oldest first
+>>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 $prep = $pdo->prepare("SELECT complaints.*, accounts.username
 	FROM complaints
 	JOIN accounts ON complaints.acc_id = accounts.ID
@@ -68,42 +94,29 @@ $today = date("Y-m-d");
 
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
 <body>
+<?php $pageWidth = 'wide'; require_once "sidebar.php"; ?>
 	<div class="container-fluid p-4">
-	<h1 class="mb-2">Barangay Camp 7: Service Monitoring System</h1>
-	<nav class="navbar bg-secondary-subtle sticky-top p-1">
-		<div class="container-fluid d-flex justify-content-start gap-4">
-			<a href="index.php" class="nav-item nav-link">Dashboard</a>
-			<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
-			<a href="monitoring.php" class="nav-item nav-link">Monitoring</a>
-			<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
-			<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
-			<a href="acc.php" class="nav-item nav-link">Account</a>
-			<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-		</div>
-	</nav>
-	<hr>
 
-	<h2 class="mb-2">Monitoring</h2>
+	<h1>Monitoring</h1>
 
 	<h3 class="mb-2">Response and Resolution Time</h3>
-	<div class="col-md-6 mb-4">
-		<table class="table table-striped table-hover table-bordered text-center">
-			<tr>
-				<th>Average Response Time</th>
-				<th>Average Resolution Time</th>
-			</tr>
-			<tr>
-				<td><?php echo format_hours($times['avg_response']); ?></td>
-				<td><?php echo format_hours($times['avg_resolution']); ?></td>
-			</tr>
-		</table>
-	</div>
+	<table class="table table-striped table-bordered text-center mb-4">
+		<tr>
+			<th>Average Response Time</th>
+			<th>Average Resolution Time</th>
+		</tr>
+		<tr>
+			<td><?php echo format_hours($times['avg_response']); ?></td>
+			<td><?php echo format_hours($times['avg_resolution']); ?></td>
+		</tr>
+	</table>
 
 	<h3 class="mb-2">Department Performance</h3>
-	<div class="col-md-8 mb-4">
-		<table class="table table-striped table-hover table-bordered text-center">
+	<div class="table-responsive mb-4">
+		<table class="table table-striped table-bordered text-center">
 			<tr>
 				<th>Department</th>
 				<th>Complaints</th>
@@ -129,55 +142,59 @@ $today = date("Y-m-d");
 	</div>
 
 	<h3 class="mb-2">Needs Attention</h3>
+<<<<<<< HEAD
 	<p>Unfinished complaints, oldest first. Overdue ones are marked.</p>
+=======
+	<p>Pending, Under Investigation and Action Taken complaints, oldest first. Overdue ones are marked.</p>
+>>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 	<div class="table-responsive">
-	<table class="table table-striped table-hover table-bordered align-middle text-center">
-		<tr>
-			<th>Reference No.</th>
-			<th>Sent By</th>
-			<th>Department</th>
-			<th>Category</th>
-			<th>Status</th>
-			<th>Submitted</th>
-			<th>Deadline</th>
-			<th>Actions</th>
-		</tr>
-		<?php if (count($unresolved) == 0): ?>
+		<table class="table table-striped table-bordered align-middle text-center">
 			<tr>
-				<td colspan="8">Nothing needs attention.</td>
+				<th>Reference No.</th>
+				<th>Department</th>
+				<th>Category</th>
+				<th>Status</th>
+				<th>Submitted</th>
+				<th>Deadline</th>
+				<th>Actions</th>
 			</tr>
-		<?php endif; ?>
-		<?php foreach ($unresolved as $u): ?>
-			<?php $overdue = (!empty($u['deadline']) && $u['deadline'] < $today); ?>
-			<tr>
-				<td><?php echo htmlspecialchars($u['reference_no']); ?></td>
-				<td><?php echo htmlspecialchars($u['username']); ?></td>
-				<td><?php echo htmlspecialchars($u['department']); ?></td>
-				<td><?php echo htmlspecialchars($u['category']); ?></td>
-				<td><?php echo htmlspecialchars($u['status']); ?></td>
-				<td><?php echo date("M d, Y", strtotime($u['date_submitted'])); ?></td>
-				<td>
-					<?php if (!empty($u['deadline'])): ?>
-						<?php if ($overdue): ?>
-							<mark><?php echo date("M d, Y", strtotime($u['deadline'])); ?> (OVERDUE)</mark>
+			<?php if (count($unresolved) == 0): ?>
+				<tr>
+					<td colspan="7">Nothing needs attention.</td>
+				</tr>
+			<?php endif; ?>
+			<?php foreach ($unresolved as $u): ?>
+				<?php $overdue = (!empty($u['deadline']) && $u['deadline'] < $today); ?>
+				<tr>
+					<td><?php echo htmlspecialchars($u['reference_no']); ?></td>
+					<td><?php echo htmlspecialchars($u['department']); ?></td>
+					<td><?php echo htmlspecialchars($u['category']); ?></td>
+					<td><?php echo htmlspecialchars($u['status']); ?></td>
+					<td><?php echo date("M d, Y", strtotime($u['date_submitted'])); ?></td>
+					<td>
+						<?php if (!empty($u['deadline'])): ?>
+							<?php if ($overdue): ?>
+								<mark><?php echo date("M d, Y", strtotime($u['deadline'])); ?> (OVERDUE)</mark>
+							<?php else: ?>
+								<?php echo date("M d, Y", strtotime($u['deadline'])); ?>
+							<?php endif; ?>
 						<?php else: ?>
-							<?php echo date("M d, Y", strtotime($u['deadline'])); ?>
+							-
 						<?php endif; ?>
-					<?php else: ?>
-						-
-					<?php endif; ?>
-				</td>
-				<td>
-					<form method="post" action="manage_edit_complaints.php">
-						<input type="hidden" name="manage_id" value="<?php echo $u['ID']; ?>">
-						<button type="submit">Manage</button>
-					</form>
-				</td>
-			</tr>
-		<?php endforeach; ?>
-	</table>
+					</td>
+					<td>
+						<form method="post" action="manage_edit_complaints.php">
+							<?php echo csrf_field(); ?>
+							<input type="hidden" name="manage_id" value="<?php echo $u['ID']; ?>">
+							<button type="submit">Manage</button>
+						</form>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+		</table>
 	</div>
 	</div>
+<?php require_once "sidebar_end.php"; ?>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 </html>

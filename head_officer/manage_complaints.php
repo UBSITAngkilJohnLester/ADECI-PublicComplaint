@@ -3,6 +3,13 @@ session_start();
 require_once "../dbconn.php";
 require_once "../cleanup.php";
 
+if (!isset($_SESSION['ID'])) {
+	session_destroy();
+	header("location:../index.php");
+	exit();
+}
+
+//check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
@@ -13,13 +20,15 @@ if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
 	exit();
 }
 
-	$badge = [
-		'Pending' => 'bg-warning text-white',
-		'Under Investigation' => 'bg-info text-white',
-		'Action Taken' => 'bg-primary text-white',
-		'Resolved' => 'bg-success text-white',
-		'Rejected' => 'bg-danger text-white'
-	];	
+require_once "../check_password.php";
+
+$badge = [
+	'Pending' => 'bg-warning text-white',
+	'Under Investigation' => 'bg-info text-white',
+	'Action Taken' => 'bg-primary text-white',
+	'Resolved' => 'bg-success text-white',
+	'Rejected' => 'bg-danger text-white'
+];
 
 deleteOldComplaints($pdo);
 
@@ -64,49 +73,107 @@ if ($department == "") {
 ?>
 <!DOCTYPE html>
 <html>
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Manage Complaints</title>
-		<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
 
-		<style>
-		html { font-size: 112.5%; }
-		</style>
+	<style>
+		html {
+			font-size: 112.5%;
+		}
+
+		/* "Back to departments": a tiny bit smaller than the other big buttons */
+		.main a.btn.back-dept {
+			min-height: 3.1rem;
+			padding: .65rem 1.65rem;
+			font-size: 1.25rem;
+		}
+
+		.c-split {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1.25rem;
+			align-items: flex-start;
+		}
+
+		.c-info {
+			flex: 1 1 320px;
+			min-width: 0;
+		}
+
+		.c-photo {
+			flex: 0 0 240px;
+			max-width: 100%;
+			text-align: center;
+		}
+
+		.c-photo img {
+			width: 100%;
+		}
+
+		.photo-link {
+			display: inline-block;
+			cursor: zoom-in;
+		}
+
+		.lightbox {
+			position: fixed;
+			inset: 0;
+			z-index: 2000;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 1rem;
+			padding: 1rem;
+			background: rgba(0, 0, 0, .88);
+			cursor: zoom-out;
+		}
+
+		.lightbox[hidden] {
+			display: none;
+		}
+
+		.lightbox img {
+			max-width: 96vw;
+			max-height: 82vh;
+			object-fit: contain;
+			background: #fff;
+			border: 4px solid #fff;
+			border-radius: 6px;
+		}
+
+		.lightbox button.lightbox-close {
+			background: #f1b600 !important;
+			color: #1a1a1a !important;
+			border: 2px solid #f1b600 !important;
+			font-size: 1.3rem;
+			padding: .6rem 1.6rem;
+			cursor: pointer;
+		}
+
+		.lightbox button.lightbox-close:hover {
+			background: #0b2a5b !important;
+			border-color: #0b2a5b !important;
+			color: #fff !important;
+		}
+	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
 </head>
+
 <body>
-
-
-
-
+	<?php require_once "sidebar.php"; ?>
 	<div class="container-fluid p-4">
-		<h1 class="mb-2">Barangay Camp 7: Service Monitoring System</h1>
-		<nav class="navbar bg-secondary-subtle sticky-top p-1">
-			<div class="container-fluid d-flex justify-content-start gap-4">
-				<a href="index.php" class="nav-item nav-link">Dashboard</a>
-				<a href="manage_complaints.php" class="nav-item nav-link">Manage</a>
-				<a href="admin_feedback.php" class="nav-item nav-link">Feedback</a>
-				<a href="reports.php" class="nav-item nav-link">Reports</a>
-				<a href="admin_announcement.php" class="nav-item nav-link">Announcement</a>
-				<a href="acc.php" class="nav-item nav-link">Account</a>
-				<a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-			</div>
-		</nav>
-		<hr>
 
-	<h2 class="mb-4">Manage Complaints</h2>
+		<h1>Manage Complaints</h1>
 
-	<?php if ($department == ""): ?>
+		<?php if ($department == ""): ?>
 
-		<p class="fs-5">Pick a department:</p>
-		<div class="col-md-8">
-		<table class="table table-striped table-hover table-bordered align-middle text-center">
-			<tr>
-				<th>Department</th>
-				<th>Total</th>
-				<th>Pending</th>
-			</tr>
+			<p class="fs-5">Pick a department:</p>
 			<?php foreach ($departments as $d): ?>
 				<?php
 				$total = 0;
@@ -120,16 +187,15 @@ if ($department == "") {
 					}
 				}
 				?>
-				<tr>
-					<td><a href="manage_complaints.php?department=<?php echo urlencode($d['department']); ?>" class="fw-bold"><?php echo htmlspecialchars($d['department']); ?></a></td>
-					<td><?php echo $total; ?></td>
-					<td><?php echo $pending; ?></td>
-				</tr>
+				<a class="dept-link" href="manage_complaints.php?department=<?php echo urlencode($d['department']); ?>">
+					<span><?php echo htmlspecialchars($d['department']); ?></span>
+					<small>Total: <?php echo $total; ?> &nbsp;|&nbsp; Pending: <?php echo $pending; ?></small>
+				</a>
 			<?php endforeach; ?>
-		</table>
 
-	<?php else: ?>
+		<?php else: ?>
 
+<<<<<<< HEAD
 		<h3><?php echo htmlspecialchars($department); ?></h3>
 		<p><a href="manage_complaints.php" class="btn btn-warning btn-lg mb-3">Back to departments</a></p>
 		<p>
@@ -139,85 +205,103 @@ if ($department == "") {
 				<a href="manage_complaints.php?department=<?php echo urlencode($department); ?>&show=all" class="btn btn-secondary">Show all (<?php echo $hidden; ?> hidden)</a>
 			<?php endif; ?>
 		</p>
+=======
+			<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+				<h2 class="mb-0"><?php echo htmlspecialchars($department); ?></h2>
+				<a href="manage_complaints.php" class="btn btn-warning btn-lg m-0 back-dept">Back to departments</a>
+			</div>
+>>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 
-		<div class="table-responsive">
-		<table class="table table-striped table-hover table-bordered align-middle">
-			<tr>
-				<th>Reference No.</th>
-				<th>Sent By</th>
-				<th>Category</th>
-				<th>Description</th>
-				<th>Address</th>
-				<th>Status</th>
-				<th>Priority</th>
-				<th>Deadline</th>
-				<th>Date</th>
-				<th>Photo</th>
-				<th>Actions</th>
-			</tr>
 			<?php if (count($complaints) == 0): ?>
+<<<<<<< HEAD
 				<tr>
 					<td colspan="11">No complaints to show.</td>
 				</tr>
+=======
+				<p>No complaints for this department.</p>
+>>>>>>> a95888459beb3014900f2a81a1f0aa23bd98f0ea
 			<?php endif; ?>
+
 			<?php foreach ($complaints as $c): ?>
-				<tr>
-					<td><?php echo htmlspecialchars($c['reference_no']); ?></td>
-					<td><?php echo htmlspecialchars($c['username']); ?></td>
-					<td><?php echo htmlspecialchars($c['category']); ?></td>
-					<td><?php echo htmlspecialchars($c['description']); ?></td>
-					<td>
-						<?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?>
-						<?php if ($c['landmark'] != ''): ?>
-							<br>Near <?php echo htmlspecialchars($c['landmark']); ?>
-						<?php endif; ?>
-					</td>
+				<div class="c-card">
+					<div class="c-card-head">
+						<h3><?php echo htmlspecialchars($c['category']); ?></h3>
+						<span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($c['status']); ?></span>
+					</div>
 
-					<td>
-						<span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>">
-								<?php echo htmlspecialchars($c['status']); ?>
-						</span>
-					</td>
-					<td>
-						<?php if ($c['priority'] == ''): ?>
-							Not set
-						<?php else: ?>
-							<?php echo htmlspecialchars($c['priority']); ?>
-						<?php endif; ?>
-					</td>
-					<td>
-						<?php if ($c['deadline'] == ''): ?>
-							Not set
-						<?php else: ?>
-							<?php echo date("M d, Y", strtotime($c['deadline'])); ?>
-							<?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+					<div class="c-split">
+						<div class="c-info">
+							<p class="fs-5 mt-2 mb-2"><?php echo htmlspecialchars($c['description']); ?></p>
 
-								<br><span class="badge bg-danger fs-6">Overdue</span>
-							<?php endif; ?>
-						<?php endif; ?>
-					</td>
-					<td><?php echo date("M d, Y", strtotime($c['date_submitted'])); ?></td>
-					<td>
+							<p class="meta"><strong>Place:</strong> <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?><?php if ($c['landmark'] != ''): ?> (near <?php echo htmlspecialchars($c['landmark']); ?>)<?php endif; ?></p>
+							<p class="meta"><strong>Sent by:</strong> <?php echo htmlspecialchars($c['username']); ?></p>
+							<p class="meta"><strong>Date:</strong> <?php echo date("M d, Y", strtotime($c['date_submitted'])); ?></p>
+							<p class="meta">
+								<strong>Priority:</strong> <?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?>
+								&nbsp;&nbsp;
+								<strong>Deadline:</strong>
+								<?php if ($c['deadline'] == ''): ?>
+									Not set
+								<?php else: ?>
+									<?php echo date("M d, Y", strtotime($c['deadline'])); ?>
+									<?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+										<span class="badge bg-danger fs-6">Overdue</span>
+									<?php endif; ?>
+								<?php endif; ?>
+							</p>
+							<p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
+
+							<div class="c-actions">
+								<form method="post" action="manage_edit_complaints.php">
+									<input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+									<button type="submit" class="btn btn-primary btn-lg">Manage</button>
+								</form>
+							</div>
+						</div>
+
 						<?php if ($c['photo_path'] != ''): ?>
-							<img src="../user/<?php echo htmlspecialchars($c['photo_path']); ?>" width="100" class="img-thumbnail">
-						<?php else: ?>
-							No photo
+							<div class="c-photo">
+								<a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
+									<img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
+								</a>
+								<p class="meta small mb-0">Click the photo to see it bigger.</p>
+							</div>
 						<?php endif; ?>
-					</td>
-					<td>
-						<form method="post" action="manage_edit_complaints.php">
-							<input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-
-							<button type="submit" class="btn btn-primary btn-lg">Manage</button>
-						</form>
-					</td>
-				</tr>
+					</div>
+				</div>
 			<?php endforeach; ?>
-		</table>
 
-	<?php endif; ?>
+		<?php endif; ?>
+	</div>
+	<div class="lightbox" id="lightbox" hidden>
+		<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
+		<img id="lightboxImg" alt="Photo of the problem">
+	</div>
+	<script>
+		// click a photo to see it big; click anywhere, press Close or Esc to go back
+		(function() {
+			var box = document.getElementById('lightbox');
+			var big = document.getElementById('lightboxImg');
+			document.addEventListener('click', function(e) {
+				var link = e.target.closest('.photo-link');
+				if (link) {
+					e.preventDefault();
+					big.src = link.getAttribute('href');
+					box.hidden = false;
+				} else if (e.target.closest('#lightbox')) {
+					box.hidden = true;
+				}
+			});
+			document.addEventListener('keydown', function(e) {
+				if (e.key === 'Escape') {
+					box.hidden = true;
+				}
+			});
+		})();
+	</script>
+	<?php require_once "sidebar_end.php"; ?>
+
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
-	</div>
-	</div>
 </body>
+
 </html>

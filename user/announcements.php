@@ -59,8 +59,6 @@ $announcements = $prep->fetchAll();
 	<div class="page-wrap">
 		<h1>Announcements</h1>
 
-		<a href="index.php" class="back-btn">Back</a>
-
 		<?php if (count($announcements) == 0): ?>
 			<p>No announcements yet.</p>
 		<?php endif; ?>

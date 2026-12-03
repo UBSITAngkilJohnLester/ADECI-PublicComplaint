@@ -9,7 +9,7 @@
 	define('DEFAULT_DEADLINE_DAYS', 30);
 	define('RETENTION_MONTHS', 3);
 
-	$dsn = "mysql:host=$host;dbname=$db;charset=$charset;";
+	$dsn = "mysql:host=$host;dbname=$db;charset=$charset;port=3307";
 	$attributes = [
 		PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 		PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

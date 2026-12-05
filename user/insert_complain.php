@@ -127,89 +127,17 @@ if (isset($_POST['submit'])) {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Submit Complaint</title>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<style>
-		/* one centered column: title and form line up, so the eyes move less */
-		.form-wrap {
-			max-width: 760px;
-			margin: 0 auto;
-			padding: 0 1rem 2rem;
-		}
-
-		.form-wrap form,
-		.form-wrap table {
-			width: 100%;
-		}
-
-		.form-wrap td:first-child {
-			width: 35%;
-		}
-
-		.form-wrap textarea,
-		.form-wrap input[type="text"] {
-			width: 100%;
-			box-sizing: border-box;
-		}
-
-		.form-wrap input[type="text"]+input[type="text"] {
-			margin-top: .6rem;
-		}
-
-		/* big buttons for seniors: natural width, side by side, not stretched */
-		.form-wrap .big-btn {
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			width: auto;
-			min-height: 3.4rem;
-			padding: .8rem 2.25rem;
-			margin: .5rem .75rem .25rem 0;
-			font-size: 1.35rem;
-			font-weight: 700;
-			line-height: 1.2;
-			border-radius: .6rem;
-			border: 2px solid #0b2a5b;
-			text-decoration: none;
-			cursor: pointer;
-			box-sizing: border-box;
-		}
-
-		.form-wrap .submit-btn {
-			background: #0b2a5b;
-			color: #fff;
-		}
-
-		.form-wrap .submit-btn:hover {
-			background: #071d41;
-			border-color: #071d41;
-		}
-
-		/* same look as the Cancel (.back-btn) on choose_category.php: white with navy outline */
-		.form-wrap .cancel-btn {
-			background: #fff;
-			border-color: #0b2a5b;
-			color: #0b2a5b;
-		}
-
-		.form-wrap .cancel-btn:hover {
-			background: #0b2a5b;
-			color: #fff;
-		}
-
-		.form-wrap .big-btn:focus-visible {
-			outline: 3px solid #f1b600;
-			outline-offset: 2px;
-		}
-	</style>
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
 
-<body>
+<body class="page-submit">
+	<?php include "side_start.php"; ?>
 	<div class="form-wrap">
 		<h1>COMPLAINT SUBMISSION</h1>
-
 		<?php foreach ($errors as $error): ?>
 			<p style="color: red;"><?php echo $error; ?></p>
 		<?php endforeach; ?>
-
 		<form method="POST" enctype="multipart/form-data">
 			<?php echo csrf_field(); ?>
 			<table>
@@ -232,7 +160,6 @@ if (isset($_POST['submit'])) {
 						<input type="text" name="landmark" value="<?php echo htmlspecialchars($landmark); ?>" placeholder="Nearest landmark (optional)" maxlength="100">
 					</td>
 				</tr>
-
 				<tr>
 					<td>Photo Evidence</td>
 					<td>
@@ -264,6 +191,7 @@ if (isset($_POST['submit'])) {
 			}
 		});
 	</script>
+	<?php include "side_end.php"; ?>
 </body>
 
 </html>

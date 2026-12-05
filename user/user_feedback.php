@@ -126,87 +126,10 @@
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css">
-	<style>
-		.form-wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
-		.form-wrap h1 { text-align: center; }
-		.form-wrap h2 { font-size: 1.4rem; margin: .25rem 0 .75rem; color: #0b2a5b; }
-		.form-wrap hr { margin: 1.25rem 0; }
-		.fb-ref { font-size: 1.15rem; margin: 0 0 1rem; }
-		.fb-ref strong { color: #0b2a5b; }
-		.fb-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
-		.act-btn {
-			display: inline-block;
-			box-sizing: border-box;
-			font-size: 1.15rem;
-			font-weight: 700;
-			line-height: 1.2;
-			padding: .55rem 1.4rem;
-			border: 2px solid #0b2a5b;
-			border-radius: .5rem;
-			background: #0b2a5b;
-			color: #fff;
-			text-decoration: none;
-			cursor: pointer;
-		}
-		.act-btn:hover { background: #fff; color: #0b2a5b; }
-		.form-wrap form {
-			background: #fff;
-			border: 1px solid #d9d2c0;
-			border-left: 6px solid #0b2a5b;
-			border-radius: .6rem;
-			padding: 1.25rem 1.5rem;
-			box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
-		}
-		.form-wrap label, .form-wrap p { font-size: 1.15rem; }
-		.back-btn {
-		display: inline-block;
-		vertical-align: middle;
-		box-sizing: border-box;
-		font-size: 1.1rem;
-		font-weight: 700;
-		line-height: 1.2;
-		padding: .4rem 1.25rem;
-		border: 2px solid #0b2a5b;
-		border-radius: .4rem;
-		background: #fff;
-		color: #0b2a5b;
-		text-decoration: none;
-		margin-left: 0;
-		}
-		.back-btn:hover { background: #0b2a5b; color: #fff; }
-		.form-wrap { width: 100%; box-sizing: border-box; }
-		.form-wrap textarea {
-			width: 100%;
-			box-sizing: border-box;
-			font-size: 1.15rem;
-			padding: .75rem;
-			border: 2px solid #d9d2c0;
-			border-radius: .5rem;
-		}
-		.form-wrap label {
-			display: block;
-			padding: .65rem .9rem;
-			margin: 0 0 .5rem;
-			border: 2px solid #d9d2c0;
-			border-radius: .5rem;
-			background: #fff;
-			cursor: pointer;
-		}
-		.form-wrap label:has(input:checked) { border-color: #0b2a5b; background: #eef3fb; }
-		.form-wrap input[type="radio"] { width: 1.4rem; height: 1.4rem; margin-right: .6rem; vertical-align: middle; }
-		
-		@media (max-width: 600px) {
-			.form-wrap form { padding: 1rem; }
-			.form-wrap .act-btn, .form-wrap .back-btn {
-				display: block;
-				width: 100%;
-				text-align: center;
-				margin: .6rem 0 0;
-			}
-		}
-	</style>
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
-<body>
+
+<body class="page-feedback">
 	<?php $active = 'complaints'; include "side_start.php"; ?>
 	<div class="form-wrap">
 	<h1>Citizen Feedback</h1>

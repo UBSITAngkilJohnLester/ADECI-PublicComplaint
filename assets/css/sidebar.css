@@ -157,28 +157,6 @@
 	.main { padding: 0; }
 }
 
-/* ---------- bigger buttons for senior users (page content only) ----------
-   Scoped to .main so the sidebar and phone menu buttons are NOT affected.
-   Buttons grow taller and wider in padding, but keep their natural width
-   (no width:100%), so they never stretch across the screen. */
-.main .btn:not(.btn-close),
-.main button:not(.btn-close):not(.lightbox-close),
-.main input[type="submit"],
-.main input[type="button"],
-.main input[type="reset"] {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: auto;
-	min-height: 3.4rem;
-	padding: .8rem 2rem;
-	font-size: 1.35rem;
-	font-weight: 700;
-	line-height: 1.2;
-	border-radius: .6rem;
-	margin: 0 .75rem .6rem 0;   /* space between neighbouring buttons */
-}
-
 /* the small "Delete" button on announcements stays smaller than the main ones, but is still easy to tap */
 .main .btn-sm {
 	min-height: 3rem;

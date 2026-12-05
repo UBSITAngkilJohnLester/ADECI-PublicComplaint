@@ -1,0 +1,243 @@
+/* ==========================================================================
+   USER NAVIGATION: the sidebar and top bar shared by EVERY resident page.
+   side_start.php loads this file, so any page that includes side_start.php
+   gets the same menu. Page-specific styles stay in user.css.
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. SIDEBAR ICONS
+   ========================================================================== */
+
+.side a.side-link:not(.side-logout) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  padding-left: 0.8rem;
+  padding-right: 0.6rem;
+}
+
+.side-icon {
+  width: 1.4em;
+  height: 1.4em;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.15s;
+}
+
+.side a.side-link:not(.side-logout):hover,
+.side a.side-link:not(.side-logout):focus-visible {
+  background: #fff !important;
+  color: #0b2a5b !important;
+}
+
+/* blue icon on hover, and on the current page (its button is white) */
+.side a.side-link:hover .side-icon,
+.side a.side-link:focus-visible .side-icon,
+.side a.side-link.active .side-icon {
+  stroke: #0b2a5b;
+}
+
+
+/* ==========================================================================
+   2. SIDEBAR: ICON BAR WITH A MENU BUTTON
+   Computer: a slim bar with only icons. The menu button at the top slides
+   it open to show the names. Phone: the top-bar Menu drawer.
+   Everything starts with .layout.rail, so staff pages are not touched.
+   ========================================================================== */
+
+/* dark layer behind the open menu */
+.backdrop.rail-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1040;
+  display: none;
+}
+
+.backdrop.rail-backdrop.show {
+  display: block;
+}
+
+/* "File a Complaint": an icon and a name */
+.layout.rail .side a.side-cta {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.layout.rail .side a.side-cta .side-icon {
+  stroke: #1a1a1a;
+}
+
+.layout.rail .side .side-text {
+  white-space: nowrap;
+}
+
+/* computer: icons only */
+@media (min-width: 992px) {
+  .layout.rail .side-close {
+    display: none;
+  }
+
+  .layout.rail .side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 72px;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    box-sizing: border-box;
+    padding: 0.75rem 0.5rem;
+    background: #0b2a5b;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transform: none;
+    transition: width 0.2s ease;
+  }
+
+  .layout.rail .side.open {
+    width: 260px;
+    box-shadow: 4px 0 18px rgba(0, 0, 0, 0.3);
+  }
+
+  .layout.rail .main {
+    margin-left: 72px;
+  }
+
+  /* every row fills the bar and is laid out the same way */
+  .layout.rail .side a.side-link:not(.side-logout),
+  .layout.rail .side a.side-cta,
+  .layout.rail .side button.side-toggle {
+    width: 100%;
+    min-width: 0;
+    height: 3rem;
+    padding: 0 1rem;
+    margin: 0;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  /* the menu (hamburger) button */
+  .layout.rail .side button.side-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 0.5rem;
+    background: transparent;
+    border: 0;
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .layout.rail .side button.side-toggle:hover {
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: none;
+  }
+
+  /* same icon size everywhere */
+  .layout.rail .side .side-icon {
+    display: block;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin: 0;
+  }
+
+  /* closed bar: only the icon, centred in its row */
+  .layout.rail .side:not(.open) a.side-link:not(.side-logout),
+  .layout.rail .side:not(.open) a.side-cta,
+  .layout.rail .side:not(.open) button.side-toggle {
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .layout.rail .side:not(.open) .side-text {
+    display: none;
+  }
+
+  /* open bar: icon on the left, name beside it */
+  .layout.rail .side.open a.side-link:not(.side-logout),
+  .layout.rail .side.open a.side-cta,
+  .layout.rail .side.open button.side-toggle {
+    justify-content: flex-start;
+    gap: 0.9rem;
+    padding: 0 1rem;
+  }
+}
+
+
+/* ==========================================================================
+   3. TOP BAR
+   ========================================================================== */
+
+/* Mobile and tablet: Menu button */
+.menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: #0b2a5b !important;
+  color: white;
+  cursor: pointer;
+}
+
+.menu-btn svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: white;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.menu-btn:hover {
+  background: #0b2a5b;
+}
+
+@media (min-width: 992px) {
+  .topbar {
+    display: flex !important;
+    justify-content: flex-start;
+    align-items: center;
+    position: sticky;
+    z-index: 100;
+    top: 0;
+    margin-left: 72px !important;
+    width: calc(100% - 72px);
+    min-height: 65px;
+    box-sizing: border-box;
+    padding: 0 20px;
+    background: #0b2a5b;
+    color: white;
+  }
+
+  /* Desktop: hide Menu button */
+  .topbar .menu-btn {
+    display: none !important;
+  }
+
+  .topbar .brand {
+    font-family: Georgia, serif;
+    font-weight: bold;
+    font-size: larger;
+  }
+}

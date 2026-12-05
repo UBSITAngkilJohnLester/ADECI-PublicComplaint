@@ -151,47 +151,14 @@ if (isset($_POST['update'])) {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Edit Complaint</title>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<style>
-		/* centered column (kept as direct children of <body> so barangay.css still styles the form) */
-		body > h1, body > p, body > form { max-width: 820px; margin-left: auto; margin-right: auto; }
-		.photo-link { display: inline-block; cursor: zoom-in; }
-		/* gold Cancel button (same look as the Cancel buttons on the other pages) */
-		a.cancel-btn {
-			display: inline-block; vertical-align: middle;
-			background: var(--gold); color: var(--navy-dark);
-			border: 2px solid var(--gold); border-radius: 6px;
-			padding: .75rem 1.8rem; line-height: 1.4; font-size: 1.2rem;
-			font-family: var(--font-body); font-weight: 700; letter-spacing: .02em;
-			text-decoration: none; cursor: pointer;
-		}
-		/* larger Update button (beats the plain-button rule in barangay.css) */
-		button[name="update"]:not(.btn):not(.btn-close) {
-			padding: .75rem 1.8rem; font-size: 1.2rem; margin-right: .5rem; vertical-align: middle;
-		}
-		a.cancel-btn:hover { background: #ffc933; border-color: #ffc933; color: var(--navy-dark); }
-		.lightbox {
-			position: fixed; inset: 0; z-index: 2000;
-			display: flex; flex-direction: column;
-			align-items: center; justify-content: center;
-			gap: 1rem; padding: 1rem;
-			background: rgba(0, 0, 0, .88); cursor: zoom-out;
-		}
-		.lightbox[hidden] { display: none; }
-		.lightbox img {
-			max-width: 96vw; max-height: 82vh; object-fit: contain;
-			background: #fff; border: 4px solid #fff; border-radius: 6px;
-		}
-		.lightbox button.lightbox-close {
-			background: #f1b600 !important; color: #1a1a1a !important; border: 0;
-			font-size: 1.3rem; padding: .6rem 1.6rem;
-		}
-		.lightbox button.lightbox-close:hover { background: #0b2a5c !important; color: #fff !important; }
-	</style>
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
 
-<body>
+<body class="page-edit">
+	<?php include "side_start.php"; ?>
 	<h1>Edit Complaint</h1>
-	<p>Reference No.: <?php echo htmlspecialchars($row['reference_no']); ?></p>
+	<h2>Reference No.: <?php echo htmlspecialchars($row['reference_no']); ?></h2>
 
 	<?php if ($error != ''): ?>
 		<p style="color:red;"><?php echo htmlspecialchars($error); ?></p>
@@ -200,35 +167,62 @@ if (isset($_POST['update'])) {
 	<form method="post" enctype="multipart/form-data">
 		<?php echo csrf_field(); ?>
 		<input type="hidden" name="complaint_id" value="<?php echo (int) $id; ?>">
-		<p>
-			Description:<br>
-			<textarea name="description" rows="4" cols="40" maxlength="1000" required><?php echo htmlspecialchars($description); ?></textarea>
-		</p>
-		<p>
-			Street:<br>
-			<input type="text" name="street" value="<?php echo htmlspecialchars($street); ?>" maxlength="100" required>
-		</p>
-		<p>
-			Landmark:<br>
-			<input type="text" name="landmark" value="<?php echo htmlspecialchars($landmark); ?>" maxlength="100">
-		</p>
-		<p>
-			Current Photo:<br>
-			<?php if ($row['photo_path'] != ''): ?>
-				<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
-					<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" width="150" alt="Current photo">
-				</a><br>
-				<small>Click the photo to see it bigger.</small>
-			<?php else: ?>
-				No photo
-			<?php endif; ?>
-		</p>
-		<p>
-			New Photo (optional):<br>
-			<input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
-		</p>
-		<button type="submit" name="update">Update</button>
-		<a href="index.php" class="cancel-btn">Cancel</a>
+		<div class="edit-layout">
+			<div class="edit-photo">
+				<?php if ($row['photo_path'] != ''): ?>
+					<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+						class="photo-link"
+						title="Click to see it bigger">
+
+						<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+							alt="Current complaint photo">
+					</a>
+
+					<small>Click the photo to see it bigger.</small>
+				<?php else: ?>
+					<p>No photo available.</p>
+				<?php endif; ?>
+			</div>
+			<div class="edit-fields">
+				<?php if ($error != ''): ?>
+					<p class="edit-error">
+						<?php echo htmlspecialchars($error); ?>
+					</p>
+				<?php endif; ?>
+				<label>
+					Street:
+					<input type="text" name="street"
+						value="<?php echo htmlspecialchars($street); ?>"
+						maxlength="100" required>
+				</label>
+				<label>
+					Landmark:
+					<input type="text" name="landmark"
+						value="<?php echo htmlspecialchars($landmark); ?>"
+						maxlength="100">
+				</label>
+				<label>
+					Description:
+					<textarea name="description" rows="6"
+						maxlength="1000" required><?php echo htmlspecialchars($description); ?></textarea>
+				</label>
+				<label>
+					New Photo (optional):
+					<input type="file" name="photo"
+						accept="image/jpeg,image/png,image/webp">
+				</label>
+				<div class="edit-actions">
+					<button type="submit" name="update" class="act-btn">
+						Update
+					</button>
+					<button type="button" class="act-btn cancel-btn"
+						onclick="window.location.href='index.php'">
+						Cancel
+					</button>
+				</div>
+
+			</div>
+		</div>
 	</form>
 
 	<div class="lightbox" id="lightbox" hidden>
@@ -255,6 +249,7 @@ if (isset($_POST['update'])) {
 			});
 		})();
 	</script>
+	<?php include "side_end.php"; ?>
 </body>
 
 </html>

@@ -26,36 +26,10 @@ $announcements = $prep->fetchAll();
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css">
-	<style>
-		.ann-full h3 { font-size: 1.4rem; }
-		.ann-full p { font-size: 1.15rem; }
-		/* the announcement the resident clicked on the dashboard */
-		.ann-full:target { background: #fff8d6 !important; border: 2px solid #f1b600 !important; }
-
-		/* big Back button for seniors: natural width, same look as the Cancel buttons elsewhere */
-		.back-btn {
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			box-sizing: border-box;
-			min-height: 3.4rem;
-			padding: .8rem 2.25rem;
-			margin-bottom: 1rem;
-			font-size: 1.35rem;
-			font-weight: 700;
-			line-height: 1.2;
-			border: 2px solid #0b2a5b;
-			border-radius: .6rem;
-			background: #fff;
-			color: #0b2a5b;
-			text-decoration: none;
-		}
-		.back-btn:hover { background: #0b2a5b; color: #fff; }
-		.back-btn:focus-visible { outline: 3px solid #f1b600; outline-offset: 2px; }
-	</style>
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
-<body>
-	<?php $active = 'announcements'; include "side_start.php"; ?>
+<body class="page-announcements">
+	<?php include "side_start.php"; ?>
 	<div class="page-wrap">
 		<h1>Announcements</h1>
 

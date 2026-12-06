@@ -3,6 +3,7 @@ session_start();
 require_once "../dbconn.php";
 require_once "../csrf.php";
 require_once "../image_clean.php";
+require_once "../video_clean.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -79,8 +80,28 @@ if (isset($_POST['update'])) {
 	$hasNewPhoto = isset($_FILES['photo']) && $_FILES['photo']['error'] != UPLOAD_ERR_NO_FILE;
 
 	if ($error == '' && $hasNewPhoto) {
+		$origExt = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
+		$isVideo = in_array($origExt, ['mp4', 'mov', 'webm']);
+
 		if ($_FILES['photo']['error'] != UPLOAD_ERR_OK) {
 			$error = "Photo upload failed. The file may be too big.";
+		} elseif ($isVideo) {
+			if ($_FILES['photo']['size'] > VIDEO_MAX_MB * 1024 * 1024) {
+				$error = "The video must be " . VIDEO_MAX_MB . " MB or smaller.";
+			} elseif (function_exists('finfo_open') && strpos(finfo_file(finfo_open(FILEINFO_MIME_TYPE), $_FILES['photo']['tmp_name']), 'video/') !== 0) {
+				$error = "That file is not a real video.";
+			} else {
+				$newName = uniqid('complaint_') . '.' . $origExt;
+				$newFile = __DIR__ . '/uploads/' . $newName;
+				$result = save_clean_video($_FILES['photo']['tmp_name'], $origExt, $newFile);
+
+				if ($result === true) {
+					$photo_path = 'uploads/' . $newName;
+				} else {
+					$newFile = '';
+					$error = $result;
+				}
+			}
 		} elseif ($_FILES['photo']['size'] > 5 * 1024 * 1024) {
 			$error = "Image must be 5 MB or smaller.";
 		} else {
@@ -89,7 +110,7 @@ if (isset($_POST['update'])) {
 			$types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
 
 			if ($info === false || !isset($types[$info[2]])) {
-				$error = "Only JPG, PNG, or WEBP images are allowed.";
+				$error = "Only JPG, PNG, WEBP photos or MP4, MOV, WEBM videos are allowed.";
 			} else {
 				$ext = $types[$info[2]];
 				$newName = uniqid('complaint_') . '.' . $ext;
@@ -170,25 +191,27 @@ if (isset($_POST['update'])) {
 		<div class="edit-layout">
 			<div class="edit-photo">
 				<?php if ($row['photo_path'] != ''): ?>
-					<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>"
-						class="photo-link"
-						title="Click to see it bigger">
+					<?php $currentIsVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
+					<?php if ($currentIsVideo): ?>
+						<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" controls preload="metadata" playsinline
+							style="display:block; width:100%; max-width:320px; height:auto; max-height:240px; object-fit:contain; background:#000; border:2px solid #d9d2c0; border-radius:.5rem;"></video>
+						<small>Current video.</small>
+					<?php else: ?>
+						<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+							class="photo-link"
+							title="Click to see it bigger">
 
-						<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
-							alt="Current complaint photo">
-					</a>
+							<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+								alt="Current complaint photo">
+						</a>
 
-					<small>Click the photo to see it bigger.</small>
+						<small>Click the photo to see it bigger.</small>
+					<?php endif; ?>
 				<?php else: ?>
 					<p>No photo available.</p>
 				<?php endif; ?>
 			</div>
 			<div class="edit-fields">
-				<?php if ($error != ''): ?>
-					<p class="edit-error">
-						<?php echo htmlspecialchars($error); ?>
-					</p>
-				<?php endif; ?>
 				<label>
 					Street:
 					<input type="text" name="street"
@@ -207,9 +230,10 @@ if (isset($_POST['update'])) {
 						maxlength="1000" required><?php echo htmlspecialchars($description); ?></textarea>
 				</label>
 				<label>
-					New Photo (optional):
+					New Photo or Video (optional):
 					<input type="file" name="photo"
-						accept="image/jpeg,image/png,image/webp">
+						accept="image/jpeg,image/png,image/webp,video/*">
+					<small>Videos can be up to <?php echo VIDEO_MAX_SECONDS; ?> seconds. <?php echo video_tool_ok(FFMPEG_PATH) ? 'Longer videos are cut to the first ' . VIDEO_MAX_SECONDS . ' seconds.' : 'Longer videos are not accepted.'; ?></small>
 				</label>
 				<div class="edit-actions">
 					<button type="submit" name="update" class="act-btn">

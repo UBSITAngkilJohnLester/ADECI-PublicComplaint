@@ -3,6 +3,7 @@ session_start();
 require_once "../dbconn.php";
 require_once "../csrf.php";
 require_once "../image_clean.php";
+require_once "../video_clean.php";
 
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
@@ -50,6 +51,7 @@ if (isset($_POST['submit'])) {
 
 	// photo checks (optional)
 	$ext = '';
+	$isVideo = false;
 	if ($_FILES['photo']['error'] != UPLOAD_ERR_NO_FILE) {
 
 		if ($_FILES['photo']['error'] != UPLOAD_ERR_OK) {
@@ -57,8 +59,16 @@ if (isset($_POST['submit'])) {
 		} else {
 			$ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
 
-			if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
-				$errors[] = "Only JPG, PNG, or WEBP images are allowed.";
+						$isVideo = in_array($ext, ['mp4', 'mov', 'webm']);
+
+			if (!$isVideo && !in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
+				$errors[] = "Only JPG, PNG, WEBP photos or MP4, MOV, WEBM videos are allowed.";
+			} elseif ($isVideo) {
+				if ($_FILES['photo']['size'] > VIDEO_MAX_MB * 1024 * 1024) {
+					$errors[] = "The video must be " . VIDEO_MAX_MB . " MB or smaller.";
+				} elseif (function_exists('finfo_open') && strpos(finfo_file(finfo_open(FILEINFO_MIME_TYPE), $_FILES['photo']['tmp_name']), 'video/') !== 0) {
+					$errors[] = "That file is not a real video.";
+				}
 			} elseif ($_FILES['photo']['size'] > 5 * 1024 * 1024) {
 				$errors[] = "Image must be 5 MB or smaller.";
 			} elseif (getimagesize($_FILES['photo']['tmp_name']) === false) {
@@ -71,7 +81,16 @@ if (isset($_POST['submit'])) {
 	if (empty($errors) && $ext != '') {
 		$newName = uniqid('complaint_') . '.' . $ext;
 
-		if (save_clean_image($_FILES['photo']['tmp_name'], $ext, __DIR__ . '/uploads/' . $newName)) {
+		$destination = __DIR__ . '/uploads/' . $newName;
+
+		if ($isVideo) {
+			$result = save_clean_video($_FILES['photo']['tmp_name'], $ext, $destination);
+			if ($result === true) {
+				$photoPath = 'uploads/' . $newName;
+			} else {
+				$errors[] = $result;
+			}
+		} elseif (save_clean_image($_FILES['photo']['tmp_name'], $ext, $destination)) {
 			$photoPath = 'uploads/' . $newName;
 		} else {
 			$errors[] = "That file could not be saved as an image.";
@@ -161,11 +180,14 @@ if (isset($_POST['submit'])) {
 					</td>
 				</tr>
 				<tr>
-					<td>Photo Evidence</td>
+					<td>Photo or Video Evidence</td>
 					<td>
-						<input type="file" name="photo" id="photo" accept="image/*">
+						<input type="file" name="photo" id="photo" accept="image/*,video/*">
+						<br>
+						<small>Videos can be up to <?php echo VIDEO_MAX_SECONDS; ?> seconds. <?php echo video_tool_ok(FFMPEG_PATH) ? 'Longer videos are cut to the first ' . VIDEO_MAX_SECONDS . ' seconds.' : 'Longer videos are not accepted.'; ?></small>
 						<br>
 						<img id="preview" src="" alt="Photo preview" width="200" style="display:none; margin-top:8px;">
+						<video id="previewVideo" controls muted width="200" style="display:none; margin-top:8px;"></video>
 					</td>
 				</tr>
 				<tr>
@@ -182,12 +204,19 @@ if (isset($_POST['submit'])) {
 	<script>
 		document.getElementById('photo').addEventListener('change', function() {
 			var preview = document.getElementById('preview');
+			var previewVideo = document.getElementById('previewVideo');
+			preview.style.display = 'none';
+			previewVideo.style.display = 'none';
+
 			if (this.files && this.files[0]) {
-				preview.src = URL.createObjectURL(this.files[0]);
-				preview.style.display = 'block';
-			} else {
-				preview.src = '';
-				preview.style.display = 'none';
+				var url = URL.createObjectURL(this.files[0]);
+				if (this.files[0].type.indexOf('video/') === 0) {
+					previewVideo.src = url;
+					previewVideo.style.display = 'block';
+				} else {
+					preview.src = url;
+					preview.style.display = 'block';
+				}
 			}
 		});
 	</script>

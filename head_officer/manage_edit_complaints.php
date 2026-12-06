@@ -300,11 +300,18 @@ if (isset($_POST['update'])) {
 							</p>
 						</div>
 						<?php if ($row['photo_path'] != ''): ?>
+							<?php $mediaIsVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
 							<div class="details-photo">
-								<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
-									<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
-								</a>
-								<p class="small mb-0">Click the photo to see it bigger.</p>
+								<?php if ($mediaIsVideo): ?>
+									<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" controls preload="metadata" playsinline
+										style="display:block; width:260px; max-width:100%; height:auto; max-height:240px; object-fit:contain; background:#000; border-radius:.5rem;"></video>
+									<p class="small mb-0">Tap play to watch the video.</p>
+								<?php else: ?>
+									<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
+										<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
+									</a>
+									<p class="small mb-0">Click the photo to see it bigger.</p>
+								<?php endif; ?>
 							</div>
 						<?php endif; ?>
 					</div>
@@ -364,9 +371,9 @@ if (isset($_POST['update'])) {
 						</div>
 
 						<div class="mb-4">
-							<label for="update_photos" class="form-label fw-bold">Add Photos (optional)</label>
-							<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp" multiple>
-							<div class="form-text">Up to 3 photos, 5 MB each. The resident will see them.</div>
+							<label for="update_photos" class="form-label fw-bold">Add Photos or a Video (optional)</label>
+							<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp,video/*" multiple>
+							<div class="form-text">Up to 3 files. Photos 5 MB each, videos <?php echo VIDEO_MAX_MB; ?> MB and <?php echo VIDEO_MAX_SECONDS; ?> seconds at most. The resident will see them.</div>
 							<div class="preview-row" id="previewRow"></div>
 						</div>
 						<!-- [DESIGN 9] Big buttons -->

@@ -181,12 +181,17 @@ $announcements = $prep->fetchAll();
 
 								<div class="update-photo">
 									<?php if ($latestPhoto !== null): ?>
-										<a href="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" class="zoom-link">
-											<img src="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>"
-												alt="Photo from the barangay"
-												class="cc-photo"
-												loading="lazy">
-										</a>
+										<?php $updateIsVideo = in_array(strtolower(pathinfo($latestPhoto['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
+										<?php if ($updateIsVideo): ?>
+											<video src="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" class="cc-photo" controls preload="metadata" playsinline></video>
+										<?php else: ?>
+											<a href="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>" class="zoom-link">
+												<img src="../photo.php?update=<?php echo (int) $latestPhoto['ID']; ?>"
+													alt="Photo from the barangay"
+													class="cc-photo"
+													loading="lazy">
+											</a>
+										<?php endif; ?>
 									<?php endif; ?>
 								</div>
 								<div class="update-details">

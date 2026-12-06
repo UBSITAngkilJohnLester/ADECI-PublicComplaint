@@ -108,6 +108,7 @@ $rows = $prep->fetchAll();
                 <div class="offcanvas-body">
                     <ul class="navbar-nav flex-grow-1 align-items-md-center gap-md-3">
                         <li class="nav-item"><a class="nav-link" href="index.php">Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link" href="activity_logs.php">Activity Logs</a></li>
                         <li class="nav-item"><a class="nav-link active" href="manage_accounts.php">Manage Accounts</a></li>
                         <li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
                         <li class="nav-item"><a class="nav-link" href="retention.php">Complaint Deletion</a></li>

@@ -633,6 +633,20 @@ body.page-edit > form {
   color: #fff !important;
 }
 
+/* Video preview */
+.page-edit .edit-photo video {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 600px;
+    object-fit: contain;
+    background: #000;
+    border: 2px solid #d9d2c0;
+    border-radius: .5rem;
+    box-sizing: border-box;
+}
+
 /* ==========================================================================
     SUBMIT COMPLAINT PAGE   <body class="page-submit">
    ========================================================================== */
@@ -1760,6 +1774,20 @@ body.page-edit > form {
 
 .page-account .logout-icon:hover {
   background: #bb2d3b;
+}
+
+/* Desktop and mobile account alignment */
+.page-account .account-card h1,
+.page-account .account-card .account-table {
+    width: 100% !important;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.page-account .account-card .account-table {
+    table-layout: fixed;
+    margin-right: 0;
+    margin-left: 0;
 }
 
 /* MOBILE */

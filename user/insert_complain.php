@@ -151,7 +151,9 @@ if (isset($_POST['submit'])) {
 </head>
 
 <body class="page-submit">
-	<?php include "side_start.php"; ?>
+	<?php 
+	$active = 'complaints';
+	include "side_start.php"; ?>
 
 	<div class="form-wrap">
 		<div class="submission-card">

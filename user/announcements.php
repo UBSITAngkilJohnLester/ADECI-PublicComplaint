@@ -19,6 +19,7 @@ $announcements = $prep->fetchAll();
 ?>
 <!DOCTYPE html>
 <html>
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,8 +29,11 @@ $announcements = $prep->fetchAll();
 	<link rel="stylesheet" href="../assets/css/sidebar.css">
 	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
+
 <body class="page-announcements">
-	<?php include "side_start.php"; ?>
+	<?php 
+	$active = 'announcements';
+	include "side_start.php"; ?>
 	<div class="page-wrap">
 		<h1>Announcements</h1>
 
@@ -48,4 +52,5 @@ $announcements = $prep->fetchAll();
 	</div>
 	<?php include "side_end.php"; ?>
 </body>
+
 </html>

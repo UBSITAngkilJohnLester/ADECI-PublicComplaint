@@ -34,7 +34,9 @@ $row = $prep->fetch();
 </head>
 
 <body class="page-account">
-    <?php include "side_start.php"; ?>
+    <?php 
+    $active = 'account';
+    include "side_start.php"; ?>
 
     <div class="account-wrap">
         <div class="account-card">

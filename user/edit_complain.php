@@ -177,7 +177,9 @@ if (isset($_POST['update'])) {
 </head>
 
 <body class="page-edit">
-	<?php include "side_start.php"; ?>
+	<?php
+	$active = 'complaints';
+	include "side_start.php"; ?>
 	<h1>Edit Complaint</h1>
 	<h2>Reference No.: <?php echo htmlspecialchars($row['reference_no']); ?></h2>
 
@@ -193,8 +195,12 @@ if (isset($_POST['update'])) {
 				<?php if ($row['photo_path'] != ''): ?>
 					<?php $currentIsVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
 					<?php if ($currentIsVideo): ?>
-						<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" controls preload="metadata" playsinline
-							style="display:block; width:100%; max-width:320px; height:auto; max-height:240px; object-fit:contain; background:#000; border:2px solid #d9d2c0; border-radius:.5rem;"></video>
+						<video
+							src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+							controls
+							preload="metadata"
+							playsinline>
+						</video>
 						<small>Current video.</small>
 					<?php else: ?>
 						<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>"

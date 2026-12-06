@@ -89,7 +89,9 @@ if (isset($_POST['edit'])) {
 </head>
 
 <body class="page-edit-account">
-    <?php include "side_start.php"; ?>
+    <?php 
+    $active = 'account';
+    include "side_start.php"; ?>
 
     <div class="edit-account-wrap">
         <div class="card edit-account-card p-4">

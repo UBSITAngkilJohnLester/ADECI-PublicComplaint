@@ -37,7 +37,9 @@ $rows = $prep->fetchAll();
 </head>
 
 <body class="page-category">
-	<?php include "side_start.php"; ?>
+	<?php 
+	$active = 'complaints';
+	include "side_start.php"; ?>
 	<div class="page-wrap">
 		<h1>What is your complaint about?</h1>
 		<form method="GET" action="choose_category.php" class="category-search">

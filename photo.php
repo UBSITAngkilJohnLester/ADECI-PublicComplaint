@@ -56,6 +56,9 @@ $types = [
 	'jpeg' => 'image/jpeg',
 	'png'  => 'image/png',
 	'webp' => 'image/webp',
+	'mp4'  => 'video/mp4',
+	'mov'  => 'video/quicktime',
+	'webm' => 'video/webm',
 ];
 $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
 
@@ -77,6 +80,43 @@ if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
 	exit();
 }
 
+$size = filesize($file);
+$start = 0;
+$end = $size - 1;
+
 header("Content-Type: " . $types[$ext]);
-header("Content-Length: " . filesize($file));
-readfile($file);
+header("Accept-Ranges: bytes");
+
+// the browser may ask for just a piece of the file (needed to play and skip in videos)
+if (isset($_SERVER['HTTP_RANGE']) && preg_match('/^bytes=(\d*)-(\d*)$/', trim($_SERVER['HTTP_RANGE']), $m)) {
+	if ($m[1] === '' && $m[2] !== '') {
+		$start = max(0, $size - (int) $m[2]);
+	} else {
+		$start = (int) $m[1];
+		if ($m[2] !== '') {
+			$end = min((int) $m[2], $size - 1);
+		}
+	}
+
+	if ($start > $end || $start >= $size) {
+		http_response_code(416);
+		header("Content-Range: bytes */" . $size);
+		exit();
+	}
+
+	http_response_code(206);
+	header("Content-Range: bytes $start-$end/$size");
+}
+
+header("Content-Length: " . ($end - $start + 1));
+
+$f = fopen($file, 'rb');
+fseek($f, $start);
+$left = $end - $start + 1;
+while ($left > 0 && !feof($f)) {
+	$chunk = fread($f, min(8192, $left));
+	echo $chunk;
+	$left -= strlen($chunk);
+	flush();
+}
+fclose($f);

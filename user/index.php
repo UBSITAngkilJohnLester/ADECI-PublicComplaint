@@ -118,9 +118,15 @@ $announcements = $prep->fetchAll();
 					<div class="cc-body">
 						<div class="cc-info">
 							<?php if ($row['photo_path'] != ''): ?>
+								<?php $isVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
 								<div class="cc-side">
-									<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
-									<p class="cc-photo-note">Tap the photo to see it bigger.</p>
+									<?php if ($isVideo): ?>
+										<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="cc-photo" controls preload="metadata" playsinline></video>
+										<p class="cc-photo-note">Tap play to watch the video.</p>
+									<?php else: ?>
+										<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
+										<p class="cc-photo-note">Tap the photo to see it bigger.</p>
+									<?php endif; ?>
 								</div>
 							<?php endif; ?>
 

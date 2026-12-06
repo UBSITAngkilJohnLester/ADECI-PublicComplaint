@@ -69,7 +69,7 @@ if (isset($_POST['edit'])) {
             $id
         ]);
 
-        header("location:index.php");
+        header("location:acc.php");
         exit();
     }
 }
@@ -84,78 +84,99 @@ if (isset($_POST['edit'])) {
     <title></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
     <link rel="stylesheet" href="../assets/css/barangay.css">
-	<link rel="stylesheet" href="../assets/css/sidebar.css">
-	<link rel="stylesheet" href="../assets/css/user.css?">
+    <link rel="stylesheet" href="../assets/css/sidebar.css">
+    <link rel="stylesheet" href="../assets/css/user.css?">
 </head>
 
-<body class="bg-secondary-subtle">
+<body class="page-edit-account">
     <?php include "side_start.php"; ?>
-    <nav class="navbar bg-secondary-subtle sticky-top p-1">
-            <div class="container-fluid d-flex justify-content-start gap-4">
-                <a href="index.php" class="nav-item nav-link">My Complaints</a>
-                <a href="announcements.php" class="nav-item nav-link">Announcements</a>
-				<a href="acc.php" class="nav-item nav-link">Account</a>
-                <a href="logout.php" class="nav-item nav-link ms-auto">Logout</a>
-            </div>
-        </nav>
-    <div class="container min-vh-100 d-flex justify-content-center align-items-center">
-        <div class="card show p-4" style="width: 100%; max-width: 450px;">
+
+    <div class="edit-account-wrap">
+        <div class="card edit-account-card p-4">
+
             <?php if (!empty($message)) { ?>
-                <div class="alert alert-<?php echo $message; ?> alert-dismissible fade show alert-warning" role="alert">
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
                     <?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
-            <?php }
-            if (!empty($wrongcontact)) { ?>
-                <div class="alert alert-<?php echo $wrongcontact; ?> alert-dismissible fade show alert-warning" role="alert">
+            <?php } ?>
+
+            <?php if (!empty($wrongcontact)) { ?>
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
                     <?php echo htmlspecialchars($wrongcontact, ENT_QUOTES, 'UTF-8'); ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php } ?>
-            <h1 class="text-center mb-3">Barangay Camp 7: Service Monitoring System</h1>
-            <hr>
-            <h2 class="text-center mb-4">Edit Details</h2>
+
+            <h2 class="mb-4">Edit Details</h2>
+
             <form method="post">
                 <?php echo csrf_field(); ?>
+
                 <div class="row">
-                    <div class="col">
+                    <div class="col-md-6">
                         <div class="mb-3">
                             <label for="firstname" class="form-label">First Name</label>
-                            <input type="text" class="form-control" id="firstname" name="firstname" value="<?php echo $row['firstname'] ?>" placeholder="eg. Marie" required>
+                            <input type="text" class="form-control" id="firstname"
+                                name="firstname"
+                                value="<?php echo htmlspecialchars($row['firstname']); ?>"
+                                placeholder="e.g. Marie" required>
                         </div>
                     </div>
-                    <div class="col">
+
+                    <div class="col-md-6">
                         <div class="mb-3">
                             <label for="lastname" class="form-label">Last Name</label>
-                            <input type="text" class="form-control" id="lastname" name="lastname" value="<?php echo $row['lastname'] ?>" placeholder="e.g. Santos" required>
+                            <input type="text" class="form-control" id="lastname"
+                                name="lastname"
+                                value="<?php echo htmlspecialchars($row['lastname']); ?>"
+                                placeholder="e.g. Santos" required>
                         </div>
-                    </div>
-                </div>
-                <div>
-                    <div class="mb-3">
-                        <label for="address" class="form-label">Address</label>
-                        <input type="text" class="form-control" id="address" name="address" placeholder="e.g. Camp 7 Washingan" value="<?php echo $row['address'] ?>" required>
-                    </div>
-                </div>
-                <div>
-                    <div class="mb-3">
-                        <label for="contact" class="form-label">Contact No.</label>
-                        <input type="text" class="form-control" id="contact" name="contact" value="<?php echo $row['contact_number'] ?>" placeholder="e.g. 09776655520" required>
-                    </div>
-                </div>
-                <div>
-                    <div class="mb-3">
-                        <label for="username" class="form-label">Username</label>
-                        <input type="text" class="form-control" id="username" name="username" value="<?php echo $row['username'] ?>" placeholder="e.g. marieS" required>
                     </div>
                 </div>
 
-                <button type="submit" name="edit" class="btn btn-primary">Save changes</button>
-                <a href="index.php" class="btn btn-warning">Cancel</a>
+                <div class="mb-3">
+                    <label for="address" class="form-label">Address</label>
+                    <input type="text" class="form-control" id="address"
+                        name="address"
+                        value="<?php echo htmlspecialchars($row['address']); ?>"
+                        placeholder="e.g. Camp 7 Washingan" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="contact" class="form-label">Contact No.</label>
+                    <input type="text" class="form-control" id="contact"
+                        name="contact"
+                        value="<?php echo htmlspecialchars($row['contact_number']); ?>"
+                        placeholder="e.g. 09776655520" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username"
+                        name="username"
+                        value="<?php echo htmlspecialchars($row['username']); ?>"
+                        placeholder="e.g. marieS" required>
+                </div>
+
+                <div class="edit-account-actions">
+                    <button type="submit" name="edit" class="btn btn-primary">
+                        Save Changes
+                    </button>
+
+                    <a href="index.php" class="btn btn-warning">
+                        Cancel
+                    </a>
+                </div>
             </form>
+
         </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+        crossorigin="anonymous"></script>
+
     <?php include "side_end.php"; ?>
 </body>
 

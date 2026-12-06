@@ -1,13 +1,14 @@
 /* ==========================================================================
-   1. SHARED BY EVERY USER PAGE
+    SHARED BY EVERY USER PAGE
    ========================================================================== */
 
 html {
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
+  overflow-y: scroll;
 }
 
 /* ==========================================================================
-   2. SIDEBAR ICONS
+    SIDEBAR ICONS
    (if the staff sidebars use these too, move this section to sidebar.css)
    ========================================================================== */
 
@@ -429,7 +430,7 @@ html {
 }
 
 /* ==========================================================================
-   4. ACCOUNT PAGE   (already scoped by .account-wrap)
+    ACCOUNT PAGE   (already scoped by .account-wrap)
    ========================================================================== */
 
 .account-wrap {
@@ -491,7 +492,7 @@ html {
 }
 
 /* ==========================================================================
-   5. ANNOUNCEMENTS PAGE   <body class="page-announcements">
+    ANNOUNCEMENTS PAGE   <body class="page-announcements">
    ========================================================================== */
 
 .ann-full h3 {
@@ -538,8 +539,7 @@ html {
 }
 
 /* ==========================================================================
-   6. PAGE WITH THE PLAIN-TABLE FIX   <body class="page-table">
-   (I couldn't tell which page this block came from; rename the class if you like)
+    PAGE WITH THE PLAIN-TABLE FIX   <body class="page-table">
    ========================================================================== */
 
 .page-table .back-btn {
@@ -575,7 +575,7 @@ html {
 }
 
 /* ==========================================================================
-   7. EDIT COMPLAINT PAGE   <body class="page-edit">
+    EDIT COMPLAINT PAGE   <body class="page-edit">
    ========================================================================== */
 
 /* centered column (kept as direct children of <body> so barangay.css still styles the form) */
@@ -634,7 +634,7 @@ body.page-edit > form {
 }
 
 /* ==========================================================================
-   8. SUBMIT COMPLAINT PAGE   <body class="page-submit">
+    SUBMIT COMPLAINT PAGE   <body class="page-submit">
    ========================================================================== */
 
 /* one centered column: title and form line up, so the eyes move less */
@@ -710,7 +710,7 @@ body.page-edit > form {
 }
 
 /* ==========================================================================
-   9. FEEDBACK PAGE   <body class="page-feedback">
+    FEEDBACK PAGE   <body class="page-feedback">
    ========================================================================== */
 
 .page-feedback .form-wrap {
@@ -833,10 +833,7 @@ body.page-edit > form {
 }
 
 /* ==========================================================================
-   10. RESIDENT SIDEBAR: ICON BAR WITH A MENU BUTTON
-   Computer: a slim bar with only icons. The menu button at the top slides
-   it open to show the names. Phone: the same top-bar Menu drawer as before.
-   Everything starts with .layout.rail, so staff pages are not touched.
+  RESIDENT SIDEBAR: ICON BAR WITH A MENU BUTTON
    ========================================================================== */
 
 /* dark layer behind the open menu */
@@ -1082,7 +1079,7 @@ body.page-edit > form {
 }
 
 /* ==========================================================================
-   11. MY COMPLAINTS: ACTION BUTTON SIZE
+   MY COMPLAINTS: ACTION BUTTON SIZE
    ========================================================================== */
 .page-complaints .main .cc-actions .act-btn,
 .page-complaints .main .cc-actions button.del-btn {
@@ -1109,7 +1106,7 @@ body.page-edit > form {
 }
 
 /* ==========================================================================
-   12. MY COMPLAINTS ON A PHONE: PHOTOS THAT FIT THE CARD
+    MY COMPLAINTS ON A PHONE: PHOTOS THAT FIT THE CARD
    ========================================================================== */
 @media (max-width: 600px) {
   .page-complaints .cc-side {
@@ -1130,7 +1127,7 @@ body.page-edit > form {
 }
 
 /* ==========================================================================
-   13. MY COMPLAINTS ON A PHONE: SMALLER STATUS LABEL, SPACE ABOVE THE PHOTO
+   MY COMPLAINTS ON A PHONE: SMALLER STATUS LABEL, SPACE ABOVE THE PHOTO
    ========================================================================== */
 @media (max-width: 600px) {
   .page-complaints .cc-top {
@@ -1149,7 +1146,7 @@ body.page-edit > form {
 }
 
 /* ==========================================================================
-   14. UPDATE PART
+   UPDATE PART
    ========================================================================== */
 .page-complaints .wait-actions {
   display: flex;
@@ -1203,7 +1200,7 @@ body.page-edit > form {
 }
 
 /* ==========================================================================
-   14. EDIT COMPLAINT
+    EDIT COMPLAINT
    ========================================================================== */
 .page-edit .edit-layout {
   display: flex;
@@ -1221,11 +1218,11 @@ body.page-edit > form {
 }
 
 .page-edit .edit-photo img {
-    width: 100%;
-    height: 60vh;
-    max-height: 600px;
-    object-fit: cover;
-    border-radius: 10px;
+  width: 100%;
+  height: 60vh;
+  max-height: 600px;
+  object-fit: cover;
+  border-radius: 10px;
 }
 
 .page-edit .edit-photo small {
@@ -1287,13 +1284,13 @@ body.page-edit > form {
 }
 
 .page-edit {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 .page-edit *,
 .page-edit *::before,
 .page-edit *::after {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 /* MOBILE */
@@ -1329,79 +1326,646 @@ body.page-edit > form {
 
 /* Use the available page width */
 .page-category .page-wrap {
-    width: 100%;
-    max-width: none;
-    box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
 }
 
 /* Search form */
 .page-category .category-search {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
 }
 
 .page-category .category-search input {
-    flex: 1;
-    min-width: 0;
+  flex: 1;
+  min-width: 0;
 }
 
 /* Smaller search button */
 .page-category .main .category-search .search-btn {
-    width: auto;
-    min-height: 2.3rem;
-    padding: 0.4rem 1rem;
-    font-size: 1rem;
-    margin: 0;
+  width: auto;
+  min-height: 2.3rem;
+  padding: 0.4rem 1rem;
+  font-size: 1rem;
+  margin: 0;
 }
 
 /* Category table */
 .page-category .category-table {
-    width: 100%;
-    border-collapse: collapse;
+  width: 100%;
+  border-collapse: collapse;
 }
 
 .page-category .category-table th,
 .page-category .category-table td {
-    padding: 1rem;
-    text-align: left;
+  padding: 1rem;
+  text-align: left;
 }
 
 /* Category links */
 .page-category .category-link {
-    display: block;
-    width: 100%;
-    color: inherit;
-    text-decoration: none;
-    font-weight: 600;
+  display: block;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
 }
 
 .page-category .category-table tr:has(.category-link) {
-    cursor: pointer;
+  cursor: pointer;
 }
 
 .page-category .category-table tr:has(.category-link):hover {
-    background: #f1f1f1;
+  background: #f1f1f1;
 }
 
 .page-category .other-link {
-    text-decoration: none;
-    font-weight: bold;
+  text-decoration: none;
+  font-weight: bold;
 }
 
 /* Mobile */
 @media (max-width: 600px) {
-    .page-category .category-search {
-        flex-wrap: wrap;
-    }
+  .page-category .category-search {
+    flex-wrap: wrap;
+  }
 
-    .page-category .category-search input {
-        flex-basis: 100%;
-    }
+  .page-category .category-search input {
+    flex-basis: 100%;
+  }
 }
 
+/* ==========================================================================
+    SIDEBAR ON A PHONE: THE DRAWER SLIDES IN FROM THE LEFT
+   ========================================================================== */
+@media (max-width: 991px) {
+  .layout.rail .side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: 260px;
+    max-width: 85vw;
+    margin: 0;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    box-sizing: border-box;
+    padding: 0.75rem 0.5rem;
+    background: #0b2a5b;
+    overflow-y: auto;
+    transform: translateX(-100%); /* closed: parked off-screen to the left */
+    transition: transform 0.25s ease;
+  }
 
+  .layout.rail .side.open {
+    transform: translateX(0); /* open: slides in from the left */
+    box-shadow: 4px 0 18px rgba(0, 0, 0, 0.3);
+  }
+
+  .layout.rail .main {
+    margin-left: 0;
+  }
+
+  /* the Menu row at the top of the drawer (also closes it) */
+  .layout.rail .side button.side-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    height: 3rem;
+    padding: 0 1rem;
+    margin: 0 0 0.5rem;
+    background: transparent;
+    border: 0;
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* every row: icon on the left, name beside it */
+  .layout.rail .side a.side-link:not(.side-logout),
+  .layout.rail .side a.side-cta {
+    width: 100%;
+    height: 3rem;
+    padding: 0 1rem;
+    margin: 0;
+    justify-content: flex-start;
+    gap: 0.9rem;
+    box-sizing: border-box;
+    border-radius: 0.5rem;
+  }
+
+  .layout.rail .side .side-icon {
+    display: block;
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+}
+/* ==========================================================================
+    INSERT COMPLAINT
+   ========================================================================== */
+/* Main layout */
+.page-submit .submission-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 2rem;
+  width: 100%;
+}
+
+/* Photo box */
+.page-submit .submission-photo {
+  flex: 0 0 40%;
+  min-width: 0;
+  min-height: 450px;
+  border: 2px dashed #b8c0cc;
+  border-radius: 10px;
+  background: #f7f8fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.page-submit .photo-placeholder {
+  color: #7b8491;
+  text-align: center;
+  padding: 1rem;
+}
+
+.page-submit .submission-photo img {
+  display: none;
+  width: 100%;
+  height: 100%;
+  max-height: 650px;
+  object-fit: contain;
+}
+
+/* When a photo is selected */
+.page-submit .submission-layout.has-photo .photo-placeholder {
+  display: none;
+}
+
+.page-submit .submission-layout.has-photo .submission-photo img {
+  display: block;
+}
+
+/* Form fields */
+.page-submit .submission-fields {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.page-submit .submission-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.page-submit .submission-fields input:not([type="hidden"]),
+.page-submit .submission-fields textarea {
+  display: block;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.page-submit .submission-fields textarea {
+  resize: vertical;
+}
+
+/* Actions */
+.page-submit .submission-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: auto;
+}
+
+/* Card and form width */
+.page-submit .form-wrap,
+.page-submit .submission-card,
+.page-submit .submission-card form {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .page-submit .submission-layout {
+    flex-direction: column;
+  }
+
+  .page-submit .submission-photo {
+    flex: none;
+    width: 100%;
+    min-height: 280px;
+  }
+
+  .page-submit .submission-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* White background card */
+.page-submit .submission-card {
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  padding: 2rem;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
+
+/* Card heading */
+.page-submit .submission-card h1 {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+}
+
+/* Outer wrapper */
+.page-submit .form-wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+  .page-submit .submission-card {
+    padding: 1rem;
+  }
+}
+
+.page-submit .submission-photo img,
+.page-submit .submission-photo video {
+  display: none;
+  width: 100%;
+  max-height: 650px;
+  object-fit: contain;
+}
+
+.page-submit .submission-layout.has-photo .submission-photo img,
+.page-submit .submission-layout.has-photo .submission-photo video {
+  display: block;
+}
+
+.page-submit .change-btn {
+  display: inline-block;
+  padding: 4px 10px;
+  margin-left: 8px;
+  font-size: 0.8rem;
+  text-decoration: none;
+  color: #fff;
+  background: #0b2a5b;
+  border-radius: 5px;
+  transition: background 0.2s;
+}
+
+.page-submit .change-btn:hover {
+  background: #06304a;
+}
+
+/* ==========================================================================
+    ANNOUNCEMENT
+   ========================================================================== */
+.page-announcements .page-wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.page-announcements .ann-full {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+    USER ACC
+   ========================================================================== */
+.page-account .account-wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.page-account .account-card {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.page-account .account-card h1 {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+}
+
+.page-account .account-table {
+  width: 100% !important;
+  max-width: none;
+  table-layout: fixed;
+  margin: 0;
+}
+
+.page-account .account-table th,
+.page-account .account-table td {
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.page-account .account-table th {
+  width: 36%;
+}
+
+.page-account .account-table td {
+  width: 64%;
+}
+
+/* BUTTON LAYOUT */
+.page-account .account-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.5rem;
+}
+
+.page-account .left-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-account .left-actions form {
+  margin: 0;
+}
+
+/* EDIT AND BACK */
+.page-account .edit-btn,
+.page-account .back-btn {
+  display: inline-block;
+  padding: 9px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #0d6efd;
+  color: white;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.page-account .back-btn {
+  background: #6c757d;
+}
+
+.page-account .edit-btn:hover {
+  background: #0b5ed7;
+}
+
+.page-account .back-btn:hover {
+  background: #565e64;
+}
+
+/* LOGOUT ICON */
+.page-account .logout-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: #dc3545;
+  color: white;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.page-account .logout-icon:hover {
+  background: #bb2d3b;
+}
+
+/* MOBILE */
+@media (max-width: 700px) {
+  .page-account .account-card {
+    padding: 0rem;
+  }
+
+  .page-account .account-table th,
+  .page-account .account-table td {
+    padding: 14px 10px;
+    box-sizing: border-box;
+  }
+
+  .page-account .account-table th {
+    width: 36%;
+    font-size: 0.85rem;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .page-account .account-table td {
+    width: 64%;
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .page-account .account-card h1 {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .page-account .account-table {
+    width: 100% !important;
+    min-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* ==========================================================================
+    EDIT USER ACC
+   ========================================================================== */
+.page-edit-account .edit-account-wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.page-edit-account .edit-account-card {
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  background: #fff;
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
+
+.page-edit-account .edit-account-card h2 {
+  margin-top: 0;
+}
+
+/* Full-width fields */
+.page-edit-account .form-control {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Buttons */
+.page-edit-account .edit-account-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  margin-top: 1.5rem;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .page-edit-account .edit-account-card {
+    padding: 1rem !important;
+  }
+}
+
+/* ==========================================================================
+    FEEDBACK
+   ========================================================================== */
+.page-feedback .form-wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* White card */
+.page-feedback .feedback-card {
+  border: none;
+  box-shadow: none;
+}
+
+.page-feedback .feedback-card h1 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.page-feedback .feedback-card h2 {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  font-size: 1.3rem;
+}
+
+.page-feedback .fb-ref {
+  margin-bottom: 1.5rem;
+  color: #555;
+}
+
+/* Sections */
+.page-feedback .feedback-section {
+  width: 100%;
+  margin-bottom: 1.2rem;
+}
+
+.page-feedback .feedback-section p {
+  margin-bottom: 0.7rem;
+}
+
+/* Comments */
+.page-feedback .feedback-section textarea {
+  display: block;
+  width: 100%;
+  min-height: 130px;
+  padding: 12px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+}
+
+/* Buttons */
+.page-feedback .fb-actions {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  margin-top: 1.5rem;
+}
+
+/* Horizontal radio choices */
+.page-feedback .feedback-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 25px;
+}
+
+.page-feedback .feedback-section p {
+  flex-basis: 100%;
+  margin-bottom: 5px;
+}
+
+.page-feedback .feedback-section label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  border: none;
+  white-space: nowrap;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .page-feedback .feedback-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .page-feedback .feedback-section label {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin: 0 !important;
+    padding: 3px 0;
+    line-height: 1.4;
+  }
+}
+
+/*========================================================================*/
 .page-edit .layout {
-    min-height: calc(100vh - 71px);
+  min-height: calc(100vh - 71px);
+}
+
+.page-submit .layout {
+  min-height: calc(100vh - 71px);
+}
+
+.page-announcements .layout {
+  min-height: calc(100vh - 71px);
+}
+
+.page-account .layout {
+  min-height: calc(100vh - 71px);
+}
+
+.page-edit-account .layout {
+  min-height: calc(100vh - 71px);
 }

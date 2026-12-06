@@ -1,5 +1,6 @@
 <?php 
 require_once __DIR__ . "/image_clean.php";
+require_once __DIR__ . "/video_clean.php";
 
 // Saves the photos chosen in <input type="file" name="update_photos[]" multiple>.
 function save_update_photos(PDO $pdo, int $complaintId, int $accId): string
@@ -33,6 +34,29 @@ function save_update_photos(PDO $pdo, int $complaintId, int $accId): string
 		if ($files['error'][$i] != UPLOAD_ERR_OK) {
 			$undo();
 			return "A photo upload failed. The file may be too big.";
+		}
+		// a video: checked and cut to the time limit, then saved
+		$origExt = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+		if (in_array($origExt, ['mp4', 'mov', 'webm'])) {
+			if ($files['size'][$i] > VIDEO_MAX_MB * 1024 * 1024) {
+				$undo();
+				return "Each video must be " . VIDEO_MAX_MB . " MB or smaller.";
+			}
+			if (function_exists('finfo_open') && strpos(finfo_file(finfo_open(FILEINFO_MIME_TYPE), $files['tmp_name'][$i]), 'video/') !== 0) {
+				$undo();
+				return "That file is not a real video.";
+			}
+
+			$name = uniqid('update_') . '.' . $origExt;
+			$dest = __DIR__ . '/user/uploads/' . $name;
+			$result = save_clean_video($files['tmp_name'][$i], $origExt, $dest);
+			if ($result !== true) {
+				$undo();
+				return $result;
+			}
+
+			$saved[] = [$dest, 'uploads/' . $name];
+			continue;
 		}
 		if ($files['size'][$i] > 5 * 1024 * 1024) {
 			$undo();
@@ -78,7 +102,7 @@ function get_update_photos(PDO $pdo, array $complaintIds): array
 	$complaintIds = array_map('intval', $complaintIds);
 	$marks = implode(',', array_fill(0, count($complaintIds), '?'));
 
-	$prep = $pdo->prepare("SELECT ID, complaint_id FROM complaint_update_photos WHERE complaint_id IN ($marks) ORDER BY ID");
+	$prep = $pdo->prepare("SELECT ID, complaint_id, photo_path FROM complaint_update_photos WHERE complaint_id IN ($marks) ORDER BY ID");
 	$prep->execute($complaintIds);
 
 	$grouped = [];

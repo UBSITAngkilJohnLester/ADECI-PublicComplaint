@@ -147,13 +147,20 @@ $complaints = $prep->fetchAll();
                         </div>
                     </div>
                     <?php if ($c['photo_path'] != ''): ?>
-                        <div class="c-photo">
-                            <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
-                                <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
-                            </a>
-                            <p class="meta small mb-0">Click the photo to see it bigger.</p>
-                        </div>
-                    <?php endif; ?>
+    <?php $mediaIsVideo = in_array(strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
+    <div class="c-photo">
+        <?php if ($mediaIsVideo): ?>
+            <video src="../photo.php?id=<?php echo (int) $c['ID']; ?>" controls preload="metadata" playsinline
+                style="display:block; width:100%; max-width:320px; height:auto; max-height:240px; object-fit:contain; background:#000; border-radius:.5rem;"></video>
+            <p class="meta small mb-0">Tap play to watch the video.</p>
+        <?php else: ?>
+            <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
+                <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
+            </a>
+            <p class="meta small mb-0">Click the photo to see it bigger.</p>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
                 </div>
             </div>
         <?php endforeach; ?>

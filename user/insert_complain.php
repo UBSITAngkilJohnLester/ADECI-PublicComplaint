@@ -59,7 +59,7 @@ if (isset($_POST['submit'])) {
 		} else {
 			$ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
 
-						$isVideo = in_array($ext, ['mp4', 'mov', 'webm']);
+			$isVideo = in_array($ext, ['mp4', 'mov', 'webm']);
 
 			if (!$isVideo && !in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
 				$errors[] = "Only JPG, PNG, WEBP photos or MP4, MOV, WEBM videos are allowed.";
@@ -152,72 +152,112 @@ if (isset($_POST['submit'])) {
 
 <body class="page-submit">
 	<?php include "side_start.php"; ?>
-	<div class="form-wrap">
-		<h1>COMPLAINT SUBMISSION</h1>
-		<?php foreach ($errors as $error): ?>
-			<p style="color: red;"><?php echo $error; ?></p>
-		<?php endforeach; ?>
-		<form method="POST" enctype="multipart/form-data">
-			<?php echo csrf_field(); ?>
-			<table>
-				<tr>
-					<td>Complaint Category</td>
-					<td>
-						<strong><?php echo $category; ?></strong>
-						<input type="hidden" name="category" value="<?php echo $category; ?>">
-						<a href="choose_category.php">Change</a>
-					</td>
-				</tr>
-				<tr>
-					<td>Description of Concern</td>
-					<td><textarea name="description" rows="5" required><?php echo htmlspecialchars($description); ?></textarea></td>
-				</tr>
-				<tr>
-					<td>Location Details</td>
-					<td>
-						<input type="text" name="street" value="<?php echo htmlspecialchars($street); ?>" placeholder="Purok / Sitio / Street" maxlength="100" required>
-						<input type="text" name="landmark" value="<?php echo htmlspecialchars($landmark); ?>" placeholder="Nearest landmark (optional)" maxlength="100">
-					</td>
-				</tr>
-				<tr>
-					<td>Photo or Video Evidence</td>
-					<td>
-						<input type="file" name="photo" id="photo" accept="image/*,video/*">
-						<br>
-						<small>Videos can be up to <?php echo VIDEO_MAX_SECONDS; ?> seconds. <?php echo video_tool_ok(FFMPEG_PATH) ? 'Longer videos are cut to the first ' . VIDEO_MAX_SECONDS . ' seconds.' : 'Longer videos are not accepted.'; ?></small>
-						<br>
-						<img id="preview" src="" alt="Photo preview" width="200" style="display:none; margin-top:8px;">
-						<video id="previewVideo" controls muted width="200" style="display:none; margin-top:8px;"></video>
-					</td>
-				</tr>
-				<tr>
-					<td colspan="2">
-						<button type="submit" name="submit" class="big-btn submit-btn">Submit</button>
-						<a href="choose_category.php" class="big-btn cancel-btn">Cancel</a>
-					</td>
-				</tr>
 
-			</table>
-		</form>
+	<div class="form-wrap">
+		<div class="submission-card">
+			<h1>COMPLAINT SUBMISSION</h1>
+
+			<?php foreach ($errors as $error): ?>
+				<p style="color: red;"><?php echo htmlspecialchars($error); ?></p>
+			<?php endforeach; ?>
+
+			<form method="POST" enctype="multipart/form-data">
+				<?php echo csrf_field(); ?>
+				<div class="submission-layout" id="submissionLayout">
+					<div class="submission-photo">
+						<div class="photo-placeholder" id="photoPlaceholder">
+							Photo or video preview will appear here
+						</div>
+
+						<img id="previewImage" alt="Image preview">
+
+						<video id="previewVideo" controls></video>
+					</div>
+					<div class="submission-fields">
+						<div class="submission-category">
+							<strong>Complaint Category</strong>
+							<div>
+								<strong><?php echo htmlspecialchars($category); ?></strong>
+								<input type="hidden" name="category"
+									value="<?php echo htmlspecialchars($category); ?>">
+								<a href="choose_category.php" class="change-btn">Change</a>
+							</div>
+						</div>
+						<label>
+							Description of Concern
+						</label>
+						<textarea name="description" rows="5"
+							required><?php echo htmlspecialchars($description); ?></textarea>
+						<label>
+							Street
+						</label>
+						<input type="text" name="street"
+							value="<?php echo htmlspecialchars($street); ?>"
+							placeholder="Purok / Sitio / Street"
+							maxlength="100" required>
+						<label>
+							Landmark
+						</label>
+						<input type="text" name="landmark"
+							value="<?php echo htmlspecialchars($landmark); ?>"
+							placeholder="Nearest landmark (optional)"
+							maxlength="100">
+						<label>
+							Photo or Video Evidence
+						</label>
+						<input type="file" name="photo" id="photo"
+							accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">
+						<div class="submission-actions">
+							<button type="submit" name="submit"
+								class="submit-btn">Submit</button>
+
+							<button type="button" class="cancel-btn"
+								onclick="window.location.href='choose_category.php'">
+								Cancel
+							</button>
+						</div>
+					</div>
+				</div>
+			</form>
+		</div>
 	</div>
 
+
 	<script>
-		document.getElementById('photo').addEventListener('change', function() {
-			var preview = document.getElementById('preview');
-			var previewVideo = document.getElementById('previewVideo');
-			preview.style.display = 'none';
+		const photoInput = document.getElementById('photo');
+		const previewImage = document.getElementById('previewImage');
+		const previewVideo = document.getElementById('previewVideo');
+		const layout = document.getElementById('submissionLayout');
+
+		photoInput.addEventListener('change', function() {
+			const file = this.files[0];
+
+			previewImage.style.display = 'none';
 			previewVideo.style.display = 'none';
 
-			if (this.files && this.files[0]) {
-				var url = URL.createObjectURL(this.files[0]);
-				if (this.files[0].type.indexOf('video/') === 0) {
-					previewVideo.src = url;
-					previewVideo.style.display = 'block';
-				} else {
-					preview.src = url;
-					preview.style.display = 'block';
-				}
+			previewImage.src = '';
+			previewVideo.src = '';
+
+			layout.classList.remove('has-photo');
+
+			if (!file) return;
+
+			const fileURL = URL.createObjectURL(file);
+
+			if (file.type.startsWith('image/')) {
+				previewImage.src = fileURL;
+				previewImage.style.display = 'block';
+			} else if (file.type.startsWith('video/')) {
+				previewVideo.src = fileURL;
+				previewVideo.style.display = 'block';
+			} else {
+				URL.revokeObjectURL(fileURL);
+				alert('Please select a supported image or video.');
+				this.value = '';
+				return;
 			}
+
+			layout.classList.add('has-photo');
 		});
 	</script>
 	<?php include "side_end.php"; ?>

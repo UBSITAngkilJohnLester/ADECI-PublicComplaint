@@ -33,42 +33,65 @@ $row = $prep->fetch();
     <link rel="stylesheet" href="../assets/css/user.css">
 </head>
 
-<body class="bg-secondary-subtle">
+<body class="page-account">
     <?php include "side_start.php"; ?>
+
     <div class="account-wrap">
-    <h1>Account Details</h1>
-    <table>
-        <tr>
-            <th>First Name: </th>
-            <td><?php echo htmlspecialchars($row['firstname']); ?></td>
-        </tr>
-        <tr>
-            <th>Last Name: </th>
-            <td><?php echo htmlspecialchars($row['lastname']); ?></td>
-        </tr>
-        <tr>
-            <th>Address: </th>
-            <td><?php echo htmlspecialchars($row['address']); ?></td>
-        </tr>
-        <tr>
-            <th>Contact Number: </th>
-            <td><?php echo htmlspecialchars($row['contact_number']); ?></td>
-        </tr>
-        <tr>
-            <th>Username: </th>
-            <td><?php echo htmlspecialchars($row['username']); ?></td>
-        </tr>
-        <tr>
-            <td colspan="2">
-                <form action="edit_acc.php" method="post"><button name="edit_acc">Edit</button></form>
-                <a href="index.php" class="back-btn">Back</a>
-                <a href="logout.php" class="btn btn-danger">Logout</a>
-            </td>
-        </tr>
-    </table>
+        <div class="account-card">
+            <h1>Account Details</h1>
+
+            <table class="account-table">
+                <tr>
+                    <th>First Name:</th>
+                    <td><?php echo htmlspecialchars($row['firstname']); ?></td>
+                </tr>
+                <tr>
+                    <th>Last Name:</th>
+                    <td><?php echo htmlspecialchars($row['lastname']); ?></td>
+                </tr>
+                <tr>
+                    <th>Address:</th>
+                    <td><?php echo htmlspecialchars($row['address']); ?></td>
+                </tr>
+                <tr>
+                    <th>Contact Number:</th>
+                    <td><?php echo htmlspecialchars($row['contact_number']); ?></td>
+                </tr>
+                <tr>
+                    <th>Username:</th>
+                    <td><?php echo htmlspecialchars($row['username']); ?></td>
+                </tr>
+            </table>
+
+            <div class="account-actions">
+                <div class="left-actions">
+                    <form action="edit_acc.php" method="post">
+                        <button name="edit_acc" class="edit-btn">Edit</button>
+                    </form>
+
+                    <a href="index.php" class="back-btn">Back</a>
+                </div>
+
+                <a href="logout.php" class="logout-icon" title="Logout" aria-label="Logout">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        width="22" height="22" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
     </div>
+
     <?php include "side_end.php"; ?>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+        crossorigin="anonymous"></script>
 </body>
 
 </html>

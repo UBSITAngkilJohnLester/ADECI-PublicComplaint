@@ -244,7 +244,7 @@ $rows = [
                     </div>
                 <?php endforeach; ?>
                 <div class="side-buttons">
-                    <a href="complaints.php" class="btn btn-primary btn-lg">See all complaints</a>
+                    <a href="manage_complaints.php" class="btn btn-primary btn-lg">See all complaints</a>
                     <a href="feedback.php" class="btn btn-primary btn-lg">See all feedback</a>
                 </div>
             </div>

@@ -44,87 +44,121 @@ $prep = $pdo->prepare("SELECT complaints.*, accounts.username, a.firstname AS as
 $prep->execute([":department" => $department]);
 $complaints = $prep->fetchAll();
 ?>
+
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Complaints</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
     <link rel="stylesheet" href="../assets/css/barangay.css">
-    <link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
-    <style>
-        /* text on the left, photo on the right */
-        .c-layout { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
-        .c-info { flex: 1 1 320px; min-width: 0; }
-        .c-photo { flex: 0 0 auto; max-width: 100%; text-align: center; }
-        .c-photo img { width: 240px; max-width: 100%; }
-        .photo-link { display: inline-block; cursor: zoom-in; }
-        .lightbox {
-            position: fixed; inset: 0; z-index: 2000;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            gap: 1rem; padding: 1rem;
-            background: rgba(0, 0, 0, .88); cursor: zoom-out;
-        }
-        .lightbox[hidden] { display: none; }
-        .lightbox img {
-            max-width: 96vw; max-height: 82vh; object-fit: contain;
-            background: #fff; border: 4px solid #fff; border-radius: 6px;
-        }
-        .lightbox button.lightbox-close {
-            background: #f1b600; color: #1a1a1a; border: 0;
-            font-size: 1.3rem; padding: .6rem 1.6rem;
-        }
-    </style>
+    <link rel="stylesheet" href="../assets/css/sidebar.css">
+    <link rel="stylesheet" href="../assets/css/officer.css">
+    <link rel="stylesheet" href="../assets/css/user.css">
 </head>
-<body>
-<?php require_once "sidebar.php"; ?>
-    <div class="container-fluid p-4">
 
-        <h1>Complaints</h1>
-        <p class="fs-5 mb-1"><?php echo htmlspecialchars($department); ?></p>
-        <p class="mb-3">Pending complaints are shown first. You can manage the complaints the captain assigned to you.</p>
+<body class="page-dept-complaints">
+    <?php
+    $pageWidth = 'wide';
+    require_once "sidebar.php";
+    ?>
+
+    <div class="container-fluid p-4 dept-complaints-page">
+
+        <!-- PAGE HEADER -->
+        <div>
+            <h1 class="dept-page-header">Complaints</h1>
+        </div>
 
         <?php if (count($complaints) == 0): ?>
-            <p>No complaints for this department.</p>
+            <div class="dept-empty">
+                <h4>No Complaints</h4>
+                <p>There are currently no complaints for this department.</p>
+            </div>
         <?php endif; ?>
 
+        <!-- COMPLAINT CARDS -->
         <?php foreach ($complaints as $c): ?>
-            <div class="c-card">
-                <div class="c-card-head">
+
+            <div class="dept-complaint-card">
+
+                <!-- HEADER -->
+                <div class="dept-card-header">
                     <h3><?php echo htmlspecialchars($c['category']); ?></h3>
-                    <span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($c['status']); ?></span>
-                    <?php if ($c['not_resolved'] > 0 && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
-                        <span class="badge fs-6 bg-danger">Citizen says not resolved</span>
-                    <?php endif; ?>
+
+                    <div class="dept-status">
+                        <span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>">
+                            <?php echo htmlspecialchars($c['status']); ?>
+                        </span>
+
+                        <?php if ($c['not_resolved'] > 0 && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+                            <span class="badge bg-danger fs-6">
+                                Citizen says not resolved
+                            </span>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
-                <div class="c-layout">
-                    <div class="c-info">
-                        <p class="fs-5 mt-2 mb-2"><?php echo htmlspecialchars($c['description']); ?></p>
+                <!-- DETAILS AND MEDIA -->
+                <div class="dept-card-body">
 
-                        <p class="meta"><strong>Place:</strong> <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?><?php if ($c['landmark'] != ''): ?> (near <?php echo htmlspecialchars($c['landmark']); ?>)<?php endif; ?></p>
-                        <p class="meta">
-                            <strong>Sent by:</strong> <?php echo htmlspecialchars($c['username']); ?>
-                            &nbsp;&nbsp;
-                            <strong>Date:</strong> <?php echo date("M d, Y", strtotime($c['date_submitted'])); ?>
-                        </p>
-                        <p class="meta">
-                            <strong>Priority:</strong> <?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?>
-                            &nbsp;&nbsp;
-                            <strong>Deadline:</strong>
-                            <?php if ($c['deadline'] == ''): ?>
-                                Not set
+                    <!-- MEDIA ON LEFT -->
+                    <?php if ($c['photo_path'] != ''): ?>
+                        <?php
+                        $mediaIsVideo = in_array(
+                            strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)),
+                            ['mp4', 'mov', 'webm']
+                        );
+                        ?>
+
+                        <div class="dept-media">
+                            <?php if ($mediaIsVideo): ?>
+                                <video
+                                    src="../photo.php?id=<?php echo (int) $c['ID']; ?>"
+                                    controls
+                                    preload="metadata"
+                                    playsinline>
+                                </video>
+                                <p>Tap play to watch the video.</p>
                             <?php else: ?>
-                                <?php echo date("M d, Y", strtotime($c['deadline'])); ?>
-                                <?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
-                                    <span class="badge bg-danger fs-6">Overdue</span>
-                                <?php endif; ?>
+                                <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>"
+                                    class="dept-photo-link"
+                                    title="Click to see it bigger">
+                                    <img
+                                        src="../photo.php?id=<?php echo (int) $c['ID']; ?>"
+                                        alt="Photo of the problem"
+                                        loading="lazy">
+                                </a>
+                                <p>Click the photo to see it bigger.</p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <!-- INFORMATION ON RIGHT -->
+                    <div class="dept-info">
+
+                        <p><strong>Place:</strong>
+                            <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?>
+                            <?php if ($c['landmark'] != ''): ?>
+                                (near <?php echo htmlspecialchars($c['landmark']); ?>)
                             <?php endif; ?>
                         </p>
-                        <p class="meta">
-                            <strong>Assigned to:</strong>
+
+                        <p><strong>Sent by:</strong>
+                            <?php echo htmlspecialchars($c['username']); ?>
+                        </p>
+
+                        <p><strong>Date:</strong>
+                            <?php echo date("M d, Y", strtotime($c['date_submitted'])); ?>
+                        </p>
+
+                        <p class="dept-description">
+                            <?php echo htmlspecialchars($c['description']); ?>
+                        </p>
+
+                        <p><strong>Assigned to:</strong>
                             <?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
                                 <span class="badge bg-success">Me</span>
                             <?php elseif (!empty($c['assigned_name'])): ?>
@@ -133,64 +167,92 @@ $complaints = $prep->fetchAll();
                                 <span class="badge bg-secondary">Not assigned yet</span>
                             <?php endif; ?>
                         </p>
-                        <p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
 
-                        <div class="c-actions">
-                            <?php if ($c['assigned_to'] == $_SESSION['ID'] && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
-                                <form method="post" action="manage_edit_complaints.php">
-                                    <?php echo csrf_field(); ?>
-                                    <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-                                    <button type="submit" class="btn btn-primary btn-lg">Manage</button>
-                                </form>
+                        <p>
+                            <strong>Priority:</strong>
+                            <?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?>
+
+                            &nbsp;&nbsp;
+
+                            <strong>Deadline:</strong>
+                            <?php if ($c['deadline'] == ''): ?>
+                                Not set
+                            <?php else: ?>
+                                <?php echo date("M d, Y", strtotime($c['deadline'])); ?>
+
+                                <?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+                                    <span class="badge bg-danger">Overdue</span>
+                                <?php endif; ?>
                             <?php endif; ?>
-                        </div>
+                        </p>
+
+                        <p class="dept-reference">
+                            Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?>
+                        </p>
+
                     </div>
-                    <?php if ($c['photo_path'] != ''): ?>
-    <?php $mediaIsVideo = in_array(strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
-    <div class="c-photo">
-        <?php if ($mediaIsVideo): ?>
-            <video src="../photo.php?id=<?php echo (int) $c['ID']; ?>" controls preload="metadata" playsinline
-                style="display:block; width:100%; max-width:320px; height:auto; max-height:240px; object-fit:contain; background:#000; border-radius:.5rem;"></video>
-            <p class="meta small mb-0">Tap play to watch the video.</p>
-        <?php else: ?>
-            <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
-                <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
-            </a>
-            <p class="meta small mb-0">Click the photo to see it bigger.</p>
-        <?php endif; ?>
-    </div>
-<?php endif; ?>
                 </div>
+
+                <!-- BOTTOM ACTION -->
+                <?php if ($c['assigned_to'] == $_SESSION['ID'] && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
+                    <div class="dept-card-actions">
+                        <form method="post" action="manage_edit_complaints.php">
+                            <?php echo csrf_field(); ?>
+                            <input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                Manage
+                            </button>
+                        </form>
+                    </div>
+                <?php endif; ?>
+
             </div>
+
         <?php endforeach; ?>
 
     </div>
 
+    <!-- LIGHTBOX -->
     <div class="lightbox" id="lightbox" hidden>
-        <button type="button" class="lightbox-close" id="lightboxClose">Close</button>
+        <button type="button" class="lightbox-close" id="lightboxClose">
+            Close
+        </button>
         <img id="lightboxImg" alt="Photo of the problem">
     </div>
+
     <script>
-        // click a photo to see it big; click anywhere, press Close or Esc to go back
         (function() {
             var box = document.getElementById('lightbox');
             var big = document.getElementById('lightboxImg');
+
             document.addEventListener('click', function(e) {
-                var link = e.target.closest('.photo-link');
+                var link = e.target.closest('.dept-photo-link');
+
                 if (link) {
                     e.preventDefault();
                     big.src = link.getAttribute('href');
                     box.hidden = false;
                 } else if (e.target.closest('#lightbox')) {
                     box.hidden = true;
+                    big.src = '';
                 }
             });
+
             document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') box.hidden = true;
+                if (e.key === 'Escape') {
+                    box.hidden = true;
+                    big.src = '';
+                }
             });
         })();
     </script>
-<?php require_once "sidebar_end.php"; ?>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+
+    <?php require_once "sidebar_end.php"; ?>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+        crossorigin="anonymous"></script>
 </body>
+
+
 </html>

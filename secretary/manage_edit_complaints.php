@@ -204,101 +204,16 @@ if ($canEdit && isset($_POST['update'])) {
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Update Complaint Status</title>
-
-	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+	<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
-	<style>
-		/* details on the left, photo in the free space beside them */
-		.details-layout {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 1.5rem;
-			align-items: flex-start;
-		}
-
-		.details-text {
-			flex: 1 1 260px;
-			min-width: 0;
-		}
-
-		.details-photo {
-			flex: 0 0 auto;
-			max-width: 100%;
-			text-align: center;
-		}
-
-		.details-photo img {
-			width: 260px;
-			max-width: 100%;
-		}
-
-		/* preview of the photos the officer just picked */
-		.preview-row {
-			display: flex;
-			flex-wrap: wrap;
-			gap: .75rem;
-			margin-top: .75rem;
-		}
-
-		.preview-row .photo-link img {
-			width: 140px;
-			height: 105px;
-			object-fit: cover;
-			border: 2px solid #d9d2c0;
-			border-radius: .5rem;
-		}
-
-		.photo-link {
-			display: inline-block;
-			cursor: zoom-in;
-		}
-
-		.lightbox {
-			position: fixed;
-			inset: 0;
-			z-index: 2000;
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-			gap: 1rem;
-			padding: 1rem;
-			background: rgba(0, 0, 0, .88);
-			cursor: zoom-out;
-		}
-
-		.lightbox[hidden] {
-			display: none;
-		}
-
-		.lightbox img {
-			max-width: 96vw;
-			max-height: 82vh;
-			object-fit: contain;
-			background: #fff;
-			border: 4px solid #fff;
-			border-radius: 6px;
-		}
-
-		.lightbox button.lightbox-close {
-			background: #f1b600 !important;
-			color: #1a1a1a !important;
-			border: 0;
-			font-size: 1.3rem;
-			padding: .6rem 1.6rem;
-		}
-
-		.lightbox button.lightbox-close:hover {
-			background: #0b2a5c !important;
-			color: #fff !important;
-		}
-	</style>
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/officer.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
 
 <body>
-	<?php require_once "sidebar.php"; ?>
-
+	<?php $pageWidth = 'wide';
+	require_once "sidebar.php"; ?>
 	<div class="container-fluid p-4">
 		<h1>Update Complaint Status</h1>
 
@@ -311,38 +226,63 @@ if ($canEdit && isset($_POST['update'])) {
 
 			<!-- [DESIGN 7] Complaint details (read-only) in a card -->
 			<div class="col-12 mb-4">
-				<div class="card shadow-sm p-3 h-100">
-					<h4 class="mb-3">Complaint Details</h4>
+				<div class="card shadow-sm p-3 update-details-card">
+
+					<div class="details-header">
+						<h3><?php echo htmlspecialchars($row['category']); ?></h3>
+
+						<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
+							<?php echo htmlspecialchars($row['status']); ?>
+						</span>
+					</div>
 					<div class="details-layout">
-						<div class="details-text">
-							<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
-							<p class="mb-2"><strong>Department:</strong> <?php echo htmlspecialchars($row['department']); ?></p>
-							<p class="mb-2"><strong>Category:</strong> <?php echo htmlspecialchars($row['category']); ?></p>
-							<p class="mb-2"><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
-							<p class="mb-2"><strong>Address:</strong> <?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?></p>
-							<p class="mb-2"><strong>Date sent:</strong> <?php echo date("M d, Y", strtotime($row['date_submitted'])); ?></p>
-							<p class="mb-0">
-								<strong>Current Status:</strong>
-								<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
-									<?php echo htmlspecialchars($row['status']); ?>
-								</span>
-							</p>
-						</div>
 						<?php if ($row['photo_path'] != ''): ?>
-							<?php $mediaIsVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
+							<?php
+							$mediaIsVideo = in_array(
+								strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)),
+								['mp4', 'mov', 'webm']
+							);
+							?>
 							<div class="details-photo">
 								<?php if ($mediaIsVideo): ?>
-									<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" controls preload="metadata" playsinline
-										style="display:block; width:260px; max-width:100%; height:auto; max-height:240px; object-fit:contain; background:#000; border-radius:.5rem;"></video>
+									<video
+										src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+										controls
+										preload="metadata"
+										playsinline>
+									</video>
 									<p class="small mb-0">Tap play to watch the video.</p>
 								<?php else: ?>
-									<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
-										<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
+									<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+										class="photo-link"
+										title="Click to see it bigger">
+										<img
+											src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+											alt="Photo of the problem"
+											loading="lazy">
 									</a>
 									<p class="small mb-0">Click the photo to see it bigger.</p>
 								<?php endif; ?>
 							</div>
 						<?php endif; ?>
+						<div class="details-text">
+							<p>
+								<strong>Reference No.:</strong>
+								<?php echo htmlspecialchars($row['reference_no']); ?>
+							</p>
+							<p>
+								<strong>Department:</strong>
+								<?php echo htmlspecialchars($row['department']); ?>
+							</p>
+							<p>
+								<strong>Address:</strong>
+								<?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?>
+							</p>
+							<div class="details-description">
+								<strong>Description</strong>
+								<p><?php echo htmlspecialchars($row['description']); ?></p>
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -353,84 +293,63 @@ if ($canEdit && isset($_POST['update'])) {
 					<h4 class="mb-3">Update</h4>
 					<form method="post" enctype="multipart/form-data">
 						<?php echo csrf_field(); ?>
-						<input type="hidden" name="complaint_id" value="<?php echo (int) $id; ?>">
+						<div class="mb-3">
+							<label for="status" class="form-label fw-bold">Status</label>
+							<select name="status" id="status" class="form-select form-select-lg">
+								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected';
+														else echo 'disabled hidden'; ?>>Pending</option>
+								<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
+								<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
+								<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
+								<option value="Rejected" <?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>Rejected</option>
+							</select>
+						</div>
 
-						<?php if (!$canEdit): ?>
-							<div class="alert alert-warning">
-								This complaint is closed. Only the captain can reopen it.
-							</div>
-						<?php endif; ?>
+						<div class="mb-3">
+							<label for="priority" class="form-label fw-bold">Priority</label>
+							<select name="priority" id="priority" class="form-select form-select-lg">
+								<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>Not set</option>
+								<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>Low</option>
+								<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>Medium</option>
+								<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>High</option>
+							</select>
+						</div>
 
-						<?php if (!$isOwnDept): ?>
-							<div class="alert alert-info">This complaint belongs to <?php echo htmlspecialchars($row['department']); ?>. You can only assign an officer.</div>
-						<?php endif; ?>
+						<div class="mb-4">
+							<label for="deadline" class="form-label fw-bold">Deadline</label>
+							<!-- [SECURITY 6] htmlspecialchars on the deadline -->
+							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+						</div>
 
-						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
+						<div class="mb-3">
+							<label for="assigned_to" class="form-label fw-bold">Assigned To</label>
+							<select name="assigned_to" id="assigned_to" class="form-select form-select-lg">
+								<option value="">Not assigned</option>
+								<?php foreach ($officers as $o): ?>
+									<option value="<?php echo (int)$o['ID']; ?>" <?php if ($row['assigned_to'] == $o['ID']) echo 'selected'; ?>>
+										<?php echo htmlspecialchars($o['firstname'] . ' ' . $o['lastname']); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+						</div>
 
-							<?php if ($isOwnDept): ?>
-								<div class="mb-3">
-									<label for="status" class="form-label fw-bold">Status</label>
-									<select name="status" id="status" class="form-select form-select-lg">
-										<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected';
-																else echo 'disabled hidden'; ?>>Pending</option>
-										<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
-										<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
-										<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
-										<option value="Rejected" <?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>Rejected</option>
-									</select>
-								</div>
+						<div class="mb-4">
+							<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
+							<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+							<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
+						</div>
 
-								<div class="mb-3">
-									<label for="priority" class="form-label fw-bold">Priority</label>
-									<select name="priority" id="priority" class="form-select form-select-lg">
-										<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>Not set</option>
-										<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>Low</option>
-										<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>Medium</option>
-										<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>High</option>
-									</select>
-								</div>
-
-								<div class="mb-4">
-									<label for="deadline" class="form-label fw-bold">Deadline</label>
-									<!-- [SECURITY 6] htmlspecialchars on the deadline -->
-									<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
-								</div>
-							<?php endif; ?>
-
-							<?php if (!$isOwnDept): ?>
-								<div class="mb-3">
-									<label for="assigned_to" class="form-label fw-bold">Assigned To</label>
-									<select name="assigned_to" id="assigned_to" class="form-select form-select-lg">
-										<option value="">Not assigned</option>
-										<?php foreach ($officers as $o): ?>
-											<?php $isBusy = ($o['open_count'] >= $maxOpen && $row['assigned_to'] != $o['ID']); ?>
-											<option value="<?php echo (int)$o['ID']; ?>" <?php if ($row['assigned_to'] == $o['ID']) echo 'selected'; ?> <?php if ($isBusy) echo 'disabled'; ?>>
-												<?php echo htmlspecialchars($o['firstname'] . ' ' . $o['lastname']); ?><?php if ($isBusy) echo ' (BUSY)'; ?>
-											</option>
-										<?php endforeach; ?>
-									</select>
-								</div>
-							<?php endif; ?>
-
-							<?php if ($isOwnDept): ?>
-								<div class="mb-4">
-									<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
-									<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
-									<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
-								</div>
-								<div class="mb-4">
-									<label for="update_photos" class="form-label fw-bold">Add Photos or a Video (optional)</label>
-									<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp,video/*" multiple>
-								<div class="form-text">Up to 3 files. Photos 5 MB each, videos <?php echo VIDEO_MAX_MB; ?> MB and <?php echo VIDEO_MAX_SECONDS; ?> seconds at most. The resident will see them.</div>									<div class="preview-row" id="previewRow"></div>
-								</div>
-							<?php endif; ?>
-							<div class="d-flex flex-wrap gap-2">
-								<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
-								<a href="manage_complaints.php" class="btn btn-warning btn-lg">Cancel</a>
-							</div>
-						</fieldset>
-
-
+						<div class="mb-4">
+							<label for="update_photos" class="form-label fw-bold">Add Photos or a Video (optional)</label>
+							<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp,video/*" multiple>
+							<div class="form-text">Up to 3 files. Photos 5 MB each, videos <?php echo VIDEO_MAX_MB; ?> MB and <?php echo VIDEO_MAX_SECONDS; ?> seconds at most. The resident will see them.</div>
+							<div class="preview-row" id="previewRow"></div>
+						</div>
+						<!-- [DESIGN 9] Big buttons -->
+						<div class="d-flex flex-wrap gap-2">
+							<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
+							<a href="manage_complaints.php?department=<?php echo urlencode($row['department']); ?>" class="btn btn-warning btn-lg">Cancel</a>
+						</div>
 					</form>
 				</div>
 			</div>

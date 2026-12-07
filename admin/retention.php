@@ -26,7 +26,7 @@ $cutoff = date("Y-m-d H:i:s", strtotime("-" . RETENTION_MONTHS . " months"));
 
 function old_complaints($pdo, $cutoff)
 {
-	$prep = $pdo->prepare("SELECT ID, reference_no, category, status, photo_path,
+	$prep = $pdo->prepare("SELECT ID, reference_no, category, department, status, photo_path,
 			COALESCE(date_resolved, date_responded, date_submitted) AS closed_at
 		FROM complaints
 		WHERE status IN ('Resolved', 'Rejected')
@@ -49,6 +49,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_old'])) {
 	if ($ids) {
 		$pdo->beginTransaction();
 		try {
+			$log = $pdo->prepare("INSERT INTO deletion_log (reference_no, category, department, status, deleted_by, reason)
+				VALUES (?, ?, ?, ?, ?, 'retention')");
+			foreach ($old as $c) {
+				$log->execute([$c['reference_no'], $c['category'], $c['department'], $c['status'], $_SESSION['ID']]);
+			}
 			foreach (array_chunk($ids, 200) as $chunk) {
 				$marks = implode(',', array_fill(0, count($chunk), '?'));
 				// feedback first, because it belongs to the complaint

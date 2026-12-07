@@ -32,8 +32,7 @@ csrf_check();
 
 $id = (int) $_POST['delete_id'];
 
-// finds the complaint and makes sure it's the resident's own and still pending
-$select = "SELECT photo_path FROM complaints WHERE ID = :id AND acc_id = :accId AND status = 'Pending'";
+$select = "SELECT photo_path, reference_no, category, department, status FROM complaints WHERE ID = :id AND acc_id = :accId AND status = 'Pending'";
 $prep = $pdo->prepare($select);
 $prep->execute([
 	":id"    => $id,
@@ -51,7 +50,18 @@ if ($complaint) {
 	]);
 
 	// deletes the photo only if the complaint was really deleted
-	if ($del->rowCount() === 1) {
+		if ($del->rowCount() === 1) {
+		// keep a record that it was deleted (no personal details)
+		$log = $pdo->prepare("INSERT INTO deletion_log (reference_no, category, department, status, deleted_by, reason)
+			VALUES (:ref, :cat, :dept, :status, :me, 'resident')");
+		$log->execute([
+			":ref"    => $complaint['reference_no'],
+			":cat"    => $complaint['category'],
+			":dept"   => $complaint['department'],
+			":status" => $complaint['status'],
+			":me"     => $_SESSION['ID']
+		]);
+
 		delete_update_photos($pdo, $id);
 
 		if ($complaint['photo_path'] != '') {

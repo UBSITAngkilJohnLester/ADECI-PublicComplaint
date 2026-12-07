@@ -28,8 +28,13 @@ $allowedRoles = [
 ];
 
 $prep = $pdo->prepare("SELECT 1 FROM accounts WHERE status = 'barangay_captain' LIMIT 1");
+
 $prep->execute();
 $captainExists = (bool) $prep->fetchColumn();
+
+$prep = $pdo->prepare("SELECT 1 FROM accounts WHERE status = 'secretary' LIMIT 1");
+$prep->execute();
+$secretaryExists = (bool) $prep->fetchColumn();
 
 $message = "";
 $wrongcontact = "";
@@ -90,9 +95,13 @@ if (isset($_POST['register'])) {
 		$status = "";
 	} elseif ($status === 'barangay_captain' && $captainExists) {
 		$invalidstatus = true;
-		$wrongstatus = "A Barangay Captain account already exists. Edit that account instead of creating a new one.";
-		$status = "";
-	}
+			$wrongstatus = "A Barangay Captain account already exists. Edit that account instead of creating a new one.";
+			$status = "";
+		} elseif ($status === 'secretary' && $secretaryExists) {
+			$invalidstatus = true;
+			$wrongstatus = "A Barangay Secretary account already exists. Edit that account instead of creating a new one.";
+			$status = "";
+		}
 
 	if (!$usernameexist && !$invalidcontact && !$contactexist && !$invalidstatus) {
 		$sql2 = "INSERT INTO accounts(firstname, lastname, username, password, contact_number, address, status) VALUES(?,?,?,?,?,?,?)";
@@ -187,7 +196,7 @@ if (isset($_POST['register'])) {
 						<select class="form-select" name="status" id="status" required>
 							<option value="" disabled <?php echo $status === '' ? 'selected' : '' ?>>Choose a status</option>
 							<?php foreach ($allowedRoles as $value => $label) {
-								$taken = ($value === 'barangay_captain' && $captainExists); ?>
+								$taken = (($value === 'barangay_captain' && $captainExists) || ($value === 'secretary' && $secretaryExists)); ?>
 								<option value="<?php echo $value ?>" <?php echo $status === $value ? 'selected' : '' ?> <?php echo $taken ? 'disabled' : '' ?>>
 									<?php echo htmlspecialchars($label) . ($taken ? ' (already assigned)' : '') ?>
 								</option>

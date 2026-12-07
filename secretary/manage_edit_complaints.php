@@ -65,20 +65,22 @@ $isOwnDept = ($row['department'] == $myDepartment);
 
 $error = "";
 
-// officers who can be assigned (matches the complaint's department)
 $roleFor = [
 	'Katarungang Pambarangay' => 'secretary',
 	'Health and Sanitation'   => 'health_officer',
 	'Environment'             => 'environment_officer'
 ];
-$prep = $pdo->prepare("SELECT ID, firstname, lastname FROM accounts WHERE status = ?");
+$maxOpen = 7;
+$prep = $pdo->prepare("SELECT accounts.ID, accounts.firstname, accounts.lastname,
+		(SELECT COUNT(*) FROM complaints
+		 WHERE complaints.assigned_to = accounts.ID
+		 AND complaints.status NOT IN ('Resolved', 'Rejected')) AS open_count
+	FROM accounts WHERE accounts.status = ?");
 $prep->execute([$roleFor[$row['department']] ?? '']);
 $officers = $prep->fetchAll();
 
-// Resolved and Rejected are closed: officers can no longer change them
 $isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
 
-// the secretary can change any open complaint of her department (no assignment needed)
 $canEdit = !$isClosed;
 
 // Save when the Update button is pressed.
@@ -95,6 +97,14 @@ if ($canEdit && isset($_POST['update'])) {
 	if (!$isOwnDept) {
 		$assigned = $_POST['assigned_to'] ?? '';
 		$assigned = in_array($assigned, array_column($officers, 'ID')) ? (int)$assigned : null;
+
+		foreach ($officers as $o) {
+			if ($o['ID'] == $assigned && $o['open_count'] >= $maxOpen && $row['assigned_to'] != $assigned) {
+				header("location:manage_edit_complaints.php");
+				exit();
+			}
+		}
+
 		$pdo->prepare("UPDATE complaints SET assigned_to = :a, last_update = NOW() WHERE ID = :id")
 			->execute([':a' => $assigned, ':id' => $id]);
 		unset($_SESSION['manage_id']);
@@ -393,8 +403,9 @@ if ($canEdit && isset($_POST['update'])) {
 									<select name="assigned_to" id="assigned_to" class="form-select form-select-lg">
 										<option value="">Not assigned</option>
 										<?php foreach ($officers as $o): ?>
-											<option value="<?php echo (int)$o['ID']; ?>" <?php if ($row['assigned_to'] == $o['ID']) echo 'selected'; ?>>
-												<?php echo htmlspecialchars($o['firstname'] . ' ' . $o['lastname']); ?>
+											<?php $isBusy = ($o['open_count'] >= $maxOpen && $row['assigned_to'] != $o['ID']); ?>
+											<option value="<?php echo (int)$o['ID']; ?>" <?php if ($row['assigned_to'] == $o['ID']) echo 'selected'; ?> <?php if ($isBusy) echo 'disabled'; ?>>
+												<?php echo htmlspecialchars($o['firstname'] . ' ' . $o['lastname']); ?><?php if ($isBusy) echo ' (BUSY)'; ?>
 											</option>
 										<?php endforeach; ?>
 									</select>

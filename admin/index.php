@@ -208,6 +208,7 @@ foreach ($roleResults as $r) {
 						<li class="nav-item"><a class="nav-link" href="manage_accounts.php">Manage Accounts</a></li>
 						<li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
 						<li class="nav-item"><a class="nav-link" href="retention.php">Complaint Deletion</a></li>
+						<li class="nav-item"><a class="nav-link" href="recycle_bin.php">Recycle Bin</a></li>
 						<li class="nav-item ms-md-auto"><a class="nav-link ms-auto" href="logout.php">Logout</a></li>
 					</ul>
 				</div>

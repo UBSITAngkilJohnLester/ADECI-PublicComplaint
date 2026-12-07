@@ -2,6 +2,7 @@
 session_start();
 require_once "../dbconn.php";
 require_once "../csrf.php";
+require_once "../update_photos.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -38,7 +39,7 @@ function old_complaints($pdo, $cutoff)
 
 $message = '';
 
-// The admin pressed the delete button
+// The admin pressed the button: move the old complaints to the Recycle Bin
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_old'])) {
 	csrf_check();
 
@@ -49,36 +50,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_old'])) {
 	if ($ids) {
 		$pdo->beginTransaction();
 		try {
+			$getComplaint = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
+			$getFeedback  = $pdo->prepare("SELECT * FROM feedback WHERE complaint_id = ?");
+			$getPhotos    = $pdo->prepare("SELECT * FROM complaint_update_photos WHERE complaint_id = ?");
+
+			$toBin = $pdo->prepare("INSERT INTO recycle_bin
+				(reference_no, category, department, status, reason, complaint_data, feedback_data, photos_data, deleted_by)
+				VALUES (?, ?, ?, ?, 'retention', ?, ?, ?, ?)");
 			$log = $pdo->prepare("INSERT INTO deletion_log (reference_no, category, department, status, deleted_by, reason)
 				VALUES (?, ?, ?, ?, ?, 'retention')");
-			foreach ($old as $c) {
-				$log->execute([$c['reference_no'], $c['category'], $c['department'], $c['status'], $_SESSION['ID']]);
-			}
-			foreach (array_chunk($ids, 200) as $chunk) {
-				$marks = implode(',', array_fill(0, count($chunk), '?'));
-				// feedback first, because it belongs to the complaint
-				$pdo->prepare("DELETE FROM feedback WHERE complaint_id IN ($marks)")->execute($chunk);
-				$pdo->prepare("DELETE FROM complaints WHERE ID IN ($marks) AND status IN ('Resolved', 'Rejected')")->execute($chunk);
+
+			$delFeedback  = $pdo->prepare("DELETE FROM feedback WHERE complaint_id = ?");
+			$delPhotos    = $pdo->prepare("DELETE FROM complaint_update_photos WHERE complaint_id = ?");
+			$delComplaint = $pdo->prepare("DELETE FROM complaints WHERE ID = ? AND status IN ('Resolved', 'Rejected')");
+
+			foreach ($ids as $id) {
+				$getComplaint->execute([$id]);
+				$complaint = $getComplaint->fetch();
+				$getFeedback->execute([$id]);
+				$feedback = $getFeedback->fetchAll();
+				$getPhotos->execute([$id]);
+				$photos = $getPhotos->fetchAll();
+
+				// everything about the complaint is packed in the bin, so it can be put back as it was
+				$toBin->execute([
+					$complaint['reference_no'],
+					$complaint['category'],
+					$complaint['department'],
+					$complaint['status'],
+					json_encode($complaint, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+					json_encode($feedback, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+					json_encode($photos, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+					$_SESSION['ID']
+				]);
+				$log->execute([$complaint['reference_no'], $complaint['category'], $complaint['department'], $complaint['status'], $_SESSION['ID']]);
+
+				// feedback and officer photos first, because they belong to the complaint
+				$delFeedback->execute([$id]);
+				$delPhotos->execute([$id]);
+				$delComplaint->execute([$id]);
 			}
 			$pdo->commit();
+
+			// the photo and video files stay where they are until the bin is emptied
+			$message = count($ids) . " old complaint" . (count($ids) > 1 ? "s were" : " was") . " moved to the Recycle Bin.";
 		} catch (Exception $e) {
 			$pdo->rollBack();
-			$message = "Something went wrong. Nothing was deleted.";
-			$ids = [];
-		}
-
-		// delete the photo files only after the database part succeeded
-		if ($ids) {
-			foreach ($old as $c) {
-				if ($c['photo_path'] != '') {
-					// basename() keeps it inside the uploads folder
-					$file = __DIR__ . '/../user/uploads/' . basename($c['photo_path']);
-					if (is_file($file)) {
-						unlink($file);
-					}
-				}
-			}
-			$message = count($ids) . " old complaint" . (count($ids) > 1 ? "s were" : " was") . " deleted.";
+			$message = "Something went wrong. Nothing was moved.";
 		}
 	}
 }
@@ -121,6 +139,7 @@ $old = old_complaints($pdo, $cutoff);
 						<li class="nav-item"><a class="nav-link" href="manage_accounts.php">Manage Accounts</a></li>
 						<li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
 						<li class="nav-item"><a class="nav-link active" href="retention.php">Complaint Deletion</a></li>
+						<li class="nav-item"><a class="nav-link" href="recycle_bin.php">Recycle Bin</a></li>
 						<li class="nav-item ms-md-auto"><a class="nav-link ms-auto" href="logout.php">Logout</a></li>
 					</ul>
 				</div>

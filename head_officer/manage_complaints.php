@@ -66,96 +66,16 @@ if ($department == "") {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Manage Complaints</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
-
-	<style>
-		html {
-			font-size: 112.5%;
-		}
-
-		/* "Back to departments": a tiny bit smaller than the other big buttons */
-		.main a.btn.back-dept {
-			min-height: 3.1rem;
-			padding: .65rem 1.65rem;
-			font-size: 1.25rem;
-		}
-
-		.c-split {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 1.25rem;
-			align-items: flex-start;
-		}
-
-		.c-info {
-			flex: 1 1 320px;
-			min-width: 0;
-		}
-
-		.c-photo {
-			flex: 0 0 240px;
-			max-width: 100%;
-			text-align: center;
-		}
-
-		.c-photo img {
-			width: 100%;
-		}
-
-		.photo-link {
-			display: inline-block;
-			cursor: zoom-in;
-		}
-
-		.lightbox {
-			position: fixed;
-			inset: 0;
-			z-index: 2000;
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-			gap: 1rem;
-			padding: 1rem;
-			background: rgba(0, 0, 0, .88);
-			cursor: zoom-out;
-		}
-
-		.lightbox[hidden] {
-			display: none;
-		}
-
-		.lightbox img {
-			max-width: 96vw;
-			max-height: 82vh;
-			object-fit: contain;
-			background: #fff;
-			border: 4px solid #fff;
-			border-radius: 6px;
-		}
-
-		.lightbox button.lightbox-close {
-			background: #f1b600 !important;
-			color: #1a1a1a !important;
-			border: 2px solid #f1b600 !important;
-			font-size: 1.3rem;
-			padding: .6rem 1.6rem;
-			cursor: pointer;
-		}
-
-		.lightbox button.lightbox-close:hover {
-			background: #0b2a5b !important;
-			border-color: #0b2a5b !important;
-			color: #fff !important;
-		}
-	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/officer.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
 
 <body>
-	<?php require_once "sidebar.php"; ?>
+	<?php $pageWidth = 'wide';
+	require_once "sidebar.php"; ?>
 	<div class="container-fluid p-4">
-
 		<h1>Manage Complaints</h1>
 
 		<?php if ($department == ""): ?>
@@ -193,68 +113,118 @@ if ($department == "") {
 
 			<?php foreach ($complaints as $c): ?>
 				<div class="c-card">
+
+					<!-- CATEGORY AND STATUS -->
 					<div class="c-card-head">
 						<h3><?php echo htmlspecialchars($c['category']); ?></h3>
-						<span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($c['status']); ?></span>
+
+						<span class="badge fs-6 <?php echo $badge[$c['status']] ?? 'bg-secondary'; ?>">
+							<?php echo htmlspecialchars($c['status']); ?>
+						</span>
 					</div>
 
+					<!-- COMPLAINT CONTENT -->
 					<div class="c-split">
-						<div class="c-info">
-							<p class="fs-5 mt-2 mb-2"><?php echo htmlspecialchars($c['description']); ?></p>
 
-							<p class="meta"><strong>Place:</strong> <?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?><?php if ($c['landmark'] != ''): ?> (near <?php echo htmlspecialchars($c['landmark']); ?>)<?php endif; ?></p>
-							<p class="meta"><strong>Sent by:</strong> <?php echo htmlspecialchars($c['username']); ?></p>
-							<p class="meta"><strong>Date:</strong> <?php echo date("M d, Y", strtotime($c['date_submitted'])); ?></p>
+						<!-- PHOTO / VIDEO -->
+						<?php if ($c['photo_path'] != ''): ?>
+							<?php
+							$mediaIsVideo = in_array(
+								strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)),
+								['mp4', 'mov', 'webm']
+							);
+							?>
+
+							<div class="c-photo">
+								<?php if ($mediaIsVideo): ?>
+									<video
+										src="../photo.php?id=<?php echo (int) $c['ID']; ?>"
+										controls
+										preload="metadata"
+										playsinline>
+									</video>
+									<p class="meta small">Tap play to watch the video.</p>
+
+								<?php else: ?>
+									<a href="../photo.php?id=<?php echo (int) $c['ID']; ?>"
+										class="photo-link"
+										title="Click to see it bigger">
+										<img
+											src="../photo.php?id=<?php echo (int) $c['ID']; ?>"
+											alt="Photo of the problem"
+											loading="lazy">
+									</a>
+									<p class="meta small">Click the photo to see it bigger.</p>
+								<?php endif; ?>
+							</div>
+						<?php endif; ?>
+						<!-- COMPLAINT INFORMATION -->
+						<div class="c-info">
+							<p class="meta">
+								<strong>Place:</strong>
+								<?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?>
+								<?php if ($c['landmark'] != ''): ?>
+									(near <?php echo htmlspecialchars($c['landmark']); ?>)
+								<?php endif; ?>
+							</p>
+							<p class="meta">
+								<strong>Sent by:</strong>
+								<?php echo htmlspecialchars($c['username']); ?>
+							</p>
+							<p class="meta">
+								<strong>Date:</strong>
+								<?php echo date("M d, Y", strtotime($c['date_submitted'])); ?>
+							</p>
+							<p class="fs-5 mt-3 mb-3">
+								<?php echo nl2br(htmlspecialchars($c['description'])); ?>
+							</p>
 							<p class="meta">
 								<strong>Assigned to:</strong>
+
 								<?php if ($c['assigned_to'] == $_SESSION['ID']): ?>
 									<span class="badge bg-success">Me</span>
+
 								<?php elseif ($c['assigned_to'] == '' && $c['department'] == 'Katarungang Pambarangay'): ?>
 									<?php echo htmlspecialchars($c['secretary_name'] ?? 'Secretary'); ?>
+
 								<?php elseif ($c['assigned_to'] == ''): ?>
 									<span class="badge bg-secondary">Not assigned yet</span>
+
 								<?php else: ?>
 									<?php echo htmlspecialchars($c['assigned_name']); ?>
 								<?php endif; ?>
 							</p>
 							<p class="meta">
-								<strong>Priority:</strong> <?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?>
+								<strong>Priority:</strong>
+								<?php echo $c['priority'] == '' ? 'Not set' : htmlspecialchars($c['priority']); ?>
+
 								&nbsp;&nbsp;
+
 								<strong>Deadline:</strong>
+
 								<?php if ($c['deadline'] == ''): ?>
 									Not set
 								<?php else: ?>
 									<?php echo date("M d, Y", strtotime($c['deadline'])); ?>
+
 									<?php if ($c['deadline'] < date("Y-m-d") && $c['status'] != 'Resolved' && $c['status'] != 'Rejected'): ?>
 										<span class="badge bg-danger fs-6">Overdue</span>
 									<?php endif; ?>
 								<?php endif; ?>
 							</p>
-							<p class="meta small">Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?></p>
 
-							<div class="c-actions">
-								<form method="post" action="manage_edit_complaints.php">
-									<input type="hidden" name="manage_id" value="<?php echo $c['ID']; ?>">
-									<button type="submit" class="btn btn-primary btn-lg">Manage</button>
-								</form>
-							</div>
+							<p class="meta small">
+								Reference No.: <?php echo htmlspecialchars($c['reference_no']); ?>
+							</p>
+
 						</div>
-
-						<?php if ($c['photo_path'] != ''): ?>
-    <?php $mediaIsVideo = in_array(strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
-    <div class="c-photo">
-        <?php if ($mediaIsVideo): ?>
-            <video src="../photo.php?id=<?php echo (int) $c['ID']; ?>" controls preload="metadata" playsinline
-                style="display:block; width:100%; max-width:320px; height:auto; max-height:240px; object-fit:contain; background:#000; border-radius:.5rem;"></video>
-            <p class="meta small mb-0">Tap play to watch the video.</p>
-        <?php else: ?>
-            <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="photo-link" title="Click to see it bigger">
-                <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
-            </a>
-            <p class="meta small mb-0">Click the photo to see it bigger.</p>
-        <?php endif; ?>
-    </div>
-<?php endif; ?>
+					</div>
+					<!-- ACTIONS -->
+					<div class="c-actions">
+						<form method="post" action="manage_edit_complaints.php">
+							<input type="hidden" name="manage_id" value="<?php echo (int) $c['ID']; ?>">
+							<button type="submit" class="btn btn-primary">Manage</button>
+						</form>
 					</div>
 				</div>
 			<?php endforeach; ?>

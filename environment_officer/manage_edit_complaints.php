@@ -169,95 +169,10 @@ if ($canEdit && isset($_POST['update'])) {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Update Complaint Status</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
-
 	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
-	<style>
-		/* details on the left, photo in the free space beside them */
-		.details-layout {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 1.5rem;
-			align-items: flex-start;
-		}
-
-		.details-text {
-			flex: 1 1 260px;
-			min-width: 0;
-		}
-
-		.details-photo {
-			flex: 0 0 auto;
-			max-width: 100%;
-			text-align: center;
-		}
-
-		.details-photo img {
-			width: 260px;
-			max-width: 100%;
-		}
-
-		.photo-link {
-			display: inline-block;
-			cursor: zoom-in;
-		}
-
-		.lightbox {
-			position: fixed;
-			inset: 0;
-			z-index: 2000;
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-			gap: 1rem;
-			padding: 1rem;
-			background: rgba(0, 0, 0, .88);
-			cursor: zoom-out;
-		}
-
-		.lightbox[hidden] {
-			display: none;
-		}
-
-		.lightbox img {
-			max-width: 96vw;
-			max-height: 82vh;
-			object-fit: contain;
-			background: #fff;
-			border: 4px solid #fff;
-			border-radius: 6px;
-		}
-
-		.lightbox button.lightbox-close {
-			background: #f1b600 !important;
-			color: #1a1a1a !important;
-			border: 0;
-			font-size: 1.3rem;
-			padding: .6rem 1.6rem;
-		}
-
-		.lightbox button.lightbox-close:hover {
-			background: #0b2a5b !important;
-			color: #fff !important;
-		}
-
-		/* preview of the photos the officer just picked */
-		.preview-row {
-			display: flex;
-			flex-wrap: wrap;
-			gap: .75rem;
-			margin-top: .75rem;
-		}
-
-		.preview-row .photo-link img {
-			width: 140px;
-			height: 105px;
-			object-fit: cover;
-			border: 2px solid #d9d2c0;
-			border-radius: .5rem;
-		}
-	</style>
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/officer.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
 <style>
 	html {

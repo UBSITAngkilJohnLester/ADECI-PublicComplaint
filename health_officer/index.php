@@ -94,74 +94,47 @@ $rows = [
     ['Rejected', $counts['Rejected'], 'var(--red, #b3261e)']
 ];
 ?>
+
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
     <link rel="stylesheet" href="../assets/css/barangay.css">
-    <link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
-    <style>
-        /* use the whole width of the screen (the shared .wide class stops at 1200px) */
-        .page-wrap.wide { max-width: none; }
-
-        /* 3 columns: Complaints summary (left) | Feedback + Latest complaints | Category (right) */
-        .dash-grid { display: grid; grid-template-columns: 400px minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-        .dash-side { grid-column: 1; grid-row: 1; }
-        .dash-mid { grid-column: 2; grid-row: 1; }
-        .dash-cat { grid-column: 3; grid-row: 1; }
-        .dash-cat, .dash-mid { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
-        .dash-grid .card { margin-bottom: 0; }
-
-        /* one row per status: label on the left, number on the right, colored edge */
-        .side-stat {
-            display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-            padding: .6rem 1rem; margin-bottom: .6rem;
-            background: #f8f6f0; border-left: 6px solid var(--navy);
-            border-radius: 8px;
-        }
-        .side-stat span { font-size: 1.15rem; font-weight: 600; color: var(--navy); }
-        .side-stat strong { font-size: 1.9rem; line-height: 1; color: var(--navy); }
-        .side-buttons { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-        .side-buttons .btn { display: flex; width: fit-content; margin-bottom: .7rem; }
-
-        @media (max-width: 1500px) {
-            .dash-grid { grid-template-columns: 380px minmax(0, 1fr); }
-            .dash-side { grid-column: 1; grid-row: 1 / span 2; }
-            .dash-mid { grid-column: 2; grid-row: 1; }
-            .dash-cat { grid-column: 2; grid-row: 2; }
-        }
-        @media (max-width: 1100px) {
-            .dash-grid { grid-template-columns: minmax(0, 1fr); }
-            .dash-side, .dash-mid, .dash-cat { grid-column: 1; grid-row: auto; }
-            .dash-side { order: -1; } /* on small screens the numbers come first */
-            .dash-cat { order: 1; }
-        }
-    </style>
+    <link rel="stylesheet" href="../assets/css/sidebar.css">
+    <link rel="stylesheet" href="../assets/css/officer.css">
+    <link rel="stylesheet" href="../assets/css/user.css">
 </head>
-<body>
-<?php $pageWidth = 'wide'; require_once "sidebar.php"; ?>
-    <div class="container-fluid p-4">
 
-        <h1>Dashboard</h1>
+<body>
+    <?php $pageWidth = 'wide';
+    require_once "sidebar.php"; ?>
+    <div class="container-fluid p-4 dashboard-page">
+        <div>
+            <h1 class="dashboard-header">Dashboard</h1>
+        </div>
 
         <?php if (count($notResolved) > 0): ?>
             <div class="alert alert-danger mb-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <strong>Citizen says not resolved: <?php echo count($notResolved); ?> complaint<?php echo count($notResolved) > 1 ? 's were' : ' was'; ?> reopened</strong>
-                    <a href="complaints.php" class="btn btn-danger btn-sm">Go to Complaints</a>
+                    <a href="manage_complaints.php" class="btn btn-danger btn-sm">Go to Manage</a>
                 </div>
-                <table class="table table-sm table-bordered bg-white mb-0 text-center">
+
+                <table class="table table-sm table-bordered bg-white mb-0">
                     <tr>
                         <th>Reference No.</th>
+                        <th>Department</th>
                         <th>Category</th>
                         <th>Reported</th>
                     </tr>
                     <?php foreach ($notResolved as $n): ?>
                         <tr>
                             <td><?php echo htmlspecialchars($n['reference_no']); ?></td>
+                            <td><?php echo htmlspecialchars($n['department']); ?></td>
                             <td><?php echo htmlspecialchars($n['category']); ?></td>
                             <td><?php echo date("M d, Y", strtotime($n['date_submitted'])); ?></td>
                         </tr>
@@ -250,7 +223,8 @@ $rows = [
 
         </div>
     </div>
-<?php require_once "sidebar_end.php"; ?>
+    <?php require_once "sidebar_end.php"; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
+
 </html>

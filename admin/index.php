@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 require_once "../dbconn.php";
@@ -122,12 +121,11 @@ foreach ($roleResults as $r) {
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Admin Dashboard</title>
-
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 	<link rel="stylesheet" href="../assets/css/admin.css">
-
 	<style>
 		.dashboard-overview {
 			display: grid;
@@ -182,41 +180,66 @@ foreach ($roleResults as $r) {
 				grid-template-columns: minmax(0, 1fr);
 			}
 		}
+
+		.main>.page-wrap.wide {
+			width: 100%;
+			max-width: none;
+			margin: 0;
+			box-sizing: border-box;
+		}
+
+		.page-wrap.wide>.container-fluid {
+			width: 100%;
+			max-width: none;
+		}
+
+		.admin-dashboard {
+			width: 100%;
+			max-width: none;
+			box-sizing: border-box;
+		}
+
+		/* Overview cards */
+		.dashboard-overview {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 1.25rem;
+			align-items: stretch;
+			width: 100%;
+		}
+
+		.dashboard-overview>.card {
+			width: 100%;
+			min-width: 0;
+			height: 100%;
+			margin-bottom: 0;
+		}
+
+		/* Recently Added Accounts */
+		.admin-dashboard>.card {
+			width: 100%;
+		}
+
+		/* Smaller View All Accounts button */
+		.view-accounts-btn {
+			padding: .35rem .75rem !important;
+			font-size: .85rem !important;
+		}
+
+		@media (max-width: 900px) {
+			.dashboard-overview {
+				grid-template-columns: minmax(0, 1fr);
+			}
+		}
 	</style>
 </head>
 
 <body>
-
-	<nav class="navbar navbar-expand-md">
-		<div class="container-fluid">
-			<span class="navbar-brand">Barangay Camp 7</span>
-
-			<button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideMenu" aria-controls="sideMenu" aria-label="Open menu">
-				<span class="navbar-toggler-icon"></span>
-			</button>
-
-			<div class="offcanvas offcanvas-start" tabindex="-1" id="sideMenu" aria-labelledby="sideMenuLabel">
-				<div class="offcanvas-header">
-					<h5 class="offcanvas-title" id="sideMenuLabel">Menu</h5>
-					<button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-				</div>
-
-				<div class="offcanvas-body">
-					<ul class="navbar-nav flex-grow-1 align-items-md-center gap-md-3">
-						<li class="nav-item"><a class="nav-link active" href="index.php">Dashboard</a></li>
-						<li class="nav-item"><a class="nav-link" href="activity_logs.php">Activity Logs</a></li>
-						<li class="nav-item"><a class="nav-link" href="manage_accounts.php">Manage Accounts</a></li>
-						<li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
-						<li class="nav-item"><a class="nav-link" href="retention.php">Complaint Deletion</a></li>
-						<li class="nav-item"><a class="nav-link" href="recycle_bin.php">Recycle Bin</a></li>
-						<li class="nav-item ms-md-auto"><a class="nav-link ms-auto" href="logout.php">Logout</a></li>
-					</ul>
-				</div>
-			</div>
-		</div>
-	</nav>
-
-	<div class="container-fluid p-4">
+	<?php
+	$pageWidth = 'wide';
+	require_once "admin_sidebar.php";
+	?>
+	<div class="container-fluid p-4 admin-dashboard">
 
 		<?php if ($pendingCount > 0) { ?>
 			<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
@@ -243,7 +266,6 @@ foreach ($roleResults as $r) {
 
 		<h2 class="mb-3">Account Overview</h2>
 
-		<!-- Both overview cards share ONE grid container -->
 		<div class="dashboard-overview mb-4">
 
 			<!-- Accounts Summary -->
@@ -257,13 +279,15 @@ foreach ($roleResults as $r) {
 					</div>
 				<?php } ?>
 
-				<div class="mb-3 p-3 d-flex gap-2">
-				<a href="manage_accounts.php?action=add" class="btn btn-primary">+ Add Account</a>
-    			
-    			<a href="manage_accounts.php" class="btn btn-primary">
-        		Manage Accounts</a>
-				</div>
+				<div class="mb-3 p-3 d-flex flex-wrap gap-2">
+					<a href="manage_accounts.php?action=add" class="btn btn-primary">
+						+ Add Account
+					</a>
 
+					<a href="manage_accounts.php" class="btn btn-primary">
+						Manage Accounts
+					</a>
+				</div>
 			</div>
 
 			<!-- Account Breakdown by Role -->
@@ -277,9 +301,7 @@ foreach ($roleResults as $r) {
 					</div>
 				<?php } ?>
 			</div>
-		</div>
 
-		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 		</div>
 
 		<div class="table-responsive">
@@ -302,59 +324,69 @@ foreach ($roleResults as $r) {
 			</table>
 		</div>
 
-	<div class="card p-3">
-	    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-	        <h3 class="mt-0 mb-0">Recently Added Accounts</h3>
-	        <a href="manage_accounts.php" class="btn btn-primary btn-sm">
-	            View All Accounts
-	        </a>
-	    </div>
+		<div class="card p-3">
+			<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+				<h3 class="mt-0 mb-0">Recently Added Accounts</h3>
+				<a href="manage_accounts.php" class="btn btn-primary view-accounts-btn">
+					View All Accounts
+				</a>
+			</div>
 
-	    <div class="table-responsive">
-	        <table class="table table-striped table-hover align-middle">
-	            <thead>
-	                <tr>
-	                    <th>Account ID</th>
-	                    <th>Username</th>
-	                    <th>Role</th>
-	                    <th>Status</th>
-	                </tr>
-	            </thead>
+			<div class="table-responsive">
+				<table class="table table-striped table-hover align-middle table-stack">
+					<thead>
+						<tr>
+							<th>Account ID</th>
+							<th>Username</th>
+							<th>Role</th>
+							<th>Status</th>
+						</tr>
+					</thead>
 
-	            <tbody>
-	                <?php if (!$recentAccounts) { ?>
-	                    <tr>
-	                        <td colspan="4" class="text-center text-muted py-4">
-	                            No accounts found.
-	                        </td>
-	                    </tr>
-	                <?php } ?>
+					<tbody>
+						<?php if (!$recentAccounts) { ?>
+							<tr>
+								<td colspan="4" class="text-center text-muted py-4">
+									No accounts found.
+								</td>
+							</tr>
+						<?php } ?>
 
-	                <?php foreach ($recentAccounts as $row) {
-	                    $badge = $badges[$row['status']] ?? 'bg-secondary';
-	                    $label = ucwords(str_replace('_', ' ', $row['status']));
-	                ?>
-	                    <tr>
-	                        <td><?php echo htmlspecialchars($row['ID']); ?></td>
-	                        <td><?php echo htmlspecialchars($row['username']); ?></td>
-	                        <td><?php echo htmlspecialchars($label); ?></td>
-	                        <td>
-	                            <span class="badge <?php echo $badge; ?>">
-	                                <?php echo htmlspecialchars($row['status']); ?>
-	                            </span>
-	                        </td>
-	                    </tr>
-	                <?php } ?>
-	            </tbody>
-	        </table>
-	    </div>
+						<?php foreach ($recentAccounts as $row) {
+							$badge = $badges[$row['status']] ?? 'bg-secondary';
+							$label = ucwords(str_replace('_', ' ', $row['status']));
+						?>
+							<tr>
+								<td data-label="Account ID">
+									<?php echo htmlspecialchars($row['ID']); ?>
+								</td>
+
+								<td data-label="Username">
+									<?php echo htmlspecialchars($row['username']); ?>
+								</td>
+
+								<td data-label="Role">
+									<?php echo htmlspecialchars($label); ?>
+								</td>
+
+								<td data-label="Status">
+									<span class="badge <?php echo $badge; ?>">
+										<?php echo htmlspecialchars($label); ?>
+									</span>
+								</td>
+							</tr>
+						<?php } ?>
+					</tbody>
+				</table>
+			</div>
+		</div>
+
+
+
 	</div>
-
-
-
-	</div>
-
+	<?php require_once "admin_sidebar_end.php"; ?>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IE0hB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 
 </body>
+
 </html>

@@ -210,65 +210,14 @@ $fb = $prep->fetch();
 	<title>Reports and Analytics</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
-	<style>
-		/* summary panel on the right, tables on the left */
-		.report-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.5rem; align-items: start; }
-		.report-main { grid-column: 1; grid-row: 1; }
-		.report-summary { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; background: #fff; border: 1px solid var(--line); border-top: 5px solid var(--navy); border-radius: 10px; box-shadow: var(--shadow); padding: 1rem 1.25rem; }
-		.sum-item { display: flex; flex-direction: column; padding: .85rem 0; border-bottom: 1px solid var(--line-soft); }
-		.sum-item:last-child { border-bottom: 0; }
-		.sum-label { font-size: 1.1rem; font-weight: 600; color: var(--navy); }
-		.sum-value { font-family: var(--font-heading); font-size: 2.3rem; font-weight: 900; line-height: 1.25; color: var(--navy); }
-		.sum-note { font-size: 1rem; color: var(--muted); }
-		@media (max-width: 1199px) {
-			.report-layout { display: block; }
-			.report-summary { position: static; margin-bottom: 1.5rem; }
-		}
-
-		h2.no-accent { border-left: 0 !important; padding-left: 0 !important; }
-		h2.no-accent::before,
-		h2.no-accent::after { display: none !important; content: none !important; }
-
-		/* ---- Print / Save as PDF ---- */
-		.print-frame { display: none; }
-
-		@media print {
-			/* margin 0 also removes the browser's own header/footer (page title + web address) */
-			@page { margin: 0; }
-			html, body { background: #fff !important; }
-			body { margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: economy; print-color-adjust: economy; }
-			.layout, .topbar, .backdrop { display: none !important; }
-
-			/* page frame built from divs (not a <table>) so the site theme cannot style it.
-			   The head/foot groups repeat on every page and act as the page margins. */
-			body > .print-frame { display: table !important; width: 100%; margin: 0 !important; }
-			.pf-head { display: table-header-group; }
-			.pf-body { display: table-row-group; }
-			.pf-foot { display: table-footer-group; }
-			.frame-space { height: 14mm; }
-
-			/* the printed report: plain black and white, !important so the site theme cannot leak in */
-			.report { padding: 0 16mm; font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.35; }
-			.report, .report * { color: #000 !important; background: none !important; box-shadow: none !important; }
-			.report-head { text-align: center; margin-bottom: 4mm; padding-bottom: 3mm; border-bottom: 2px solid #000; }
-			.report-head .org { font-size: 11pt; letter-spacing: 1px; }
-			.report-head .title { font-size: 17pt; font-weight: bold; margin: 1mm 0 2mm; }
-			.report-head .meta { font-size: 9.5pt; }
-			.report .section { break-inside: avoid; }
-			.report h3 { font-family: inherit !important; font-size: 11.5pt !important; font-weight: bold !important; margin: 4mm 0 2mm !important; padding: 0 !important; border: 0 !important; }
-			.report table.rt { width: 100% !important; max-width: none !important; margin: 0 0 2mm !important; border: 0 !important; border-radius: 0 !important; border-collapse: collapse !important; border-spacing: 0 !important; }
-			.report table.rt th, .report table.rt td { font-family: inherit !important; border: 1px solid #555 !important; padding: 1px 6px !important; font-size: 10pt !important; font-weight: normal !important; letter-spacing: 0 !important; text-transform: none !important; white-space: normal !important; text-align: left !important; vertical-align: top !important; }
-			.report table.rt th { font-weight: bold !important; }
-			.report table.rt .num { text-align: right !important; }
-			.signature { margin-top: 8mm; width: 70mm; break-inside: avoid; }
-			.signature .line { border-top: 1px solid #000; padding-top: 1mm; }
-		}
-	</style>
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/officer.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
 
 <body>
-<?php $pageWidth = 'wide'; require_once "sidebar.php"; ?>
+	<?php $pageWidth = 'wide';
+	require_once "sidebar.php"; ?>
 
 	<div class="container-fluid p-4">
 		<h1>Reports and Analytics</h1>
@@ -310,7 +259,7 @@ $fb = $prep->fetch();
 		<script>
 			function toggleCustomDates() {
 				var show = document.getElementById('period').value == 'custom';
-				document.querySelectorAll('.custom-dates').forEach(function (el) {
+				document.querySelectorAll('.custom-dates').forEach(function(el) {
 					el.style.display = show ? '' : 'none';
 				});
 			}
@@ -318,154 +267,156 @@ $fb = $prep->fetch();
 		</script>
 
 		<div class="screen-only">
-		<p class="text-muted mb-3">Showing: <?php echo htmlspecialchars($periodLabel); ?> | <?php echo htmlspecialchars($deptLabel); ?></p>
+			<p class="text-muted mb-3">Showing: <?php echo htmlspecialchars($periodLabel); ?> | <?php echo htmlspecialchars($deptLabel); ?></p>
 
-		<div class="report-layout">
-		<aside class="report-summary">
-			<h3 class="mt-0 mb-1">Summary</h3>
-			<div class="sum-item">
-				<span class="sum-label">Total complaints</span>
-				<span class="sum-value"><?php echo $summary['total']; ?></span>
-			</div>
-			<div class="sum-item">
-				<span class="sum-label">Resolved</span>
-				<span class="sum-value"><?php echo $summary['resolved']; ?></span>
-				<span class="sum-note"><?php echo $summaryRate === null ? '-' : $summaryRate . '% resolution rate'; ?></span>
-			</div>
-			<div class="sum-item">
-				<span class="sum-label">Average response time</span>
-				<span class="sum-value"><?php echo formatHours($overall); ?></span>
-			</div>
-			<div class="sum-item">
-				<span class="sum-label">Average resolution time</span>
-				<span class="sum-value"><?php echo formatHours($summary['avg_resolution']); ?></span>
-			</div>
-		</aside>
+			<div class="report-layout">
+				<aside class="report-summary">
+					<h3 class="mt-0 mb-1">Summary</h3>
+					<div class="sum-item">
+						<span class="sum-label">Total complaints</span>
+						<span class="sum-value"><?php echo $summary['total']; ?></span>
+					</div>
+					<div class="sum-item">
+						<span class="sum-label">Resolved</span>
+						<span class="sum-value"><?php echo $summary['resolved']; ?></span>
+						<span class="sum-note"><?php echo $summaryRate === null ? '-' : $summaryRate . '% resolution rate'; ?></span>
+					</div>
+					<div class="sum-item">
+						<span class="sum-label">Average response time</span>
+						<span class="sum-value"><?php echo formatHours($overall); ?></span>
+					</div>
+					<div class="sum-item">
+						<span class="sum-label">Average resolution time</span>
+						<span class="sum-value"><?php echo formatHours($summary['avg_resolution']); ?></span>
+					</div>
+				</aside>
 
-		<div class="report-main">
+				<div class="report-main">
 
-		<!-- Resolution rate by department -->
-		<h3 class="mb-3">Resolution Rate by Department</h3>
-		<div class="mb-4">
-			<table class="table table-striped table-hover table-bordered text-center">
-				<tr>
-					<th>Department</th>
-					<th>Total Complaints</th>
-					<th>Resolved</th>
-					<th>Resolution Rate</th>
-				</tr>
-				<?php if (count($rates) == 0): ?>
-					<tr>
-						<td colspan="4">No departments yet.</td>
-					</tr>
-				<?php endif; ?>
-				<?php foreach ($rates as $r): ?>
-					<tr>
-						<td><?php echo htmlspecialchars($r['department']); ?></td>
-						<td><?php echo $r['total']; ?></td>
-						<td><?php echo $r['resolved']; ?></td>
-						<td><?php echo $r['rate'] === null ? '-' : $r['rate'] . '%'; ?></td>
-					</tr>
-				<?php endforeach; ?>
-			</table>
-		</div>
+					<!-- Resolution rate by department -->
+					<h3 class="mb-3">Resolution Rate by Department</h3>
+					<div class="mb-4">
+						<table class="table table-striped table-hover table-bordered text-center">
+							<tr>
+								<th>Department</th>
+								<th>Total Complaints</th>
+								<th>Resolved</th>
+								<th>Resolution Rate</th>
+							</tr>
+							<?php if (count($rates) == 0): ?>
+								<tr>
+									<td colspan="4">No departments yet.</td>
+								</tr>
+							<?php endif; ?>
+							<?php foreach ($rates as $r): ?>
+								<tr>
+									<td><?php echo htmlspecialchars($r['department']); ?></td>
+									<td><?php echo $r['total']; ?></td>
+									<td><?php echo $r['resolved']; ?></td>
+									<td><?php echo $r['rate'] === null ? '-' : $r['rate'] . '%'; ?></td>
+								</tr>
+							<?php endforeach; ?>
+						</table>
+					</div>
 
-		<!-- Average response time by department -->
-		<h3 class="mb-3">Average Response Time</h3>
-		<?php if (!$hasResponse): ?>
-			<div class="alert alert-warning">
-				Not available yet. This needs Task 6.1 (the complaints column that records when staff first respond).
-				Once it is added, set <code>$responseColumn</code> at the top of this file to its name.
+					<!-- Average response time by department -->
+					<h3 class="mb-3">Average Response Time</h3>
+					<?php if (!$hasResponse): ?>
+						<div class="alert alert-warning">
+							Not available yet. This needs Task 6.1 (the complaints column that records when staff first respond).
+							Once it is added, set <code>$responseColumn</code> at the top of this file to its name.
+						</div>
+					<?php else: ?>
+						<div class="mb-4">
+							<table class="table table-striped table-hover table-bordered text-center">
+								<tr>
+									<th>Department</th>
+									<th>Complaints Responded To</th>
+									<th>Average Response Time</th>
+								</tr>
+								<?php foreach ($responses as $r): ?>
+									<tr>
+										<td><?php echo htmlspecialchars($r['department']); ?></td>
+										<td><?php echo $r['answered']; ?></td>
+										<td><?php echo $r['hrs'] === null ? '-' : $r['hrs'] . ' hours'; ?></td>
+									</tr>
+								<?php endforeach; ?>
+							</table>
+						</div>
+					<?php endif; ?>
+
+					<!-- Complaints by category -->
+					<h3 class="mb-3 mt-5">Complaints by Category</h3>
+					<div class="mb-4">
+						<table class="table table-striped table-hover table-bordered text-center">
+							<tr>
+								<th>Category</th>
+								<th>Department</th>
+								<th>Complaints</th>
+								<th>Share</th>
+							</tr>
+							<?php if (count($categories) == 0): ?>
+								<tr>
+									<td colspan="4">No complaints for this filter.</td>
+								</tr>
+							<?php endif; ?>
+							<?php foreach ($categories as $cat): ?>
+								<tr>
+									<td><?php echo htmlspecialchars($cat['category']); ?></td>
+									<td><?php echo htmlspecialchars($cat['department']); ?></td>
+									<td><?php echo $cat['total']; ?></td>
+									<td><?php echo round(100 * $cat['total'] / $summary['total'], 1); ?>%</td>
+								</tr>
+							<?php endforeach; ?>
+						</table>
+					</div>
+
+					<!-- Citizen feedback -->
+					<h3 class="mb-3 mt-5">Citizen Feedback</h3>
+					<div class="mb-4">
+						<table class="table table-striped table-bordered">
+							<tr>
+								<th>Total Feedback Received</th>
+								<td class="text-center"><?php echo $fb['total']; ?></td>
+							</tr>
+							<tr>
+								<th>Overall Satisfaction (out of 5)</th>
+								<td class="text-center"><?php echo $fb['overall'] ?? '-'; ?></td>
+							</tr>
+							<tr>
+								<th>Timeliness</th>
+								<td class="text-center"><?php echo $fb['timeliness'] ?? '-'; ?></td>
+							</tr>
+							<tr>
+								<th>Professionalism</th>
+								<td class="text-center"><?php echo $fb['professionalism'] ?? '-'; ?></td>
+							</tr>
+							<tr>
+								<th>Communication</th>
+								<td class="text-center"><?php echo $fb['communication'] ?? '-'; ?></td>
+							</tr>
+							<tr>
+								<th>Marked as resolved: Yes</th>
+								<td class="text-center"><?php echo $fb['resolved_yes']; ?></td>
+							</tr>
+							<tr>
+								<th>Marked as resolved: No</th>
+								<td class="text-center"><?php echo $fb['resolved_no']; ?></td>
+							</tr>
+						</table>
+					</div>
+				</div>
 			</div>
-		<?php else: ?>
-			<div class="mb-4">
-				<table class="table table-striped table-hover table-bordered text-center">
-					<tr>
-						<th>Department</th>
-						<th>Complaints Responded To</th>
-						<th>Average Response Time</th>
-					</tr>
-					<?php foreach ($responses as $r): ?>
-						<tr>
-							<td><?php echo htmlspecialchars($r['department']); ?></td>
-							<td><?php echo $r['answered']; ?></td>
-							<td><?php echo $r['hrs'] === null ? '-' : $r['hrs'] . ' hours'; ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</table>
-			</div>
-		<?php endif; ?>
-
-		<!-- Complaints by category -->
-		<h3 class="mb-3 mt-5">Complaints by Category</h3>
-		<div class="mb-4">
-			<table class="table table-striped table-hover table-bordered text-center">
-				<tr>
-					<th>Category</th>
-					<th>Department</th>
-					<th>Complaints</th>
-					<th>Share</th>
-				</tr>
-				<?php if (count($categories) == 0): ?>
-					<tr>
-						<td colspan="4">No complaints for this filter.</td>
-					</tr>
-				<?php endif; ?>
-				<?php foreach ($categories as $cat): ?>
-					<tr>
-						<td><?php echo htmlspecialchars($cat['category']); ?></td>
-						<td><?php echo htmlspecialchars($cat['department']); ?></td>
-						<td><?php echo $cat['total']; ?></td>
-						<td><?php echo round(100 * $cat['total'] / $summary['total'], 1); ?>%</td>
-					</tr>
-				<?php endforeach; ?>
-			</table>
-		</div>
-
-		<!-- Citizen feedback -->
-		<h3 class="mb-3 mt-5">Citizen Feedback</h3>
-		<div class="mb-4">
-			<table class="table table-striped table-bordered">
-				<tr>
-					<th>Total Feedback Received</th>
-					<td class="text-center"><?php echo $fb['total']; ?></td>
-				</tr>
-				<tr>
-					<th>Overall Satisfaction (out of 5)</th>
-					<td class="text-center"><?php echo $fb['overall'] ?? '-'; ?></td>
-				</tr>
-				<tr>
-					<th>Timeliness</th>
-					<td class="text-center"><?php echo $fb['timeliness'] ?? '-'; ?></td>
-				</tr>
-				<tr>
-					<th>Professionalism</th>
-					<td class="text-center"><?php echo $fb['professionalism'] ?? '-'; ?></td>
-				</tr>
-				<tr>
-					<th>Communication</th>
-					<td class="text-center"><?php echo $fb['communication'] ?? '-'; ?></td>
-				</tr>
-				<tr>
-					<th>Marked as resolved: Yes</th>
-					<td class="text-center"><?php echo $fb['resolved_yes']; ?></td>
-				</tr>
-				<tr>
-					<th>Marked as resolved: No</th>
-					<td class="text-center"><?php echo $fb['resolved_no']; ?></td>
-				</tr>
-			</table>
-		</div>
-		</div>
-		</div>
 		</div>
 	</div>
 
 	<!-- ===== PRINT VERSION: plain black-and-white report, only visible when printing ===== -->
-<?php require_once "sidebar_end.php"; ?>
+	<?php require_once "sidebar_end.php"; ?>
 
 	<div class="print-frame">
-		<div class="pf-head"><div class="frame-space"></div></div>
+		<div class="pf-head">
+			<div class="frame-space"></div>
+		</div>
 		<div class="pf-body">
 			<div class="report">
 
@@ -592,16 +543,18 @@ $fb = $prep->fetch();
 
 			</div>
 		</div>
-		<div class="pf-foot"><div class="frame-space"></div></div>
+		<div class="pf-foot">
+			<div class="frame-space"></div>
+		</div>
 	</div>
 
 	<script>
 		// the browser uses the page title as the default PDF file name
 		var originalTitle = document.title;
-		window.addEventListener('beforeprint', function () {
+		window.addEventListener('beforeprint', function() {
 			document.title = <?php echo json_encode($fileTitle); ?>;
 		});
-		window.addEventListener('afterprint', function () {
+		window.addEventListener('afterprint', function() {
 			document.title = originalTitle;
 		});
 	</script>

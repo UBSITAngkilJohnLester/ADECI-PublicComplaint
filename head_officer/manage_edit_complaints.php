@@ -170,107 +170,16 @@ if (isset($_POST['update'])) {
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Update Complaint Status</title>
-
-	<!-- [DESIGN 2] Bootswatch theme (same link as the other pages) -->
 	<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
-
-	<!-- [DESIGN 3] Bigger text for easier reading -->
-	<style>
-		html {
-			font-size: 112.5%;
-		}
-
-		/* details on the left, photo in the free space beside them */
-		.details-layout {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 1.5rem;
-			align-items: flex-start;
-		}
-
-		.details-text {
-			flex: 1 1 260px;
-			min-width: 0;
-		}
-
-		.details-photo {
-			flex: 0 0 auto;
-			max-width: 100%;
-			text-align: center;
-		}
-
-		.details-photo img {
-			width: 260px;
-			max-width: 100%;
-		}
-
-		.photo-link {
-			display: inline-block;
-			cursor: zoom-in;
-		}
-
-		.lightbox {
-			position: fixed;
-			inset: 0;
-			z-index: 2000;
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-			gap: 1rem;
-			padding: 1rem;
-			background: rgba(0, 0, 0, .88);
-			cursor: zoom-out;
-		}
-
-		.lightbox[hidden] {
-			display: none;
-		}
-
-		.lightbox img {
-			max-width: 96vw;
-			max-height: 82vh;
-			object-fit: contain;
-			background: #fff;
-			border: 4px solid #fff;
-			border-radius: 6px;
-		}
-
-		.lightbox button.lightbox-close {
-			background: #f1b600 !important;
-			color: #1a1a1a !important;
-			border: 0;
-			font-size: 1.3rem;
-			padding: .6rem 1.6rem;
-		}
-
-		.lightbox button.lightbox-close:hover {
-			background: #0b2a5b !important;
-			color: #fff !important;
-		}
-
-		/* preview of the photos the officer just picked */
-		.preview-row {
-			display: flex;
-			flex-wrap: wrap;
-			gap: .75rem;
-			margin-top: .75rem;
-		}
-
-		.preview-row .photo-link img {
-			width: 140px;
-			height: 105px;
-			object-fit: cover;
-			border: 2px solid #d9d2c0;
-			border-radius: .5rem;
-		}
-	</style>
 	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<link rel="stylesheet" href="../assets/css/sidebar.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sidebar.css'); ?>">
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/officer.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
 
 <body>
-	<?php require_once "sidebar.php"; ?>
+	<?php $pageWidth = 'wide';
+	require_once "sidebar.php"; ?>
 	<div class="container-fluid p-4">
 		<h1>Update Complaint Status</h1>
 
@@ -283,37 +192,63 @@ if (isset($_POST['update'])) {
 
 			<!-- [DESIGN 7] Complaint details (read-only) in a card -->
 			<div class="col-12 mb-4">
-				<div class="card shadow-sm p-3 h-100">
-					<h4 class="mb-3">Complaint Details</h4>
+				<div class="card shadow-sm p-3 update-details-card">
+
+					<div class="details-header">
+						<h3><?php echo htmlspecialchars($row['category']); ?></h3>
+
+						<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
+							<?php echo htmlspecialchars($row['status']); ?>
+						</span>
+					</div>
 					<div class="details-layout">
-						<div class="details-text">
-							<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
-							<p class="mb-2"><strong>Department:</strong> <?php echo htmlspecialchars($row['department']); ?></p>
-							<p class="mb-2"><strong>Category:</strong> <?php echo htmlspecialchars($row['category']); ?></p>
-							<p class="mb-2"><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
-							<p class="mb-2"><strong>Address:</strong> <?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?></p>
-							<p class="mb-0">
-								<strong>Current Status:</strong>
-								<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
-									<?php echo htmlspecialchars($row['status']); ?>
-								</span>
-							</p>
-						</div>
 						<?php if ($row['photo_path'] != ''): ?>
-							<?php $mediaIsVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
+							<?php
+							$mediaIsVideo = in_array(
+								strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)),
+								['mp4', 'mov', 'webm']
+							);
+							?>
 							<div class="details-photo">
 								<?php if ($mediaIsVideo): ?>
-									<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" controls preload="metadata" playsinline
-										style="display:block; width:260px; max-width:100%; height:auto; max-height:240px; object-fit:contain; background:#000; border-radius:.5rem;"></video>
+									<video
+										src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+										controls
+										preload="metadata"
+										playsinline>
+									</video>
 									<p class="small mb-0">Tap play to watch the video.</p>
 								<?php else: ?>
-									<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
-										<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
+									<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+										class="photo-link"
+										title="Click to see it bigger">
+										<img
+											src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+											alt="Photo of the problem"
+											loading="lazy">
 									</a>
 									<p class="small mb-0">Click the photo to see it bigger.</p>
 								<?php endif; ?>
 							</div>
 						<?php endif; ?>
+						<div class="details-text">
+							<p>
+								<strong>Reference No.:</strong>
+								<?php echo htmlspecialchars($row['reference_no']); ?>
+							</p>
+							<p>
+								<strong>Department:</strong>
+								<?php echo htmlspecialchars($row['department']); ?>
+							</p>
+							<p>
+								<strong>Address:</strong>
+								<?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?>
+							</p>
+							<div class="details-description">
+								<strong>Description</strong>
+								<p><?php echo htmlspecialchars($row['description']); ?></p>
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>

@@ -89,13 +89,12 @@ if (isset($_POST['edit'])) {
 </head>
 
 <body class="page-edit-account">
-    <?php 
+    <?php
     $active = 'account';
     include "side_start.php"; ?>
-
+    <h1>Edit Details</h1>
     <div class="edit-account-wrap">
         <div class="card edit-account-card p-4">
-
             <?php if (!empty($message)) { ?>
                 <div class="alert alert-warning alert-dismissible fade show" role="alert">
                     <?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?>
@@ -110,7 +109,6 @@ if (isset($_POST['edit'])) {
                 </div>
             <?php } ?>
 
-            <h2 class="mb-4">Edit Details</h2>
 
             <form method="post">
                 <?php echo csrf_field(); ?>
@@ -166,7 +164,7 @@ if (isset($_POST['edit'])) {
                         Save Changes
                     </button>
 
-                    <a href="index.php" class="btn btn-warning">
+                    <a href="acc.php" class="btn btn-warning">
                         Cancel
                     </a>
                 </div>

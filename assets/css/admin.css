@@ -1,134 +1,188 @@
 .navbar-brand {
-	font-family: var(--font-heading);
-	font-weight: 700;
-	font-size: 1.05rem;
-	color: #fff;
-	padding: .7rem 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #fff;
+  padding: 0.7rem 0;
 }
 
 .navbar-brand:hover {
-	color: var(--gold);
+  color: var(--gold);
 }
 
 .navbar button.navbar-toggler {
-	background: transparent !important;
-	border: 1.5px solid var(--gold) !important;
-	padding: .3rem .6rem !important;
-	box-shadow: none;
+  background: transparent !important;
+  border: 1.5px solid var(--gold) !important;
+  padding: 0.3rem 0.6rem !important;
+  box-shadow: none;
 }
 
 .navbar-toggler-icon {
-	filter: invert(1);
+  filter: invert(1);
 }
 
 .navbar .nav-link.active {
-	color: var(--gold);
-	border-bottom-color: var(--gold);
+  color: var(--gold);
+  border-bottom-color: var(--gold);
 }
 
 /* hamburger + sidebar header only on phones/tablets */
 @media (min-width: 768px) {
-	.navbar button.navbar-toggler,
-	.navbar .offcanvas-header {
-		display: none !important;
-	}
+  .navbar button.navbar-toggler,
+  .navbar .offcanvas-header {
+    display: none !important;
+  }
 }
 
 /* ---- sidebar (offcanvas) on small screens ---- */
 .offcanvas {
-	--bs-offcanvas-bg: var(--navy);
-	--bs-offcanvas-color: #fff;
-	--bs-offcanvas-width: 270px;
-	border-right: 4px solid var(--gold);
+  --bs-offcanvas-bg: var(--navy);
+  --bs-offcanvas-color: #fff;
+  --bs-offcanvas-width: 270px;
+  border-right: 4px solid var(--gold);
 }
 
 .offcanvas-title {
-	font-family: var(--font-heading);
-	color: #fff;
-	font-size: 1.05rem;
+  font-family: var(--font-heading);
+  color: #fff;
+  font-size: 1.05rem;
 }
 
 @media (max-width: 767.98px) {
-	.offcanvas .navbar-nav {
-		gap: 0;
-	}
+  .offcanvas .navbar-nav {
+    gap: 0;
+  }
 
-	.offcanvas .nav-link {
-		display: block;
-		padding: .9rem .25rem;
-		margin-bottom: 0;
-		border-bottom: 1px solid rgba(255, 255, 255, .15);
-		font-size: 1.05rem;
-	}
+  .offcanvas .nav-link {
+    display: block;
+    padding: 0.9rem 0.25rem;
+    margin-bottom: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: 1.05rem;
+  }
 
-	.offcanvas .nav-link.ms-auto {
-		margin: 1.25rem 0 0 0 !important;
-		text-align: center;
-		padding: .6rem 1rem;
-	}
+  .offcanvas .nav-link.ms-auto {
+    margin: 1.25rem 0 0 0 !important;
+    text-align: center;
+    padding: 0.6rem 1rem;
+  }
 }
 
 /* ---- tables ---- */
 .table td,
 .table th {
-	white-space: nowrap;
+  white-space: nowrap;
 }
 
 .table td:nth-child(2) {
-	white-space: normal;
-	min-width: 12rem;
+  white-space: normal;
+  min-width: 12rem;
 }
 
 /* tables become stacked cards on phones */
 @media (max-width: 767.98px) {
-	.table-stack thead {
-		display: none;
-	}
+  .table-stack thead {
+    display: none;
+  }
 
-	.table-stack,
-	.table-stack tbody,
-	.table-stack tr,
-	.table-stack td {
-		display: block;
-		width: 100%;
-	}
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td {
+    display: block;
+    width: 100%;
+  }
 
-	.table-stack tr {
-		background: #fff;
-		border: 1px solid var(--line);
-		border-left: 5px solid var(--gold);
-		border-radius: 10px;
-		box-shadow: var(--shadow);
-		margin-bottom: .75rem;
-		padding: .4rem .9rem;
-	}
+  .table-stack tr {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--gold);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    margin-bottom: 0.75rem;
+    padding: 0.4rem 0.9rem;
+  }
 
-	.table-stack > tbody > tr > td {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 1rem;
-		padding: .45rem 0;
-		border: 0;
-		background: transparent;
-		box-shadow: none;
-		text-align: right;
-		white-space: normal;
-		min-width: 0;
-	}
+  .table-stack > tbody > tr > td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: right;
+    white-space: normal;
+    min-width: 0;
+  }
 
-	.table-stack td::before {
-		content: attr(data-label);
-		font-weight: 700;
-		color: var(--navy);
-		text-align: left;
-		flex-shrink: 0;
-	}
+  .table-stack td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: var(--navy);
+    text-align: left;
+    flex-shrink: 0;
+  }
 }
 
 .btn.btn-reset {
-	padding: .15rem .6rem;
-	font-size: .8rem;
-	line-height: 1.2;
-	border-width: 1px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  border-width: 1px;
+}
+
+/*===========================================================
+  ADMIN DASHBOARD
+=============================================================*/
+.main > .page-wrap.wide {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.page-wrap.wide > .container-fluid {
+    width: 100%;
+    max-width: none;
+}
+
+.admin-dashboard {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+/* Overview cards */
+.dashboard-overview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: stretch;
+    width: 100%;
+}
+
+.dashboard-overview > .card {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    margin-bottom: 0;
+}
+
+/* Recently Added Accounts */
+.admin-dashboard > .card {
+    width: 100%;
+}
+
+/* Smaller View All Accounts button */
+.view-accounts-btn {
+    padding: .35rem .75rem !important;
+    font-size: .85rem !important;
+}
+
+@media (max-width: 900px) {
+    .dashboard-overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

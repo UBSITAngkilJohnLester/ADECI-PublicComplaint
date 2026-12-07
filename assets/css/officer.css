@@ -1,243 +1,1302 @@
-/* ==========================================================================
-   USER NAVIGATION: the sidebar and top bar shared by EVERY resident page.
-   side_start.php loads this file, so any page that includes side_start.php
-   gets the same menu. Page-specific styles stay in user.css.
-   ========================================================================== */
+/*===========================================================
+  OFFICER INDEX
+=============================================================*/
+/* Keep sidebar icons stationary */
+.layout.rail .side .side-link {
+  position: relative;
+}
 
+/* Collapsed sidebar: floating notification badge */
+/* Collapsed sidebar: yellow notification dot */
+.layout.rail .side:not(.open) .side-link .side-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
 
-/* ==========================================================================
-   1. SIDEBAR ICONS
-   ========================================================================== */
+  width: 9px;
+  height: 9px;
+  min-width: 0;
+  padding: 0;
 
-.side a.side-link:not(.side-logout) {
+  background: #f1b600;
+  border: 2px solid #0b2a5b;
+  border-radius: 50%;
+
+  font-size: 0;
+  line-height: 0;
+  z-index: 2;
+}
+
+/* Expanded sidebar: normal notification badge */
+.layout.rail .side.open .side-link .side-badge {
+  position: static;
+  width: auto;
+  height: auto;
+  min-width: 22px;
+  padding: 3px 7px;
+  border-radius: 20px;
+  margin-left: auto;
+}
+
+/* DASHBOARD */
+
+.dashboard-page {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Full-width heading */
+.dashboard-header {
+  width: 100%;
+  background: #0b2a5b;
+  color: white;
+  padding: 1.2rem 1.5rem;
+  border-left: 8px solid #f1b600;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  box-sizing: border-box;
+}
+
+.dashboard-header h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.dashboard-header p {
+  margin: 0.3rem 0 0;
+  opacity: 0.85;
+}
+
+/* Main dashboard columns */
+.dashboard-page .dash-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.7fr) minmax(
+      230px,
+      1fr
+    );
+  gap: 1rem;
+  align-items: start;
+  width: 100%;
+}
+
+.dashboard-page .dash-side,
+.dashboard-page .dash-mid,
+.dashboard-page .dash-cat {
+  min-width: 0;
+}
+
+.dashboard-page .dash-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Complaint statistics */
+.dashboard-page .side-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem;
+  margin-bottom: 0.6rem;
+  background: #f4f6fa;
+  border-left: 4px solid;
+  border-radius: 5px;
+}
+
+.dashboard-page .side-stat strong {
+  font-size: 1.3rem;
+}
+
+/* Smaller dashboard buttons */
+.dashboard-page .side-buttons {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.dashboard-page .side-buttons .btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0.65rem 0.4rem;
+  font-size: 0.85rem;
+  text-align: center;
+  white-space: normal;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .dashboard-page .dash-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-page .dash-mid {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+/* WIDE OFFICER PAGES */
+.main > .page-wrap.wide {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.page-wrap.wide > .container-fluid {
+  width: 100%;
+  max-width: none;
+}
+
+/* tables become stacked cards on phones */
+@media (max-width: 767.98px) {
+  .table-stack {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin-bottom: 0 !important;
+  }
+
+  .table-stack thead {
+    display: none;
+  }
+
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-stack tr {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--gold);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    margin-bottom: 0.75rem;
+    padding: 0.4rem 0.9rem;
+  }
+
+  .table-stack > tbody > tr > td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: right;
+    white-space: normal;
+    min-width: 0;
+  }
+
+  .table-stack td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: var(--navy);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .table-stack tbody {
+    background: transparent;
+    border: none;
+  }
+}
+
+.needs-attention-alert {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "title button"
+    "table table";
+  gap: 0.75rem;
+  row-gap: 0.75rem;
+}
+
+.needs-attention-title {
+  grid-area: title;
+  align-self: center;
+}
+
+.needs-attention-alert .table-stack {
+  grid-area: table;
+}
+
+.needs-attention-alert .manage-btn {
+  grid-area: button;
+  align-self: center;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  margin: 0;
+}
+
+@media (max-width: 767.98px) {
+  .needs-attention-alert {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "title"
+      "table"
+      "button";
+  }
+
+  .needs-attention-alert .manage-btn {
+    justify-self: end;
+    margin-top: 0.25rem;
+  }
+}
+/*===========================================================
+  OFFICER COMPLAINTS/UPDATE
+=============================================================*/
+
+/* Complaint cards */
+.c-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.c-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.c-card-head h3 {
+  margin: 0;
+}
+
+.c-card-head .badge {
+  border-radius: 25px;
+  padding: 0.65rem 1rem;
+  white-space: nowrap;
+}
+
+/* Photo left, information right */
+.c-split {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.4rem;
+}
+
+.c-photo {
+  flex: 0 0 330px;
+  min-width: 0;
+}
+
+/* Image and video share the same display area */
+.c-photo img,
+.c-photo video {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 360px;
+  max-height: none;
+  object-fit: contain;
+  background: #333;
+  border-radius: 8px;
+}
+
+.c-photo p {
+  margin-top: 0.6rem;
+}
+
+.c-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.c-info p {
+  overflow-wrap: anywhere;
+}
+
+/* Bottom action area */
+.c-actions {
+  display: flex;
+  justify-content: flex-start;
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 0.8rem;
+}
+
+.c-actions form {
+  margin: 0;
+}
+
+.c-actions button {
+  padding: 0.5rem 1.3rem;
+}
+
+/* No photo: information takes full width */
+.c-card:not(:has(.c-photo)) .c-info {
+  width: 100%;
+}
+
+/* Mobile */
+@media (max-width: 767.98px) {
+  .c-split {
+    flex-direction: column;
+  }
+
+  .c-photo {
+    flex: none;
+    width: 100%;
+  }
+
+  .c-photo img,
+  .c-photo video {
+    height: 280px;
+  }
+
+  .c-card-head {
+    align-items: flex-start;
+  }
+}
+
+/*===========================================================
+  UPDATE COMPLAINT DETAILS
+=============================================================*/
+
+.update-details-card {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--navy) !important;
+  border-radius: 10px;
+  padding: 1.5rem !important;
+}
+
+/* Header */
+.details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.details-header h3 {
+  margin: 0;
+  color: var(--navy);
+}
+
+.details-header .badge {
+  border-radius: 25px;
+  padding: 0.65rem 1rem;
+  white-space: nowrap;
+}
+
+/* Photo left, details right */
+.details-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.details-photo {
+  flex: 0 0 330px;
+  min-width: 0;
+}
+
+.details-photo img,
+.details-photo video {
+  display: block;
+  width: 100%;
+  height: 360px;
+  object-fit: contain;
+  background: #333;
+  border-radius: 8px;
+}
+
+.details-photo p {
+  margin-top: 0.6rem;
+  color: var(--muted);
+}
+
+.details-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.details-text > p {
+  margin-bottom: 0.8rem;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.details-text strong {
+  color: var(--navy);
+}
+
+/* Description */
+.details-description {
+  margin-top: 1.2rem;
+  padding: 1rem;
+  background: #f4f6fa;
+  border-left: 4px solid var(--gold);
+  border-radius: 6px;
+}
+
+.details-description p {
+  margin: 0.5rem 0 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* No photo: details use the entire width */
+.details-layout:not(:has(.details-photo)) .details-text {
+  width: 100%;
+}
+
+/* Mobile */
+@media (max-width: 767.98px) {
+  .details-layout {
+    flex-direction: column;
+  }
+
+  .details-photo {
+    flex: none;
+    width: 100%;
+  }
+
+  .details-photo img,
+  .details-photo video {
+    height: 280px;
+  }
+
+  .details-header {
+    align-items: flex-start;
+  }
+}
+
+/*===========================================================
+  OFFICER FEEDBACK
+=============================================================*/
+
+.feedback-page {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Page header */
+.feedback-header {
+  width: 100%;
+  background: var(--navy);
+  color: white;
+  padding: 1.2rem 1.5rem;
+  border-left: 8px solid var(--gold);
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.feedback-header h1 {
+  margin: 0;
+}
+
+.feedback-header p {
+  margin: 0.3rem 0 0;
+  opacity: 0.85;
+}
+
+/* Overview */
+.feedback-overview {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.feedback-overview h3 {
+  margin: 0;
+}
+
+.feedback-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.feedback-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #f4f6fa;
+  border-radius: 8px;
+  border-left: 4px solid var(--navy);
+  min-width: 0;
+}
+
+.feedback-stat span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.feedback-stat strong {
+  color: var(--navy);
+  font-size: 1.7rem;
+}
+
+.feedback-stat strong small {
+  font-size: 0.9rem;
+  margin-left: 0.2rem;
+  color: var(--muted);
+}
+
+.feedback-stat.resolved {
+  border-left-color: #198754;
+}
+
+.feedback-stat.unresolved {
+  border-left-color: #b3261e;
+}
+
+/* Feedback list heading */
+.feedback-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.feedback-list-header h3 {
+  margin: 0;
+}
+
+.feedback-list-header span {
+  color: var(--muted);
+}
+
+/* Feedback cards */
+.feedback-card {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.feedback-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.feedback-card-head h4 {
+  margin: 0 0 0.3rem;
+  color: var(--navy);
+}
+
+.feedback-rating {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  white-space: nowrap;
+  color: var(--navy);
+}
+
+.feedback-rating strong {
+  font-size: 2rem;
+}
+
+.feedback-rating span {
+  color: var(--muted);
+}
+
+/* Individual scores */
+.feedback-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+
+.feedback-score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  background: #f4f6fa;
+  border-radius: 6px;
+}
+
+.feedback-score span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.feedback-score strong {
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+/* Resolution */
+.feedback-resolution {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
   gap: 0.7rem;
-  padding-left: 0.8rem;
-  padding-right: 0.6rem;
+  margin-bottom: 1rem;
 }
 
-.side-icon {
-  width: 1.4em;
-  height: 1.4em;
-  flex: 0 0 auto;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: stroke 0.15s;
+/* Comments */
+.feedback-comments {
+  padding: 1rem;
+  background: #f4f6fa;
+  border-left: 4px solid var(--gold);
+  border-radius: 6px;
+  margin-bottom: 1rem;
 }
 
-.side a.side-link:not(.side-logout):hover,
-.side a.side-link:not(.side-logout):focus-visible {
-  background: #fff !important;
-  color: #0b2a5b !important;
+.feedback-comments strong {
+  color: var(--navy);
 }
 
-/* blue icon on hover, and on the current page (its button is white) */
-.side a.side-link:hover .side-icon,
-.side a.side-link:focus-visible .side-icon,
-.side a.side-link.active .side-icon {
-  stroke: #0b2a5b;
+.feedback-comments p {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
+/* Footer */
+.feedback-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 
-/* ==========================================================================
-   2. SIDEBAR: ICON BAR WITH A MENU BUTTON
-   Computer: a slim bar with only icons. The menu button at the top slides
-   it open to show the names. Phone: the top-bar Menu drawer.
-   Everything starts with .layout.rail, so staff pages are not touched.
-   ========================================================================== */
+/* Responsive */
+@media (max-width: 1000px) {
+  .feedback-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
-/* dark layer behind the open menu */
-.backdrop.rail-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 1040;
+@media (max-width: 767.98px) {
+  .feedback-page {
+    padding: 1rem !important;
+  }
+
+  .feedback-header {
+    padding: 1rem;
+  }
+
+  .feedback-header h1 {
+    font-size: 1.6rem;
+  }
+
+  .feedback-details {
+    grid-template-columns: 1fr;
+  }
+
+  .feedback-score {
+    padding: 0.7rem;
+  }
+
+  .feedback-card-head {
+    align-items: flex-start;
+  }
+
+  .feedback-footer {
+    flex-direction: column;
+  }
+}
+
+/*===========================================================
+  OFFICER REPORTS
+=============================================================*/
+/* summary panel on the right, tables on the left */
+.report-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.report-main {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.report-summary {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--navy);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 1rem 1.25rem;
+}
+
+.sum-item {
+  display: flex;
+  flex-direction: column;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.sum-item:last-child {
+  border-bottom: 0;
+}
+
+.sum-label {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.sum-value {
+  font-family: var(--font-heading);
+  font-size: 2.3rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--navy);
+}
+
+.sum-note {
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+@media (max-width: 1199px) {
+  .report-layout {
+    display: block;
+  }
+
+  .report-summary {
+    position: static;
+    margin-bottom: 1.5rem;
+  }
+}
+
+h2.no-accent {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+h2.no-accent::before,
+h2.no-accent::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* ---- Print / Save as PDF ---- */
+.print-frame {
   display: none;
 }
 
-.backdrop.rail-backdrop.show {
-  display: block;
-}
-
-/* "File a Complaint": an icon and a name */
-.layout.rail .side a.side-cta {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-
-.layout.rail .side a.side-cta .side-icon {
-  stroke: #1a1a1a;
-}
-
-.layout.rail .side .side-text {
-  white-space: nowrap;
-}
-
-/* computer: icons only */
-@media (min-width: 992px) {
-  .layout.rail .side-close {
-    display: none;
-  }
-
-  .layout.rail .side {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 72px;
-    z-index: 1050;
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    box-sizing: border-box;
-    padding: 0.75rem 0.5rem;
-    background: #0b2a5b;
-    overflow-x: hidden;
-    overflow-y: auto;
-    transform: none;
-    transition: width 0.2s ease;
-  }
-
-  .layout.rail .side.open {
-    width: 260px;
-    box-shadow: 4px 0 18px rgba(0, 0, 0, 0.3);
-  }
-
-  .layout.rail .main {
-    margin-left: 72px;
-  }
-
-  /* every row fills the bar and is laid out the same way */
-  .layout.rail .side a.side-link:not(.side-logout),
-  .layout.rail .side a.side-cta,
-  .layout.rail .side button.side-toggle {
-    width: 100%;
-    min-width: 0;
-    height: 3rem;
-    padding: 0 1rem;
-    margin: 0;
-    border-radius: 0.5rem;
-    overflow: hidden;
-    box-sizing: border-box;
-  }
-
-  /* the menu (hamburger) button */
-  .layout.rail .side button.side-toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    margin-bottom: 0.5rem;
-    background: transparent;
-    border: 0;
-    color: #fff;
-    font-size: 1.1rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .layout.rail .side button.side-toggle:hover {
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow: none;
-  }
-
-  /* same icon size everywhere */
-  .layout.rail .side .side-icon {
-    display: block;
-    width: 1.6rem;
-    height: 1.6rem;
+@media print {
+  /* margin 0 also removes the browser's own header/footer (page title + web address) */
+  @page {
     margin: 0;
   }
 
-  /* closed bar: only the icon, centred in its row */
-  .layout.rail .side:not(.open) a.side-link:not(.side-logout),
-  .layout.rail .side:not(.open) a.side-cta,
-  .layout.rail .side:not(.open) button.side-toggle {
-    justify-content: center;
-    gap: 0;
-    padding: 0;
+  html,
+  body {
+    background: #fff !important;
   }
 
-  .layout.rail .side:not(.open) .side-text {
-    display: none;
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: economy;
+    print-color-adjust: economy;
   }
 
-  /* open bar: icon on the left, name beside it */
-  .layout.rail .side.open a.side-link:not(.side-logout),
-  .layout.rail .side.open a.side-cta,
-  .layout.rail .side.open button.side-toggle {
-    justify-content: flex-start;
-    gap: 0.9rem;
-    padding: 0 1rem;
-  }
-}
-
-
-/* ==========================================================================
-   3. TOP BAR
-   ========================================================================== */
-
-/* Mobile and tablet: Menu button */
-.menu-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: #0b2a5b !important;
-  color: white;
-  cursor: pointer;
-}
-
-.menu-btn svg {
-  display: block;
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: white;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.menu-btn:hover {
-  background: #0b2a5b;
-}
-
-@media (min-width: 992px) {
-  .topbar {
-    display: flex !important;
-    justify-content: flex-start;
-    align-items: center;
-    position: sticky;
-    z-index: 100;
-    top: 0;
-    margin-left: 72px !important;
-    width: calc(100% - 72px);
-    min-height: 65px;
-    box-sizing: border-box;
-    padding: 0 20px;
-    background: #0b2a5b;
-    color: white;
-  }
-
-  /* Desktop: hide Menu button */
-  .topbar .menu-btn {
+  .layout,
+  .topbar,
+  .backdrop {
     display: none !important;
   }
 
-  .topbar .brand {
-    font-family: Georgia, serif;
-    font-weight: bold;
-    font-size: larger;
+  /* page frame built from divs (not a <table>) so the site theme cannot style it.
+			   The head/foot groups repeat on every page and act as the page margins. */
+  body > .print-frame {
+    display: table !important;
+    width: 100%;
+    margin: 0 !important;
   }
+
+  .pf-head {
+    display: table-header-group;
+  }
+
+  .pf-body {
+    display: table-row-group;
+  }
+
+  .pf-foot {
+    display: table-footer-group;
+  }
+
+  .frame-space {
+    height: 14mm;
+  }
+
+  /* the printed report: plain black and white, !important so the site theme cannot leak in */
+  .report {
+    padding: 0 16mm;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.35;
+  }
+
+  .report,
+  .report * {
+    color: #000 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  .report-head {
+    text-align: center;
+    margin-bottom: 4mm;
+    padding-bottom: 3mm;
+    border-bottom: 2px solid #000;
+  }
+
+  .report-head .org {
+    font-size: 11pt;
+    letter-spacing: 1px;
+  }
+
+  .report-head .title {
+    font-size: 17pt;
+    font-weight: bold;
+    margin: 1mm 0 2mm;
+  }
+
+  .report-head .meta {
+    font-size: 9.5pt;
+  }
+
+  .report .section {
+    break-inside: avoid;
+  }
+
+  .report h3 {
+    font-family: inherit !important;
+    font-size: 11.5pt !important;
+    font-weight: bold !important;
+    margin: 4mm 0 2mm !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .report table.rt {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 2mm !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+  }
+
+  .report table.rt th,
+  .report table.rt td {
+    font-family: inherit !important;
+    border: 1px solid #555 !important;
+    padding: 1px 6px !important;
+    font-size: 10pt !important;
+    font-weight: normal !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    white-space: normal !important;
+    text-align: left !important;
+    vertical-align: top !important;
+  }
+
+  .report table.rt th {
+    font-weight: bold !important;
+  }
+
+  .report table.rt .num {
+    text-align: right !important;
+  }
+
+  .signature {
+    margin-top: 8mm;
+    width: 70mm;
+    break-inside: avoid;
+  }
+
+  .signature .line {
+    border-top: 1px solid #000;
+    padding-top: 1mm;
+  }
+}
+
+/*===========================================================
+  OFFICER ANNOUNCEMENTS
+=============================================================*/
+
+.announcements-page {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Page header */
+.announcements-header {
+  width: 100%;
+  background: var(--navy);
+  color: white;
+  padding: 1.2rem 1.5rem;
+  border-left: 8px solid var(--gold);
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.announcements-header h1 {
+  margin: 0;
+}
+
+.announcements-header p {
+  margin: 0.3rem 0 0;
+  opacity: 0.85;
+}
+
+/* Write announcement */
+.announcement-form-card {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.announcement-form-card h5 {
+  color: var(--navy);
+  font-weight: 700;
+  margin-bottom: 1.2rem;
+}
+
+.announcement-form-card .form-label {
+  font-weight: 600;
+}
+
+.announcement-form-card .form-control,
+.announcement-form-card .form-select {
+  width: 100%;
+}
+
+/* Posted announcements heading */
+.posted-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.posted-header h5 {
+  margin: 0;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.posted-header span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Announcement cards */
+.announcement-card {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.announcement-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.announcement-card-head h4 {
+  color: var(--navy);
+  font-weight: 700;
+  margin: 0 0 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.announcement-card-head form {
+  flex-shrink: 0;
+}
+
+.announcement-message {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.announcement-card-head .btn-danger {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+  margin: 10px;
+}
+
+/* Responsive */
+@media (max-width: 767.98px) {
+  .announcements-page {
+    padding: 1rem !important;
+  }
+
+  .announcements-header {
+    padding: 1rem;
+  }
+
+  .announcements-header h1 {
+    font-size: 1.6rem;
+  }
+
+  .announcement-card-head {
+    flex-direction: column;
+  }
+
+  .announcement-card-head form {
+    align-self: flex-end;
+  }
+
+  .posted-header {
+    align-items: flex-start;
+  }
+}
+
+
+
+/*===========================================================
+  DEPARTMENT OFFICER - COMPLAINTS
+=============================================================*/
+
+.dept-complaints-page {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Page header */
+.dept-page-header {
+    background: var(--navy);
+    color: white;
+    padding: 1.3rem 1.5rem;
+    border-left: 8px solid var(--gold);
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+}
+
+.dept-page-header h1 {
+    margin: 0 0 .4rem;
+}
+
+.dept-page-header p {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0 0 .3rem;
+}
+
+.dept-page-header small {
+    opacity: .85;
+}
+
+/* Empty state */
+.dept-empty {
+    background: white;
+    border: 1px solid var(--line);
+    border-left: 6px solid var(--gold);
+    border-radius: 10px;
+    padding: 2rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+}
+
+/* Complaint card */
+.dept-complaint-card {
+    background: white;
+    border: 1px solid #d9d2c0;
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+    box-sizing: border-box;
+}
+
+/* Header */
+.dept-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: .5rem;
+}
+
+.dept-card-header h3 {
+    color: var(--navy);
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.dept-status {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .4rem;
+}
+
+/* Body: media left, information right */
+.dept-card-body {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.dept-info {
+    min-width: 0;
+}
+
+.dept-info p {
+    margin-bottom: .55rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.dept-info strong {
+    color: var(--navy);
+}
+
+.dept-description {
+    font-size: 1.15rem;
+    margin: 1.2rem 0 !important;
+}
+
+.dept-reference {
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+/* Media */
+.dept-media {
+    width: 100%;
+    min-width: 0;
+}
+
+.dept-media img,
+.dept-media video {
+    display: block;
+    width: 100%;
+    max-width: 330px;
+    height: 360px;
+    object-fit: contain;
+    background: #000;
+    border-radius: .5rem;
+}
+
+.dept-media img {
+    height: auto;
+    max-height: 360px;
+    background: transparent;
+}
+
+.dept-media p {
+    color: var(--muted);
+    font-size: .9rem;
+    margin-top: .5rem;
+}
+
+/* Bottom Manage button */
+.dept-card-actions {
+    border-top: 1px solid var(--line);
+    margin-top: 1.5rem;
+    padding-top: .9rem;
+}
+
+.dept-card-actions form {
+    margin: 0;
+}
+
+.dept-card-actions .btn {
+    background: var(--navy);
+    border-color: var(--navy);
+    font-weight: 600;
+    padding: .65rem 1.3rem;
+}
+
+.dept-card-actions .btn:hover {
+    background: #163d78;
+    border-color: #163d78;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .dept-card-body {
+        grid-template-columns: 280px minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .dept-media img,
+    .dept-media video {
+        max-width: 280px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .dept-complaints-page {
+        padding: 1rem !important;
+    }
+
+    .dept-complaint-card {
+        padding: 1rem;
+    }
+
+    .dept-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .dept-status {
+        justify-content: flex-start;
+    }
+
+    .dept-card-body {
+        grid-template-columns: 1fr;
+    }
+
+    .dept-media img,
+    .dept-media video {
+        max-width: 100%;
+        height: auto;
+        max-height: 360px;
+    }
+
+    .dept-description {
+        margin-top: 1rem !important;
+    }
 }

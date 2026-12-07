@@ -1997,3 +1997,60 @@ body.page-edit > form {
 .page-edit-account .layout {
   min-height: calc(100vh - 71px);
 }
+
+/* ADMIN TOPBAR ALIGNMENT */
+.topbar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 72px !important;
+  right: 0 !important;
+  width: auto !important;
+  height: 65px;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  z-index: 1000;
+  box-sizing: border-box;
+}
+
+/* Keep the content below the fixed topbar */
+.layout.rail .main {
+  padding-top: 65px;
+}
+
+/*===========================================================
+  MOBILE TOPBAR ALIGNMENT
+=============================================================*/
+
+@media (max-width: 767.98px) {
+
+    .topbar {
+        position: fixed;
+        top: 0;
+        left: 0 !important;
+        right: 0;
+        width: 100% !important;
+        margin-left: 0 !important;
+        box-sizing: border-box;
+        z-index: 1000;
+    }
+
+    .topbar .menu-btn {
+        flex-shrink: 0;
+        margin-left: 0;
+    }
+
+    .topbar .brand {
+        white-space: nowrap;
+    }
+
+    .layout.rail {
+        margin-left: 0 !important;
+        width: 100%;
+    }
+
+    .main {
+        margin-left: 0 !important;
+        width: 100%;
+        min-width: 0;
+    }
+}

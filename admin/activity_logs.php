@@ -198,7 +198,7 @@ if ($section == 'filed') {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
         rel="stylesheet"
-        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wv9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
         crossorigin="anonymous">
 
     <link rel="stylesheet" href="../assets/css/barangay.css">
@@ -207,6 +207,15 @@ if ($section == 'filed') {
 
 <body>
 
+
+
+
+    <?php
+    $pageWidth = 'wide';
+    require_once "admin_sidebar.php";
+    ?>
+
+    <?php if (false) { ?>
     <nav class="navbar navbar-expand-md">
         <div class="container-fluid">
 
@@ -269,6 +278,7 @@ if ($section == 'filed') {
             </div>
         </div>
     </nav>
+    <?php } ?>
 
     <div class="container-fluid p-4">
 

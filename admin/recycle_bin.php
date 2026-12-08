@@ -152,7 +152,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->commit();
 
                 $message = "Complaint " . $item['reference_no'] . " was restored.";
-
             } catch (Exception $e) {
                 $pdo->rollBack();
 
@@ -196,7 +195,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 remove_bin_files($item);
 
                 $message = "Complaint " . $item['reference_no'] . " was deleted for good.";
-
             } catch (Exception $e) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
@@ -246,7 +244,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = count($items) . " complaint" .
                 (count($items) == 1 ? " was" : "s were") .
                 " deleted for good.";
-
         } catch (Exception $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -304,75 +301,10 @@ $items = $prep->fetchAll();
 
 <body>
 
-    <?php // [NOTIFICATIONS] added: use the same sidebar + top bar (with the bell) as admin/index.php.
-    // The old navbar below is kept but switched off with if (false), so nothing of yours is deleted.
+    <?php
     $pageWidth = 'wide';
-    if (!isset($pendingCount)) { $pendingCount = (int) $pdo->query("SELECT COUNT(*) FROM accounts WHERE status = 'user' AND verification_status = 'pending'")->fetchColumn(); }
     require_once "admin_sidebar.php";
-    if (false) { ?>
-    <nav class="navbar navbar-expand-md">
-        <div class="container-fluid">
-
-            <span class="navbar-brand">Barangay Camp 7</span>
-
-            <button class="navbar-toggler" type="button"
-                data-bs-toggle="offcanvas"
-                data-bs-target="#sideMenu"
-                aria-controls="sideMenu"
-                aria-label="Open menu">
-
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="offcanvas offcanvas-start" tabindex="-1"
-                id="sideMenu"
-                aria-labelledby="sideMenuLabel">
-
-                <div class="offcanvas-header">
-                    <h5 class="offcanvas-title" id="sideMenuLabel">Menu</h5>
-
-                    <button type="button" class="btn-close btn-close-white"
-                        data-bs-dismiss="offcanvas"
-                        aria-label="Close"></button>
-                </div>
-
-                <div class="offcanvas-body">
-                    <ul class="navbar-nav flex-grow-1 align-items-md-center gap-md-3">
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="index.php">Dashboard</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="activity_logs.php">Activity Logs</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="manage_accounts.php">Manage Accounts</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="pending_accounts.php">Approvals</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="retention.php">Complaint Deletion</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link active" href="recycle_bin.php">Recycle Bin</a>
-                        </li>
-
-                        <li class="nav-item ms-md-auto">
-                            <a class="nav-link ms-auto" href="logout.php">Logout</a>
-                        </li>
-
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </nav>
-    <?php } // [NOTIFICATIONS] added: end of the switched-off navbar ?>
+    ?>
 
     <div class="container-fluid p-4">
 
@@ -516,10 +448,12 @@ $items = $prep->fetchAll();
 
     </div>
 
-    <?php require_once "admin_sidebar_end.php"; // [NOTIFICATIONS] added: closes the sidebar layout ?>
+    <?php require_once "admin_sidebar_end.php"; // [NOTIFICATIONS] added: closes the sidebar layout 
+    ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
         crossorigin="anonymous"></script>
 
 </body>
+
 </html>

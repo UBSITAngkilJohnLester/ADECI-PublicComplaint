@@ -264,7 +264,7 @@ foreach ($roleResults as $r) {
 			</div>
 		<?php } ?>
 
-		<h2 class="mb-3">Account Overview</h2>
+		<h1>Account Overview</h1>
 
 		<div class="dashboard-overview mb-4">
 

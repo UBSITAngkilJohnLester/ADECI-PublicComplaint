@@ -160,11 +160,11 @@ $announcements = $prep->fetchAll();
 							</form>
 						<?php elseif ($row['status'] == 'Under Investigation' || $row['status'] == 'Action Taken'): ?>
 							<div class="wait-actions">
-								<span class="wait">We are working on it. Please wait for updates.</span>
 								<?php if ($hasUpdate): ?>
 									<button type="button" class="act-btn updates-btn" data-target="updates-<?php echo (int) $row['ID']; ?>" aria-expanded="false">
 										Updates<?php if ($isRecent): ?> <span class="new-tag">New</span><?php endif; ?>
 									</button>
+									<span class="wait">We are working on it. Please wait for updates.</span>
 								<?php endif; ?>
 							</div>
 						<?php elseif ($row['feedback_id'] && !($row['status'] == 'Resolved' && $row['feedback_result'] == 'no')): ?>

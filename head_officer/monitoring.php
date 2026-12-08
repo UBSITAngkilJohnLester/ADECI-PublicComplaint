@@ -108,77 +108,107 @@ $today = date("Y-m-d");
 
 		<h3 class="mb-2">Department Performance</h3>
 		<div class="table-responsive mb-4">
-			<table class="table table-striped table-bordered text-center">
-				<tr>
-					<th>Department</th>
-					<th>Complaints</th>
-					<th>Resolved</th>
-					<th>Avg. Response Time</th>
-					<th>Avg. Feedback (out of 5)</th>
-				</tr>
-				<?php if (count($departments) == 0): ?>
+			<table class="table table-striped table-bordered text-center table-stack">
+				<thead>
 					<tr>
-						<td colspan="5">No complaints yet.</td>
+						<th>Department</th>
+						<th>Complaints</th>
+						<th>Resolved</th>
+						<th>Avg. Response Time</th>
+						<th>Avg. Feedback (out of 5)</th>
 					</tr>
-				<?php endif; ?>
-				<?php foreach ($departments as $d): ?>
-					<tr>
-						<td><?php echo htmlspecialchars($d['department']); ?></td>
-						<td><?php echo $d['total']; ?></td>
-						<td><?php echo $d['resolved']; ?></td>
-						<td><?php echo format_hours($d['avg_response']); ?></td>
-						<td><?php echo $d['avg_feedback'] !== null ? round($d['avg_feedback'], 1) : '-'; ?></td>
-					</tr>
-				<?php endforeach; ?>
+				</thead>
+				<tbody>
+					<?php if (count($departments) == 0): ?>
+						<tr>
+							<td colspan="5">No complaints yet.</td>
+						</tr>
+					<?php endif; ?>
+
+					<?php foreach ($departments as $d): ?>
+						<tr>
+							<td data-label="Department">
+								<?php echo htmlspecialchars($d['department']); ?>
+							</td>
+							<td data-label="Complaints">
+								<?php echo $d['total']; ?>
+							</td>
+							<td data-label="Resolved">
+								<?php echo $d['resolved']; ?>
+							</td>
+							<td data-label="Avg. Response Time">
+								<?php echo format_hours($d['avg_response']); ?>
+							</td>
+							<td data-label="Avg. Feedback (out of 5)">
+								<?php echo $d['avg_feedback'] !== null ? round($d['avg_feedback'], 1) : '-'; ?>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
 			</table>
 		</div>
 
 		<h3 class="mb-2">Needs Attention</h3>
 		<p>Pending, Under Investigation and Action Taken complaints, oldest first. Overdue ones are marked.</p>
 		<div class="table-responsive">
-			<table class="table table-striped table-bordered align-middle text-center">
-				<tr>
-					<th>Reference No.</th>
-					<th>Department</th>
-					<th>Category</th>
-					<th>Status</th>
-					<th>Submitted</th>
-					<th>Deadline</th>
-					<th>Actions</th>
-				</tr>
-				<?php if (count($unresolved) == 0): ?>
+			<table class="table table-striped table-bordered align-middle text-center table-stack">
+				<thead>
 					<tr>
-						<td colspan="7">Nothing needs attention.</td>
+						<th>Reference No.</th>
+						<th>Department</th>
+						<th>Category</th>
+						<th>Status</th>
+						<th>Submitted</th>
+						<th>Deadline</th>
+						<th>Actions</th>
 					</tr>
-				<?php endif; ?>
-				<?php foreach ($unresolved as $u): ?>
-					<?php $overdue = (!empty($u['deadline']) && $u['deadline'] < $today); ?>
-					<tr>
-						<td><?php echo htmlspecialchars($u['reference_no']); ?></td>
-						<td><?php echo htmlspecialchars($u['department']); ?></td>
-						<td><?php echo htmlspecialchars($u['category']); ?></td>
-						<td><?php echo htmlspecialchars($u['status']); ?></td>
-						<td><?php echo date("M d, Y", strtotime($u['date_submitted'])); ?></td>
-						<td>
-							<?php if (!empty($u['deadline'])): ?>
-								<?php if ($overdue): ?>
-									<mark><?php echo date("M d, Y", strtotime($u['deadline'])); ?> (OVERDUE)</mark>
+				</thead>
+				<tbody>
+					<?php if (count($unresolved) == 0): ?>
+						<tr>
+							<td colspan="7">Nothing needs attention.</td>
+						</tr>
+					<?php endif; ?>
+
+					<?php foreach ($unresolved as $u): ?>
+						<?php $overdue = (!empty($u['deadline']) && $u['deadline'] < $today); ?>
+						<tr>
+							<td data-label="Reference No.">
+								<?php echo htmlspecialchars($u['reference_no']); ?>
+							</td>
+							<td data-label="Department">
+								<?php echo htmlspecialchars($u['department']); ?>
+							</td>
+							<td data-label="Category">
+								<?php echo htmlspecialchars($u['category']); ?>
+							</td>
+							<td data-label="Status">
+								<?php echo htmlspecialchars($u['status']); ?>
+							</td>
+							<td data-label="Submitted">
+								<?php echo date("M d, Y", strtotime($u['date_submitted'])); ?>
+							</td>
+							<td data-label="Deadline">
+								<?php if (!empty($u['deadline'])): ?>
+									<?php if ($overdue): ?>
+										<mark><?php echo date("M d, Y", strtotime($u['deadline'])); ?> (OVERDUE)</mark>
+									<?php else: ?>
+										<?php echo date("M d, Y", strtotime($u['deadline'])); ?>
+									<?php endif; ?>
 								<?php else: ?>
-									<?php echo date("M d, Y", strtotime($u['deadline'])); ?>
+									-
 								<?php endif; ?>
-							<?php else: ?>
-								-
-							<?php endif; ?>
-						</td>
-						<td>
-							<form method="post" action="manage_edit_complaints.php">
-								<?php echo csrf_field(); ?>
-								<input type="hidden" name="manage_id" value="<?php echo $u['ID']; ?>">
-								<button type="submit">Manage</button>
-							</form>
-						</td>
-					</tr>
-				<?php endforeach; ?>
+							</td>
+							<td data-label="Actions">
+								<form method="post" action="manage_edit_complaints.php">
+									<?php echo csrf_field(); ?>
+									<input type="hidden" name="manage_id" value="<?php echo $u['ID']; ?>">
+									<button type="submit">Manage</button>
+								</form>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
 			</table>
 		</div>
 	</div>

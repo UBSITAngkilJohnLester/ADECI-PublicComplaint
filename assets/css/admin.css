@@ -124,6 +124,65 @@
     text-align: left;
     flex-shrink: 0;
   }
+
+  .table-stack td[data-label="Action"] {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .table-stack td[data-label="Action"] form {
+    width: 100%;
+  }
+
+  .table-stack td[data-label="Action"] button {
+    white-space: normal;
+  }
+
+  .table-stack tr {
+    background: #fff !important;
+  }
+
+  .table-stack > tbody > tr > td {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .table-stack.table-striped > tbody > tr:nth-of-type(odd) > *,
+  .table-stack.table-striped > tbody > tr:nth-of-type(even) > * {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .table-stack.table-hover > tbody > tr:hover > * {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .table-stack {
+    --bs-table-bg: transparent !important;
+    --bs-table-accent-bg: transparent !important;
+    --bs-table-striped-bg: transparent !important;
+    --bs-table-hover-bg: transparent !important;
+    --bs-table-color: inherit;
+    border-collapse: separate !important;
+    border-spacing: 0;
+  }
+
+  .table-stack tbody tr {
+    background: #fff !important;
+  }
+
+  .table-stack tbody tr > td {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .table-stack tbody tr > td::before {
+    background: transparent !important;
+  }
 }
 
 .btn.btn-reset {
@@ -137,52 +196,52 @@
   ADMIN DASHBOARD
 =============================================================*/
 .main > .page-wrap.wide {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
 }
 
 .page-wrap.wide > .container-fluid {
-    width: 100%;
-    max-width: none;
+  width: 100%;
+  max-width: none;
 }
 
 .admin-dashboard {
-    width: 100%;
-    max-width: none;
-    box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
 }
 
 /* Overview cards */
 .dashboard-overview {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-    align-items: stretch;
-    width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+  width: 100%;
 }
 
 .dashboard-overview > .card {
-    width: 100%;
-    min-width: 0;
-    height: 100%;
-    margin-bottom: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin-bottom: 0;
 }
 
 /* Recently Added Accounts */
 .admin-dashboard > .card {
-    width: 100%;
+  width: 100%;
 }
 
 /* Smaller View All Accounts button */
 .view-accounts-btn {
-    padding: .35rem .75rem !important;
-    font-size: .85rem !important;
+  padding: 0.35rem 0.75rem !important;
+  font-size: 0.85rem !important;
 }
 
 @media (max-width: 900px) {
-    .dashboard-overview {
-        grid-template-columns: minmax(0, 1fr);
-    }
+  .dashboard-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

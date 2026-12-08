@@ -635,16 +635,16 @@ body.page-edit > form {
 
 /* Video preview */
 .page-edit .edit-photo video {
-    display: block;
-    width: 100%;
-    max-width: none;
-    height: auto;
-    max-height: 600px;
-    object-fit: contain;
-    background: #000;
-    border: 2px solid #d9d2c0;
-    border-radius: .5rem;
-    box-sizing: border-box;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: 600px;
+  object-fit: contain;
+  background: #000;
+  border: 2px solid #d9d2c0;
+  border-radius: 0.5rem;
+  box-sizing: border-box;
 }
 
 /* ==========================================================================
@@ -1779,15 +1779,15 @@ body.page-edit > form {
 /* Desktop and mobile account alignment */
 .page-account .account-card h1,
 .page-account .account-card .account-table {
-    width: 100% !important;
-    max-width: 100%;
-    box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .page-account .account-card .account-table {
-    table-layout: fixed;
-    margin-right: 0;
-    margin-left: 0;
+  table-layout: fixed;
+  margin-right: 0;
+  margin-left: 0;
 }
 
 /* MOBILE */
@@ -2022,37 +2022,36 @@ body.page-edit > form {
 =============================================================*/
 
 @media (max-width: 767.98px) {
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0 !important;
+    right: 0;
+    width: 100% !important;
+    margin-left: 0 !important;
+    box-sizing: border-box;
+    z-index: 1000;
+  }
 
-    .topbar {
-        position: fixed;
-        top: 0;
-        left: 0 !important;
-        right: 0;
-        width: 100% !important;
-        margin-left: 0 !important;
-        box-sizing: border-box;
-        z-index: 1000;
-    }
+  .topbar .menu-btn {
+    flex-shrink: 0;
+    margin-left: 0;
+  }
 
-    .topbar .menu-btn {
-        flex-shrink: 0;
-        margin-left: 0;
-    }
+  .topbar .brand {
+    white-space: nowrap;
+  }
 
-    .topbar .brand {
-        white-space: nowrap;
-    }
+  .layout.rail {
+    margin-left: 0 !important;
+    width: 100%;
+  }
 
-    .layout.rail {
-        margin-left: 0 !important;
-        width: 100%;
-    }
-
-    .main {
-        margin-left: 0 !important;
-        width: 100%;
-        min-width: 0;
-    }
+  .main {
+    margin-left: 0 !important;
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 /* [NOTIFICATIONS] added: the gap fix.
@@ -2065,4 +2064,51 @@ body.page-edit > form {
     width: 100% !important;
     margin-left: 0 !important;
   }
+}
+
+.bi-recycle {
+  display: block;
+  font-size: 1.3rem;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 767.98px) {
+    .activity-tabs > .btn {
+        padding: 4px 12px !important;
+        font-size: 12px !important;
+        line-height: 1.2 !important;
+        min-height: unset !important;
+        height: auto !important;
+    }
+}
+
+.cc-actions {
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+}
+
+.cc-actions form {
+    margin-right: auto !important;
+}
+
+.cc-actions .wait-actions {
+    align-items: flex-start !important;
+    text-align: left !important;
+}
+
+.edit-actions {
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+}
+
+.edit-actions .act-btn {
+    display: inline-flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center !important;
 }

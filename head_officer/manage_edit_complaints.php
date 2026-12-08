@@ -369,6 +369,7 @@ if (isset($_POST['update'])) {
 					$pdo->rollBack();
 				}
 
+				 error_log("Complaint Update Error: " . $e->getMessage());
 				$error = "Unable to update the complaint. Please try again.";
 			}
 		}
@@ -405,22 +406,17 @@ if (isset($_POST['update'])) {
 </head>
 
 <body>
-
 	<?php
 	$pageWidth = 'wide';
 	require_once "sidebar.php";
 	?>
-
 	<div class="container-fluid p-4">
-
 		<h1>Update Complaint Status</h1>
-
 		<?php if ($error != ''): ?>
 			<div class="alert alert-danger fs-5">
 				<?php echo htmlspecialchars($error); ?>
 			</div>
 		<?php endif; ?>
-
 		<div class="row">
 
 			<div class="col-12 mb-4">

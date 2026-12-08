@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "dbconn.php";
+require_once __DIR__ . "/notifications_lib.php"; // [NOTIFICATIONS] added: loads the bell notification functions (notifications_lib.php)
 require_once "csrf.php";
 
 $message = "";
@@ -18,8 +19,6 @@ $lastname = "";
 $username = "";
 $address = "";
 $contact = "";
-$email = "";        // [NOTIFICATIONS] added: email for notifications
-$emailError = "";   // [NOTIFICATIONS] added
 
 if (isset($_POST['register'])) {
 	csrf_check();
@@ -72,24 +71,12 @@ if (isset($_POST['register'])) {
 		}
 	}
 
-	// [NOTIFICATIONS] added: the email that receives notifications (required, one account per email)
-	$email = trim($_POST['email'] ?? '');
-	if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
-		$emailError = "Please enter a valid email address.";
-	} else {
-		$prep = $pdo->prepare("SELECT ID FROM accounts WHERE email = ?");
-		$prep->execute([$email]);
-		if ($prep->fetch()) {
-			$emailError = "This email is already registered.";
-		}
-	}
-
 	if (strlen($rawPassword) < 8) {
 		$invalidpassword = true;
 		$wrongpassword = "Password must be at least 8 characters.";
 	}
 
-	if (!$usernameexist && !$invalidcontact && !$contactexist && !$invalidpassword && $emailError === '') { // [NOTIFICATIONS] changed: added the email check
+	if (!$usernameexist && !$invalidcontact && !$contactexist && !$invalidpassword) {
 		$sql2 = "INSERT INTO accounts(firstname, lastname, username, password, contact_number, address, status, verification_status) VALUES(?,?,?,?,?,?,?,?)";
 		$prep2 = $pdo->prepare($sql2);
 		$prep2->execute([
@@ -103,8 +90,6 @@ if (isset($_POST['register'])) {
 			'pending'
 		]);
 
-		// [NOTIFICATIONS] added: save the email on the new account
-		$pdo->prepare("UPDATE accounts SET email = ? WHERE ID = ?")->execute([$email, (int) $pdo->lastInsertId()]);
 		header("location:index.php?registered=1");
 		exit();
 	}
@@ -155,16 +140,6 @@ $contactError = $wrongcontact !== "" ? $wrongcontact : $contactmessage;
 						<?php if ($contactError !== '') { ?>
 							<div class="invalid-feedback"><?php echo htmlspecialchars($contactError, ENT_QUOTES, 'UTF-8'); ?></div>
 						<?php } ?>
-					</div>
-
-					<?php // [NOTIFICATIONS] added: email field ?>
-					<div class="col-12">
-						<label for="email" class="form-label">Email</label>
-						<input type="email" class="form-control <?php echo $emailError !== '' ? 'is-invalid' : '' ?>" id="email" name="email" value="<?php echo htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>" placeholder="e.g. marie.santos@gmail.com" maxlength="255" required>
-						<?php if ($emailError !== '') { ?>
-							<div class="invalid-feedback"><?php echo htmlspecialchars($emailError, ENT_QUOTES, 'UTF-8'); ?></div>
-						<?php } ?>
-						<div class="form-text">Updates about your complaints are sent here.</div>
 					</div>
 
 					<div class="col-12 col-md-6">

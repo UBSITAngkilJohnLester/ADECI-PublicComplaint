@@ -90,8 +90,7 @@ $prep = $pdo->prepare("SELECT
 $prep->execute([":department" => $department]);
 $notResolved = $prep->fetchAll();
 
-$prep->execute([":department" => $department]);
-$notResolved = $prep->fetchAll();
+// [CHANGED] removed a second copy of the 2 lines above (it ran the same query twice)
 
 // colors for the rows in the Complaints card
 $rows = [
@@ -162,7 +161,7 @@ $rows = [
                     </div>
                 <?php endforeach; ?>
                 <div class="side-buttons">
-                    <a href="complaints.php" class="btn btn-primary btn-lg">See all complaints</a>
+                    <a href="manage_complaints.php" class="btn btn-primary btn-lg">See all complaints</a>
                     <a href="feedback.php" class="btn btn-primary btn-lg">See all feedback</a>
                 </div>
             </div>

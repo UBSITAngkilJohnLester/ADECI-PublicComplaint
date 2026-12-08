@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once __DIR__ . "/../notifications_lib.php"; // [NOTIFICATIONS] added: loads the bell notification functions (notifications_lib.php)
 require_once "../update_photos.php";
 require_once "../csrf.php";
 date_default_timezone_set("Asia/Manila");

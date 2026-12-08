@@ -1,5 +1,6 @@
 <?php
 require_once "../dbconn.php";
+require_once __DIR__ . "/../notifications_lib.php"; // [NOTIFICATIONS] added: loads the bell notification functions (notifications_lib.php)
 
 $current = basename($_SERVER['PHP_SELF']);
 

@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once "../dbconn.php";
+require_once __DIR__ . "/../notifications_lib.php"; // [NOTIFICATIONS] added: loads the bell notification functions (notifications_lib.php)
 require_once "../update_photos.php";
 require_once "../csrf.php";
 date_default_timezone_set("Asia/Manila");
@@ -552,6 +553,7 @@ if ($canEdit && isset($_POST['update'])) {
 					<form method="post" enctype="multipart/form-data">
 
 						<?php echo csrf_field(); ?>
+						<input type="hidden" name="complaint_id" value="<?php echo (int) $row['ID']; ?>"><?php // [CHANGED] added: the save code checks this field; without it every Update was silently thrown away ?>
 
 						<input
 							type="hidden"

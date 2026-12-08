@@ -11,7 +11,7 @@ if (!isset($_SESSION['ID'])) {
 	exit();
 }
 
-//check account status
+// Check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
@@ -24,7 +24,7 @@ if (!$account || $account['status'] != 'barangay_captain') {
 
 require_once "../check_password.php";
 
-// [DESIGN 1] Colors for each status (the words always stay visible).
+// Colors for each status
 $badge = [
 	'Pending' => 'bg-warning text-white',
 	'Under Investigation' => 'bg-info text-white',
@@ -33,9 +33,10 @@ $badge = [
 	'Rejected' => 'bg-danger text-white'
 ];
 
-// Save the clicked complaint ID in the session, then clean the URL.
+// Save the clicked complaint ID in the session
 if (isset($_POST['manage_id'])) {
-	$_SESSION['manage_id'] = $_POST['manage_id'];
+	csrf_check();
+	$_SESSION['manage_id'] = (int) $_POST['manage_id'];
 	header("location:manage_edit_complaints.php");
 	exit();
 }
@@ -44,9 +45,10 @@ if (!isset($_SESSION['manage_id'])) {
 	header("location:index.php");
 	exit();
 }
-$id = $_SESSION['manage_id'];
 
-// Load the complaint (no acc_id check, the admin can see all complaints).
+$id = (int) $_SESSION['manage_id'];
+
+// Load the complaint
 $select = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
 $select->execute([$id]);
 $row = $select->fetch();
@@ -56,68 +58,240 @@ if (!$row) {
 	exit();
 }
 
+/*
+|--------------------------------------------------------------------------
+| Assignment history logger
+|--------------------------------------------------------------------------
+*/
+$logAssignment = function ($oldAssigned, $newAssigned) use ($pdo, $id, $row) {
+
+	$oldID = (string) ($oldAssigned ?? '');
+	$newID = (string) ($newAssigned ?? '');
+
+	// Do not log if the assignment did not change
+	if ($oldID === $newID) {
+		return;
+	}
+
+	// Get officer name
+	$getOfficerName = function ($officerID) use ($pdo) {
+
+		if ($officerID === null || $officerID === '') {
+			return null;
+		}
+
+		$query = $pdo->prepare("
+			SELECT CONCAT(firstname, ' ', lastname)
+			FROM accounts
+			WHERE ID = ?
+		");
+
+		$query->execute([$officerID]);
+
+		return $query->fetchColumn() ?: "Unknown Officer";
+	};
+
+	$oldName = $getOfficerName($oldAssigned);
+	$newName = $getOfficerName($newAssigned);
+
+	// Determine the action
+	if ($oldAssigned === null || $oldAssigned === '') {
+		$action = 'Officer assigned';
+	} elseif ($newAssigned === null || $newAssigned === '') {
+		$action = 'Officer unassigned';
+	} else {
+		$action = 'Officer reassigned';
+	}
+
+	// Get the person who made the change
+	$actorQuery = $pdo->prepare("
+		SELECT CONCAT(firstname, ' ', lastname), status
+		FROM accounts
+		WHERE ID = ?
+	");
+
+	$actorQuery->execute([$_SESSION['ID']]);
+	$actor = $actorQuery->fetch(PDO::FETCH_NUM);
+
+	$actorName = $actor[0] ?? 'Unknown';
+	$actorRole = $actor[1] ?? 'Unknown';
+
+	// Save assignment history
+	$log = $pdo->prepare("
+		INSERT INTO complaint_activity_log (
+			complaint_id,
+			reference_no,
+			category,
+			activity_type,
+			action,
+			old_value,
+			new_value,
+			actor_name,
+			actor_role,
+			happened_at
+		)
+		VALUES (?, ?, ?, 'assignment', ?, ?, ?, ?, ?, NOW())
+	");
+
+	$log->execute([
+		$id,
+		$row['reference_no'],
+		$row['category'],
+		$action,
+		$oldName,
+		$newName,
+		$actorName,
+		$actorRole
+	]);
+};
+
+/*
+|--------------------------------------------------------------------------
+| Status history logger
+|--------------------------------------------------------------------------
+*/
+$logStatusChange = function ($oldStatus, $newStatus) use ($pdo, $id, $row) {
+
+	// Do not log if the status did not change
+	if ($oldStatus === $newStatus) {
+		return;
+	}
+
+	// Get the person who made the change
+	$actorQuery = $pdo->prepare("
+		SELECT CONCAT(firstname, ' ', lastname), status
+		FROM accounts
+		WHERE ID = ?
+	");
+
+	$actorQuery->execute([$_SESSION['ID']]);
+	$actor = $actorQuery->fetch(PDO::FETCH_NUM);
+
+	$actorName = $actor[0] ?? 'Unknown';
+	$actorRole = $actor[1] ?? 'Unknown';
+
+	// Save permanent status history
+	$log = $pdo->prepare("
+		INSERT INTO complaint_activity_log (
+			complaint_id,
+			reference_no,
+			category,
+			activity_type,
+			action,
+			old_value,
+			new_value,
+			actor_name,
+			actor_role,
+			happened_at
+		)
+		VALUES (?, ?, ?, 'change', 'Status changed', ?, ?, ?, ?, ?)
+	");
+
+	$log->execute([
+		$id,
+		$row['reference_no'],
+		$row['category'],
+		$oldStatus,
+		$newStatus,
+		$actorName,
+		$actorRole,
+		date("Y-m-d H:i:s")
+	]);
+};
+
 $error = "";
 
-// officers who can be assigned (matches the complaint's department)
+// Officers who can be assigned based on department
 $roleFor = [
 	'Katarungang Pambarangay' => 'secretary',
 	'Health and Sanitation'   => 'health_officer',
 	'Environment'             => 'environment_officer'
 ];
-$prep = $pdo->prepare("SELECT ID, firstname, lastname FROM accounts WHERE status = ?");
+
+$prep = $pdo->prepare("
+	SELECT ID, firstname, lastname
+	FROM accounts
+	WHERE status = ?
+");
+
 $prep->execute([$roleFor[$row['department']] ?? '']);
 $officers = $prep->fetchAll();
 
-// Save when the Update button is pressed.
+// Save when Update is pressed
 if (isset($_POST['update'])) {
 	csrf_check();
 
 	$status = $_POST['status'] ?? '';
-	$priority = $_POST['priority'];
+	$priority = $_POST['priority'] ?? '';
 
-	// Empty priority means "Not set".
+	// Empty priority means Not set
 	if ($priority == '') {
 		$priority = null;
 	}
 
-	// Empty deadline means "Not set".
-	$deadline = $_POST['deadline'];
+	// Empty deadline means Not set
+	$deadline = $_POST['deadline'] ?? '';
+
 	if ($deadline == '') {
 		$deadline = null;
 	}
-	// A wrong date is treated as "Not set".
+
+	// A wrong date is treated as Not set
 	if ($deadline != null && strtotime($deadline) == false) {
 		$deadline = null;
 	}
 
-	// Past dates are not allowed (an unchanged old deadline is still fine)
-	$pastDeadline = ($deadline != null && $deadline < date("Y-m-d") && $deadline != $row['deadline']);
+	// Past dates are not allowed
+	$pastDeadline = (
+		$deadline != null &&
+		$deadline < date("Y-m-d") &&
+		$deadline != $row['deadline']
+	);
 
-	// Notes for the resident (what was done, or why it was rejected)
+	// Notes for the resident
 	$remarks = trim($_POST['officer_remarks'] ?? '');
 	$remarks = mb_substr($remarks, 0, 1000);
+
 	if ($remarks == '') {
 		$remarks = null;
 	}
 
-	// Only allow these statuses and priorities.
-	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	// Allowed statuses and priorities
+	$statuses = [
+		'Pending',
+		'Under Investigation',
+		'Action Taken',
+		'Resolved',
+		'Rejected'
+	];
+
 	if ($row['status'] != 'Pending') {
-		$statuses = ['Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+		$statuses = [
+			'Under Investigation',
+			'Action Taken',
+			'Resolved',
+			'Rejected'
+		];
 	}
+
 	$priorities = ['Low', 'Medium', 'High'];
 
-	if (!$pastDeadline && in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
+	if (
+		!$pastDeadline &&
+		in_array($status, $statuses) &&
+		($priority == null || in_array($priority, $priorities)) &&
+		!($status == 'Rejected' && $remarks == null)
+	) {
 
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
 
-		// First time it leaves Pending = responded.
+		// First time it leaves Pending
 		if ($status != 'Pending' && $responded == '') {
 			$responded = date("Y-m-d H:i:s");
 		}
 
-		// First time it becomes Resolved = resolved.
+		// First time it becomes Resolved
 		if ($status == 'Resolved' && $resolved == '') {
 			$resolved = date("Y-m-d H:i:s");
 		}
@@ -126,32 +300,81 @@ if (isset($_POST['update'])) {
 			$resolved = null;
 		}
 
-		// assigned officer: empty = nobody; must be an officer of this department
+		// Assigned officer: empty means nobody
 		$assigned = $_POST['assigned_to'] ?? '';
-		$assigned = in_array($assigned, array_column($officers, 'ID')) ? (int)$assigned : null;
 
-		$photoError = save_update_photos($pdo, (int) $id, (int) $_SESSION['ID']);
+		$assigned = in_array($assigned, array_column($officers, 'ID'))
+			? (int) $assigned
+			: null;
+
+		// Save update photos
+		$photoError = save_update_photos(
+			$pdo,
+			(int) $id,
+			(int) $_SESSION['ID']
+		);
 
 		if ($photoError != '') {
 			$error = $photoError;
 		} else {
-			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, assigned_to = :assigned, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id");
-			$update->execute([
-				':status' => $status,
-				':priority' => $priority,
-				':deadline' => $deadline,
-				':assigned' => $assigned,
-				':remarks' => $remarks,
-				':responded' => $responded,
-				':resolved' => $resolved,
-				':id' => $id
-			]);
 
-			unset($_SESSION['manage_id']);
-			header("location:manage_complaints.php?department=" . urlencode($row['department']));
-			exit();
+			try {
+
+				$pdo->beginTransaction();
+
+				$update = $pdo->prepare("
+					UPDATE complaints
+					SET
+						status = :status,
+						priority = :priority,
+						deadline = :deadline,
+						assigned_to = :assigned,
+						officer_remarks = :remarks,
+						date_responded = :responded,
+						date_resolved = :resolved,
+						last_update = NOW()
+					WHERE ID = :id
+				");
+
+				$update->execute([
+					':status' => $status,
+					':priority' => $priority,
+					':deadline' => $deadline,
+					':assigned' => $assigned,
+					':remarks' => $remarks,
+					':responded' => $responded,
+					':resolved' => $resolved,
+					':id' => $id
+				]);
+
+				// Record status history
+				$logStatusChange($row['status'], $status);
+
+				// Record assignment history
+				$logAssignment($row['assigned_to'], $assigned);
+
+				$pdo->commit();
+
+				unset($_SESSION['manage_id']);
+
+				header(
+					"location:manage_complaints.php?department=" .
+					urlencode($row['department'])
+				);
+				exit();
+
+			} catch (Throwable $e) {
+
+				if ($pdo->inTransaction()) {
+					$pdo->rollBack();
+				}
+
+				$error = "Unable to update the complaint. Please try again.";
+			}
 		}
+
 	} else {
+
 		if ($pastDeadline) {
 			$error = "The deadline cannot be a past date.";
 		} elseif ($status == 'Rejected' && $remarks == null) {
@@ -163,13 +386,16 @@ if (isset($_POST['update'])) {
 }
 
 ?>
+
 <!DOCTYPE html>
 <html>
 
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
+
 	<title>Update Complaint Status</title>
+
 	<link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" rel="stylesheet">
 	<link rel="stylesheet" href="../assets/css/barangay.css">
 	<link rel="stylesheet" href="../assets/css/sidebar.css">
@@ -178,19 +404,24 @@ if (isset($_POST['update'])) {
 </head>
 
 <body>
-	<?php $pageWidth = 'wide';
-	require_once "sidebar.php"; ?>
+
+	<?php
+	$pageWidth = 'wide';
+	require_once "sidebar.php";
+	?>
+
 	<div class="container-fluid p-4">
+
 		<h1>Update Complaint Status</h1>
 
-		<!-- [DESIGN 6] Red box for error messages -->
 		<?php if ($error != ''): ?>
-			<div class="alert alert-danger fs-5"><?php echo htmlspecialchars($error); ?></div>
+			<div class="alert alert-danger fs-5">
+				<?php echo htmlspecialchars($error); ?>
+			</div>
 		<?php endif; ?>
 
 		<div class="row">
 
-			<!-- [DESIGN 7] Complaint details (read-only) in a card -->
 			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 update-details-card">
 
@@ -201,138 +432,286 @@ if (isset($_POST['update'])) {
 							<?php echo htmlspecialchars($row['status']); ?>
 						</span>
 					</div>
+
 					<div class="details-layout">
+
 						<?php if ($row['photo_path'] != ''): ?>
+
 							<?php
 							$mediaIsVideo = in_array(
 								strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)),
 								['mp4', 'mov', 'webm']
 							);
 							?>
+
 							<div class="details-photo">
+
 								<?php if ($mediaIsVideo): ?>
+
 									<video
 										src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
 										controls
 										preload="metadata"
 										playsinline>
 									</video>
-									<p class="small mb-0">Tap play to watch the video.</p>
+
+									<p class="small mb-0">
+										Tap play to watch the video.
+									</p>
+
 								<?php else: ?>
-									<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+
+									<a
+										href="../photo.php?id=<?php echo (int) $row['ID']; ?>"
 										class="photo-link"
 										title="Click to see it bigger">
+
 										<img
 											src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
 											alt="Photo of the problem"
 											loading="lazy">
 									</a>
-									<p class="small mb-0">Click the photo to see it bigger.</p>
+
+									<p class="small mb-0">
+										Click the photo to see it bigger.
+									</p>
+
 								<?php endif; ?>
+
 							</div>
+
 						<?php endif; ?>
+
 						<div class="details-text">
+
 							<p>
 								<strong>Reference No.:</strong>
 								<?php echo htmlspecialchars($row['reference_no']); ?>
 							</p>
+
 							<p>
 								<strong>Department:</strong>
 								<?php echo htmlspecialchars($row['department']); ?>
 							</p>
+
 							<p>
 								<strong>Address:</strong>
 								<?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?>
 							</p>
+
 							<div class="details-description">
 								<strong>Description</strong>
 								<p><?php echo htmlspecialchars($row['description']); ?></p>
 							</div>
+
 						</div>
 					</div>
 				</div>
 			</div>
 
-			<!-- [DESIGN 8] Update form in a card -->
 			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
+
 					<h4 class="mb-3">Update</h4>
+
 					<form method="post" enctype="multipart/form-data">
+
 						<?php echo csrf_field(); ?>
+
 						<div class="mb-3">
-							<label for="status" class="form-label fw-bold">Status</label>
+							<label for="status" class="form-label fw-bold">
+								Status
+							</label>
+
 							<select name="status" id="status" class="form-select form-select-lg">
-								<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected';
-														else echo 'disabled hidden'; ?>>Pending</option>
-								<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
-								<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
-								<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
-								<option value="Rejected" <?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>Rejected</option>
+
+								<option value="Pending"
+									<?php if ($row['status'] == 'Pending') echo 'selected'; else echo 'disabled hidden'; ?>>
+									Pending
+								</option>
+
+								<option value="Under Investigation"
+									<?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>
+									Under Investigation
+								</option>
+
+								<option value="Action Taken"
+									<?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>
+									Action Taken
+								</option>
+
+								<option value="Resolved"
+									<?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>
+									Resolved
+								</option>
+
+								<option value="Rejected"
+									<?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>
+									Rejected
+								</option>
+
 							</select>
 						</div>
 
 						<div class="mb-3">
-							<label for="priority" class="form-label fw-bold">Priority</label>
+							<label for="priority" class="form-label fw-bold">
+								Priority
+							</label>
+
 							<select name="priority" id="priority" class="form-select form-select-lg">
-								<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>Not set</option>
-								<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>Low</option>
-								<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>Medium</option>
-								<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>High</option>
+
+								<option value=""
+									<?php if ($row['priority'] == '') echo 'selected'; ?>>
+									Not set
+								</option>
+
+								<option value="Low"
+									<?php if ($row['priority'] == 'Low') echo 'selected'; ?>>
+									Low
+								</option>
+
+								<option value="Medium"
+									<?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>
+									Medium
+								</option>
+
+								<option value="High"
+									<?php if ($row['priority'] == 'High') echo 'selected'; ?>>
+									High
+								</option>
+
 							</select>
 						</div>
 
 						<div class="mb-4">
-							<label for="deadline" class="form-label fw-bold">Deadline</label>
-							<!-- [SECURITY 6] htmlspecialchars on the deadline -->
-							<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+							<label for="deadline" class="form-label fw-bold">
+								Deadline
+							</label>
+
+							<input
+								type="date"
+								name="deadline"
+								id="deadline"
+								class="form-control form-control-lg"
+								min="<?php echo date('Y-m-d'); ?>"
+								value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
 						</div>
 
 						<div class="mb-3">
-							<label for="assigned_to" class="form-label fw-bold">Assigned To</label>
+							<label for="assigned_to" class="form-label fw-bold">
+								Assigned To
+							</label>
+
 							<select name="assigned_to" id="assigned_to" class="form-select form-select-lg">
+
 								<option value="">Not assigned</option>
+
 								<?php foreach ($officers as $o): ?>
-									<option value="<?php echo (int)$o['ID']; ?>" <?php if ($row['assigned_to'] == $o['ID']) echo 'selected'; ?>>
+
+									<option
+										value="<?php echo (int) $o['ID']; ?>"
+										<?php if ($row['assigned_to'] == $o['ID']) echo 'selected'; ?>>
+
 										<?php echo htmlspecialchars($o['firstname'] . ' ' . $o['lastname']); ?>
+
 									</option>
+
 								<?php endforeach; ?>
+
 							</select>
 						</div>
 
 						<div class="mb-4">
-							<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
-							<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
-							<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
+							<label for="officer_remarks" class="form-label fw-bold">
+								Notes for the Resident
+							</label>
+
+							<textarea
+								name="officer_remarks"
+								id="officer_remarks"
+								class="form-control form-control-lg"
+								rows="3"
+								maxlength="1000"
+								placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+
+							<div class="form-text">
+								Required if you reject the complaint. The resident will see this.
+							</div>
 						</div>
 
 						<div class="mb-4">
-							<label for="update_photos" class="form-label fw-bold">Add Photos or a Video (optional)</label>
-							<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp,video/*" multiple>
-							<div class="form-text">Up to 3 files. Photos 5 MB each, videos <?php echo VIDEO_MAX_MB; ?> MB and <?php echo VIDEO_MAX_SECONDS; ?> seconds at most. The resident will see them.</div>
+							<label for="update_photos" class="form-label fw-bold">
+								Add Photos or a Video (optional)
+							</label>
+
+							<input
+								type="file"
+								name="update_photos[]"
+								id="update_photos"
+								class="form-control form-control-lg"
+								accept="image/jpeg,image/png,image/webp,video/*"
+								multiple>
+
+							<div class="form-text">
+								Up to 3 files. Photos 5 MB each, videos
+								<?php echo VIDEO_MAX_MB; ?> MB and
+								<?php echo VIDEO_MAX_SECONDS; ?> seconds at most.
+								The resident will see them.
+							</div>
+
 							<div class="preview-row" id="previewRow"></div>
 						</div>
-						<!-- [DESIGN 9] Big buttons -->
+
 						<div class="d-flex flex-wrap gap-2">
-							<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
-							<a href="manage_complaints.php?department=<?php echo urlencode($row['department']); ?>" class="btn btn-warning btn-lg">Cancel</a>
+
+							<button
+								type="submit"
+								name="update"
+								class="btn btn-primary btn-lg">
+								Update
+							</button>
+
+							<a
+								href="manage_complaints.php?department=<?php echo urlencode($row['department']); ?>"
+								class="btn btn-warning btn-lg">
+								Cancel
+							</a>
+
 						</div>
+
 					</form>
+
 				</div>
 			</div>
 
 		</div>
 	</div>
+
 	<div class="lightbox" id="lightbox" hidden>
-		<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
+
+		<button
+			type="button"
+			class="lightbox-close"
+			id="lightboxClose">
+			Close
+		</button>
+
 		<img id="lightboxImg" alt="Photo of the problem">
+
 	</div>
+
 	<script>
-		// click a photo to see it big; click anywhere, press Close or Esc to go back
+
+		// Click a photo to see it bigger
 		(function() {
+
 			var box = document.getElementById('lightbox');
 			var big = document.getElementById('lightboxImg');
+
 			document.addEventListener('click', function(e) {
+
 				var link = e.target.closest('.photo-link');
+
 				if (link) {
 					e.preventDefault();
 					big.src = link.getAttribute('href');
@@ -340,38 +719,60 @@ if (isset($_POST['update'])) {
 				} else if (e.target.closest('#lightbox')) {
 					box.hidden = true;
 				}
+
 			});
+
 			document.addEventListener('keydown', function(e) {
-				if (e.key === 'Escape') box.hidden = true;
+				if (e.key === 'Escape') {
+					box.hidden = true;
+				}
 			});
+
 		})();
 
-		// show a small preview of each photo picked; click one to see it big (same page)
+		// Preview selected photos
 		(function() {
+
 			var input = document.getElementById('update_photos');
 			var row = document.getElementById('previewRow');
+
 			if (!input || !row) return;
+
 			input.addEventListener('change', function() {
+
 				row.innerHTML = '';
+
 				Array.from(input.files).forEach(function(f) {
+
 					if (!f.type.startsWith('image/')) return;
+
 					var url = URL.createObjectURL(f);
+
 					var a = document.createElement('a');
 					a.href = url;
 					a.className = 'photo-link';
 					a.title = 'Click to see it bigger';
+
 					var img = document.createElement('img');
 					img.src = url;
 					img.alt = f.name;
+
 					a.appendChild(img);
 					row.appendChild(a);
+
 				});
+
 			});
+
 		})();
+
 	</script>
+
 	<?php require_once "sidebar_end.php"; ?>
 
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
-</body>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+		integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+		crossorigin="anonymous"></script>
 
+</body>
 </html>

@@ -2,7 +2,6 @@
 session_start();
 require_once "../dbconn.php";
 require_once "../csrf.php";
-require_once "../update_photos.php";
 
 if (!isset($_SESSION['ID'])) {
 	session_destroy();
@@ -21,87 +20,143 @@ if (!$account || $account['status'] != 'admin') {
 	exit();
 }
 
-// Closed complaints older than the retention period.
 // A complaint counts as closed from the day it was resolved (or answered, if it was rejected).
+// Closed complaints older than the retention period are flagged for the admin.
 $cutoff = date("Y-m-d H:i:s", strtotime("-" . RETENTION_MONTHS . " months"));
 
+// closed complaints older than the retention period
 function old_complaints($pdo, $cutoff)
 {
-	$prep = $pdo->prepare("SELECT ID, reference_no, category, department, status, photo_path,
-			COALESCE(date_resolved, date_responded, date_submitted) AS closed_at
-		FROM complaints
+	$prep = $pdo->prepare("SELECT ID FROM complaints
 		WHERE status IN ('Resolved', 'Rejected')
-		AND COALESCE(date_resolved, date_responded, date_submitted) < :cutoff
-		ORDER BY closed_at ASC");
+		AND COALESCE(date_resolved, date_responded, date_submitted) < :cutoff");
 	$prep->execute([":cutoff" => $cutoff]);
 	return $prep->fetchAll();
 }
 
-$message = '';
+// Moves ONE closed complaint to the Recycle Bin, with its feedback and the officers' photos.
+// The photo and video files stay where they are until the bin is emptied.
+// (the caller starts and commits the transaction)
+function move_to_bin(PDO $pdo, int $id, string $reason, int $adminId): ?string
+{
+	$prep = $pdo->prepare("SELECT * FROM complaints WHERE ID = ? AND status IN ('Resolved', 'Rejected')");
+	$prep->execute([$id]);
+	$complaint = $prep->fetch();
 
-// The admin pressed the button: move the old complaints to the Recycle Bin
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_old'])) {
+	// open complaints are never moved
+	if (!$complaint) {
+		return null;
+	}
+
+	$prep = $pdo->prepare("SELECT * FROM feedback WHERE complaint_id = ?");
+	$prep->execute([$id]);
+	$feedback = $prep->fetchAll();
+
+	$prep = $pdo->prepare("SELECT * FROM complaint_update_photos WHERE complaint_id = ?");
+	$prep->execute([$id]);
+	$photos = $prep->fetchAll();
+
+	// everything about the complaint is packed in the bin, so it can be put back as it was
+	$pdo->prepare("INSERT INTO recycle_bin
+		(reference_no, category, department, status, reason, complaint_data, feedback_data, photos_data, deleted_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")->execute([
+		$complaint['reference_no'],
+		$complaint['category'],
+		$complaint['department'],
+		$complaint['status'],
+		$reason,
+		json_encode($complaint, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+		json_encode($feedback, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+		json_encode($photos, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+		$adminId
+	]);
+
+	$pdo->prepare("INSERT INTO deletion_log (reference_no, category, department, status, deleted_by, reason)
+		VALUES (?, ?, ?, ?, ?, ?)")->execute([
+		$complaint['reference_no'],
+		$complaint['category'],
+		$complaint['department'],
+		$complaint['status'],
+		$adminId,
+		$reason
+	]);
+
+	// feedback and officer photos first, because they belong to the complaint
+	$pdo->prepare("DELETE FROM feedback WHERE complaint_id = ?")->execute([$id]);
+	$pdo->prepare("DELETE FROM complaint_update_photos WHERE complaint_id = ?")->execute([$id]);
+	$pdo->prepare("DELETE FROM complaints WHERE ID = ? AND status IN ('Resolved', 'Rejected')")->execute([$id]);
+
+	return $complaint['reference_no'];
+}
+
+$message = '';
+$messageType = 'info';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	csrf_check();
 
-	// look the list up again here, never trust what the page showed
-	$old = old_complaints($pdo, $cutoff);
-	$ids = array_column($old, 'ID');
-
-	if ($ids) {
+	// ---------- move ONE complaint ----------
+	if (isset($_POST['move_id'])) {
 		$pdo->beginTransaction();
 		try {
-			$getComplaint = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
-			$getFeedback  = $pdo->prepare("SELECT * FROM feedback WHERE complaint_id = ?");
-			$getPhotos    = $pdo->prepare("SELECT * FROM complaint_update_photos WHERE complaint_id = ?");
-
-			$toBin = $pdo->prepare("INSERT INTO recycle_bin
-				(reference_no, category, department, status, reason, complaint_data, feedback_data, photos_data, deleted_by)
-				VALUES (?, ?, ?, ?, 'retention', ?, ?, ?, ?)");
-			$log = $pdo->prepare("INSERT INTO deletion_log (reference_no, category, department, status, deleted_by, reason)
-				VALUES (?, ?, ?, ?, ?, 'retention')");
-
-			$delFeedback  = $pdo->prepare("DELETE FROM feedback WHERE complaint_id = ?");
-			$delPhotos    = $pdo->prepare("DELETE FROM complaint_update_photos WHERE complaint_id = ?");
-			$delComplaint = $pdo->prepare("DELETE FROM complaints WHERE ID = ? AND status IN ('Resolved', 'Rejected')");
-
-			foreach ($ids as $id) {
-				$getComplaint->execute([$id]);
-				$complaint = $getComplaint->fetch();
-				$getFeedback->execute([$id]);
-				$feedback = $getFeedback->fetchAll();
-				$getPhotos->execute([$id]);
-				$photos = $getPhotos->fetchAll();
-
-				// everything about the complaint is packed in the bin, so it can be put back as it was
-				$toBin->execute([
-					$complaint['reference_no'],
-					$complaint['category'],
-					$complaint['department'],
-					$complaint['status'],
-					json_encode($complaint, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
-					json_encode($feedback, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
-					json_encode($photos, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
-					$_SESSION['ID']
-				]);
-				$log->execute([$complaint['reference_no'], $complaint['category'], $complaint['department'], $complaint['status'], $_SESSION['ID']]);
-
-				// feedback and officer photos first, because they belong to the complaint
-				$delFeedback->execute([$id]);
-				$delPhotos->execute([$id]);
-				$delComplaint->execute([$id]);
-			}
+			$ref = move_to_bin($pdo, (int) $_POST['move_id'], 'admin', (int) $_SESSION['ID']);
 			$pdo->commit();
 
-			// the photo and video files stay where they are until the bin is emptied
-			$message = count($ids) . " old complaint" . (count($ids) > 1 ? "s were" : " was") . " moved to the Recycle Bin.";
+			if ($ref === null) {
+				$message = "That complaint could not be moved. It may still be open.";
+				$messageType = 'warning';
+			} else {
+				$message = "Complaint " . $ref . " was moved to the Recycle Bin.";
+			}
 		} catch (Exception $e) {
 			$pdo->rollBack();
 			$message = "Something went wrong. Nothing was moved.";
+			$messageType = 'danger';
+		}
+	}
+
+	// ---------- move ALL the old ones ----------
+	if (isset($_POST['delete_old'])) {
+		// look the list up again here, never trust what the page showed
+		$ids = array_column(old_complaints($pdo, $cutoff), 'ID');
+
+		if ($ids) {
+			$pdo->beginTransaction();
+			try {
+				$moved = 0;
+				foreach ($ids as $id) {
+					if (move_to_bin($pdo, (int) $id, 'retention', (int) $_SESSION['ID']) !== null) {
+						$moved++;
+					}
+				}
+				$pdo->commit();
+				$message = $moved . " old complaint" . ($moved == 1 ? " was" : "s were") . " moved to the Recycle Bin.";
+			} catch (Exception $e) {
+				$pdo->rollBack();
+				$message = "Something went wrong. Nothing was moved.";
+				$messageType = 'danger';
+			}
 		}
 	}
 }
 
-$old = old_complaints($pdo, $cutoff);
+// how many are past the retention period (for the warning and the shortcut button)
+$oldCount = count(old_complaints($pdo, $cutoff));
+
+// the closed complaints, oldest first, so the flagged ones are on top
+$prep = $pdo->prepare("SELECT ID, reference_no, category, status,
+		COALESCE(date_resolved, date_responded, date_submitted) AS closed_at
+	FROM complaints
+	WHERE status IN ('Resolved', 'Rejected')
+	ORDER BY closed_at ASC, ID ASC
+	LIMIT 50");
+$prep->execute();
+$closed = $prep->fetchAll();
+
+$statusBadge = [
+	'Resolved' => 'bg-success',
+	'Rejected' => 'bg-danger',
+];
 ?>
 
 <!DOCTYPE html>
@@ -151,20 +206,22 @@ $old = old_complaints($pdo, $cutoff);
 		<h1>Complaint Deletion</h1>
 
 		<?php if ($message != '') { ?>
-			<div class="alert alert-info"><?php echo htmlspecialchars($message) ?></div>
+			<div class="alert alert-<?php echo $messageType ?>"><?php echo htmlspecialchars($message) ?></div>
 		<?php } ?>
 
-		<?php if (!$old) { ?>
-			<div class="alert alert-success">Nothing to delete. There are no closed complaints older than <?php echo (int) RETENTION_MONTHS; ?> months.</div>
-		<?php } else { ?>
+		<?php if ($oldCount > 0) { ?>
 			<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
-				<span><strong><?php echo count($old) ?></strong> complaint<?php echo count($old) > 1 ? 's are' : ' is' ?> past the retention period. Deleting cannot be undone, so export the database first.</span>
-				<form method="post" class="m-0" onsubmit="return confirm('Delete <?php echo count($old) ?> old complaint(s), their feedback, and their photos? This cannot be undone.');">
+				<span><strong><?php echo $oldCount ?></strong> complaint<?php echo $oldCount > 1 ? 's have' : ' has' ?> been closed for over <?php echo (int) RETENTION_MONTHS; ?> months.</span>
+				<form method="post" class="m-0" onsubmit="return confirm('Move <?php echo $oldCount ?> old complaint(s) to the Recycle Bin?');">
 					<?php echo csrf_field(); ?>
-					<button type="submit" name="delete_old" class="btn btn-danger">Delete <?php echo count($old) ?> old complaint<?php echo count($old) > 1 ? 's' : '' ?></button>
+					<button type="submit" name="delete_old" class="btn btn-warning">Move all <?php echo $oldCount ?> to the Recycle Bin</button>
 				</form>
 			</div>
+		<?php } ?>
 
+		<?php if (!$closed) { ?>
+			<div class="alert alert-success">There are no closed complaints.</div>
+		<?php } else { ?>
 			<div class="table-responsive">
 				<table class="table table-striped table-hover align-middle">
 					<thead>
@@ -173,22 +230,40 @@ $old = old_complaints($pdo, $cutoff);
 							<th>Category</th>
 							<th>Status</th>
 							<th>Closed On</th>
-							<th>Photo</th>
+							<th>Age</th>
+							<th>Action</th>
 						</tr>
 					</thead>
 					<tbody>
-						<?php foreach ($old as $c) { ?>
+						<?php foreach ($closed as $c) {
+							$closedAt = strtotime($c['closed_at']);
+							$days = max(0, (int) floor((time() - $closedAt) / 86400));
+							$isOld = $closedAt < strtotime($cutoff);
+						?>
 							<tr>
 								<td><?php echo htmlspecialchars($c['reference_no']) ?></td>
 								<td><?php echo htmlspecialchars($c['category']) ?></td>
-								<td><?php echo htmlspecialchars($c['status']) ?></td>
-								<td><?php echo date("M d, Y", strtotime($c['closed_at'])) ?></td>
-								<td><?php echo $c['photo_path'] != '' ? 'Yes' : 'No' ?></td>
+								<td><span class="badge <?php echo $statusBadge[$c['status']] ?? 'bg-secondary' ?>"><?php echo htmlspecialchars($c['status']) ?></span></td>
+								<td><?php echo date("M d, Y", $closedAt) ?></td>
+								<td>
+									<?php echo $days ?> day<?php echo $days == 1 ? '' : 's' ?>
+									<?php if ($isOld) { ?>
+										<span class="badge bg-danger">Over <?php echo (int) RETENTION_MONTHS; ?> months</span>
+									<?php } ?>
+								</td>
+								<td>
+									<form method="post" class="m-0" onsubmit="return confirm('Move this complaint to the Recycle Bin?');">
+										<?php echo csrf_field(); ?>
+										<input type="hidden" name="move_id" value="<?php echo (int) $c['ID'] ?>">
+										<button type="submit" class="btn btn-outline-danger btn-sm">Move to Recycle Bin</button>
+									</form>
+								</td>
 							</tr>
 						<?php } ?>
 					</tbody>
 				</table>
 			</div>
+			<p class="text-muted"><small>Showing 50 closed complaints.</small></p>
 		<?php } ?>
 	</div>
 

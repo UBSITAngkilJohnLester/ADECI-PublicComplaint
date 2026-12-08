@@ -65,11 +65,24 @@ if ($action === 'fetch') {
 		}
 		return $list;
 	};
+	// [NOTIFICATIONS] live dashboards: a short fingerprint of the complaints and feedback tables.
+	// It changes whenever a complaint is filed, edited, resolved, reopened or deleted, or feedback is sent,
+	// and the bell script then reloads the page content (counts and lists) without a manual refresh.
+	$version = '';
+	foreach ([
+		"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, status, department, category, priority, deadline, assigned_to, officer_remarks, date_responded, date_resolved, last_update))), 0) FROM complaints",
+		"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, complaint_id, resolution_status))), 0) FROM feedback",
+		"SELECT COUNT(*), COALESCE(MAX(ID), 0) FROM complaint_update_photos",
+	] as $sql) {
+		try { $version .= implode(',', $pdo->query($sql)->fetch(PDO::FETCH_NUM)) . ';'; } catch (Exception $ex) { $version .= 'x;'; }
+	}
+
 	echo json_encode([
 		'unread' => notif_unread($pdo, $accId),
 		'latest_id' => $latestId,
 		'items' => $clean($items),
 		'fresh' => $clean($fresh),
+		'version' => md5($version),   // [NOTIFICATIONS] live dashboards
 	]);
 	exit();
 }

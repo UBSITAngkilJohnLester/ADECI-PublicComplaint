@@ -551,11 +551,12 @@ if (isset($_POST['update'])) {
 									Resolved
 								</option>
 
+								<?php if ($row['status'] == 'Pending' || $row['status'] == 'Rejected') { // [CHANGED] Rejected is only offered while the complaint is still Pending ?>
 								<option value="Rejected"
 									<?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>
 									Rejected
 								</option>
-
+								<?php } ?>
 							</select>
 						</div>
 

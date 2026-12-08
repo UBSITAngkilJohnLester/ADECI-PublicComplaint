@@ -75,7 +75,8 @@ $prep->execute([":department" => $department]);
 $latest = $prep->fetchAll();
 
 // complaints the citizen says were NOT really resolved (reopened, still open)
-$prep = $pdo->prepare("SELECT complaints.reference_no, complaints.category, feedback.date_submitted
+// [CHANGED] added complaints.department, the table below prints it
+$prep = $pdo->prepare("SELECT complaints.reference_no, complaints.department, complaints.category, feedback.date_submitted
     FROM feedback
     JOIN complaints ON feedback.complaint_id = complaints.ID
     WHERE complaints.department = :department AND feedback.resolution_status = 'no'
@@ -121,7 +122,7 @@ $rows = [
             <div class="alert alert-danger mb-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <strong>Citizen says not resolved: <?php echo count($notResolved); ?> complaint<?php echo count($notResolved) > 1 ? 's were' : ' was'; ?> reopened</strong>
-                    <a href="manage_complaints.php" class="btn btn-danger btn-sm">Go to Manage</a>
+                    <a href="complaints.php" class="btn btn-danger btn-sm">Go to Manage</a> <!-- [CHANGED] was manage_complaints.php, which does not exist in this folder -->
                 </div>
 
                 <table class="table table-sm table-bordered bg-white mb-0">

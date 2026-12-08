@@ -561,6 +561,7 @@ if ($canEdit && isset($_POST['update'])) {
 					<form method="post" enctype="multipart/form-data">
 
 						<?php echo csrf_field(); ?>
+						<input type="hidden" name="complaint_id" value="<?php echo (int) $row['ID']; ?>"><?php // [CHANGED] added: the save code checks this field; without it every Update was silently thrown away ?>
 
 						<div class="mb-3">
 							<label for="status" class="form-label fw-bold">
@@ -589,10 +590,12 @@ if ($canEdit && isset($_POST['update'])) {
 									Resolved
 								</option>
 
+								<?php if ($row['status'] == 'Pending' || $row['status'] == 'Rejected') { // [CHANGED] Rejected is only offered while the complaint is still Pending ?>
 								<option value="Rejected"
 									<?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>
 									Rejected
 								</option>
+								<?php } ?>
 
 							</select>
 						</div>

@@ -355,6 +355,9 @@ if (isset($_POST['update'])) {
 
 				$pdo->commit();
 
+				// [NOTIFICATIONS] added: tell the resident what changed, and a newly assigned officer. Placed after commit() so nobody is notified about an update that was rolled back.
+				try { notify_complaint_update($pdo, $row, $status, $remarks, $assigned, count(array_filter((array) ($_FILES['update_photos']['error'] ?? []), function ($e) { return $e == UPLOAD_ERR_OK; }))); } catch (Throwable $notifError) { error_log($notifError->getMessage()); }
+
 				unset($_SESSION['manage_id']);
 
 				header(
@@ -402,7 +405,6 @@ if (isset($_POST['update'])) {
 	<link rel="stylesheet" href="../assets/css/sidebar.css">
 	<link rel="stylesheet" href="../assets/css/officer.css">
 	<link rel="stylesheet" href="../assets/css/user.css">
-	<link rel="stylesheet" href="../assets/css/photo-viewer.css">
 </head>
 
 <body>
@@ -440,29 +442,43 @@ if (isset($_POST['update'])) {
 								['mp4', 'mov', 'webm']
 							);
 							?>
-							<?php if ($row['photo_path'] != ''): ?>
-								<?php
-								$mediaIsVideo = in_array(
-									strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)),
-									['mp4', 'mov', 'webm']
-								);
-								?>
 
-								<div class="c-photo">
-									<?php if ($row['photo_path'] != ''): ?>
-										<?php $isVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
-										<div class="cc-side">
-											<?php if ($isVideo): ?>
-												<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="cc-photo" controls preload="metadata" playsinline></video>
-												<p class="cc-photo-note">Tap play to watch the video.</p>
-											<?php else: ?>
-												<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
-												<p class="cc-photo-note">Tap the photo to see it bigger.</p>
-											<?php endif; ?>
-										</div>
-									<?php endif; ?>
-								</div>
-							<?php endif; ?>
+							<div class="details-photo">
+
+								<?php if ($mediaIsVideo): ?>
+
+									<video
+										src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+										controls
+										preload="metadata"
+										playsinline>
+									</video>
+
+									<p class="small mb-0">
+										Tap play to watch the video.
+									</p>
+
+								<?php else: ?>
+
+									<a
+										href="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+										class="photo-link"
+										title="Click to see it bigger">
+
+										<img
+											src="../photo.php?id=<?php echo (int) $row['ID']; ?>"
+											alt="Photo of the problem"
+											loading="lazy">
+									</a>
+
+									<p class="small mb-0">
+										Click the photo to see it bigger.
+									</p>
+
+								<?php endif; ?>
+
+							</div>
+
 						<?php endif; ?>
 
 						<div class="details-text">
@@ -669,39 +685,82 @@ if (isset($_POST['update'])) {
 
 		</div>
 	</div>
-	<div id="lightbox">
-		<button type="button" class="lb-close">Close</button>
-		<img alt="Enlarged photo">
+
+	<div class="lightbox" id="lightbox" hidden>
+
+		<button
+			type="button"
+			class="lightbox-close"
+			id="lightboxClose">
+			Close
+		</button>
+
+		<img id="lightboxImg" alt="Photo of the problem">
+
 	</div>
 
 	<script>
 
 		// Click a photo to see it bigger
 		(function() {
-			var lb = document.getElementById('lightbox');
-			var lbImg = lb.querySelector('img');
 
-			function openPhoto(src) {
-				lbImg.src = src;
-				lb.classList.add('open');
-			}
-			document.querySelectorAll('.zoomable').forEach(function(img) {
-				img.addEventListener('click', function() {
-					openPhoto(img.src);
-				});
-			});
-			document.querySelectorAll('.zoom-link').forEach(function(a) {
-				a.addEventListener('click', function(e) {
+			var box = document.getElementById('lightbox');
+			var big = document.getElementById('lightboxImg');
+
+			document.addEventListener('click', function(e) {
+
+				var link = e.target.closest('.photo-link');
+
+				if (link) {
 					e.preventDefault();
-					openPhoto(a.querySelector('img').src);
-				});
-			});
-			lb.addEventListener('click', function(e) {
-				if (e.target !== lbImg) lb.classList.remove('open');
+					big.src = link.getAttribute('href');
+					box.hidden = false;
+				} else if (e.target.closest('#lightbox')) {
+					box.hidden = true;
+				}
+
 			});
 
 			document.addEventListener('keydown', function(e) {
-				if (e.key === 'Escape') lb.classList.remove('open');
+				if (e.key === 'Escape') {
+					box.hidden = true;
+				}
+			});
+
+		})();
+
+		// Preview selected photos
+		(function() {
+
+			var input = document.getElementById('update_photos');
+			var row = document.getElementById('previewRow');
+
+			if (!input || !row) return;
+
+			input.addEventListener('change', function() {
+
+				row.innerHTML = '';
+
+				Array.from(input.files).forEach(function(f) {
+
+					if (!f.type.startsWith('image/')) return;
+
+					var url = URL.createObjectURL(f);
+
+					var a = document.createElement('a');
+					a.href = url;
+					a.className = 'photo-link';
+					a.title = 'Click to see it bigger';
+
+					var img = document.createElement('img');
+					img.src = url;
+					img.alt = f.name;
+
+					a.appendChild(img);
+					row.appendChild(a);
+
+				});
+
 			});
 
 		})();

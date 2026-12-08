@@ -2054,3 +2054,15 @@ body.page-edit > form {
         min-width: 0;
     }
 }
+
+/* [NOTIFICATIONS] added: the gap fix.
+   Between 768px and 991px the sidebar is hidden (it becomes the slide-in menu),
+   but the top bar still started 72px from the left, leaving an empty strip.
+   From 991px down the top bar now starts at the left edge, like on phones. */
+@media (max-width: 991.98px) {
+  .topbar {
+    left: 0 !important;
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+}

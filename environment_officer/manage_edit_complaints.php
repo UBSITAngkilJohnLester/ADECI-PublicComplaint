@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 require_once "../dbconn.php";
@@ -41,7 +42,8 @@ $badge = [
 
 // Save the clicked complaint ID in the session, then clean the URL.
 if (isset($_POST['manage_id'])) {
-	$_SESSION['manage_id'] = $_POST['manage_id'];
+	csrf_check();
+	$_SESSION['manage_id'] = (int) $_POST['manage_id'];
 	header("location:manage_edit_complaints.php");
 	exit();
 }
@@ -50,7 +52,8 @@ if (!isset($_SESSION['manage_id'])) {
 	header("location:complaints.php");
 	exit();
 }
-$id = $_SESSION['manage_id'];
+
+$id = (int) $_SESSION['manage_id'];
 
 // Load the complaint.
 $select = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
@@ -105,20 +108,32 @@ if ($canEdit && isset($_POST['update'])) {
 	// Notes for the resident (what was done, or why it was rejected).
 	$remarks = trim($_POST['officer_remarks'] ?? '');
 	$remarks = mb_substr($remarks, 0, 1000);
+
 	if ($remarks == '') {
 		$remarks = null;
 	}
 
-	// Only allow these statuses and priorities.
-	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	// Only allow these statuses.
+	// Rejected is ONLY allowed while the current status is Pending.
+	$statuses = [
+		'Pending',
+		'Under Investigation',
+		'Action Taken',
+		'Resolved'
+	];
 
-	if ($row['status'] != 'Pending') {
-		$statuses = ['Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	if ($row['status'] == 'Pending') {
+		$statuses[] = 'Rejected';
 	}
 
 	$priorities = ['Low', 'Medium', 'High'];
 
-	if (!$pastDeadline && in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
+	if (
+		!$pastDeadline &&
+		in_array($status, $statuses) &&
+		($priority == null || in_array($priority, $priorities)) &&
+		!($status == 'Rejected' && $remarks == null)
+	) {
 
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
@@ -142,7 +157,20 @@ if ($canEdit && isset($_POST['update'])) {
 				// Update the complaint and save its status history together.
 				$pdo->beginTransaction();
 
-				$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id AND assigned_to = :me");
+				$update = $pdo->prepare("
+					UPDATE complaints
+					SET
+						status = :status,
+						priority = :priority,
+						deadline = :deadline,
+						officer_remarks = :remarks,
+						date_responded = :responded,
+						date_resolved = :resolved,
+						last_update = NOW()
+					WHERE ID = :id
+					AND assigned_to = :me
+				");
+
 				$update->execute([
 					':status' => $status,
 					':priority' => $priority,
@@ -155,7 +183,7 @@ if ($canEdit && isset($_POST['update'])) {
 				]);
 
 				// Add a history row only when the status actually changes.
-				// Each change gets its own timestamp and the previous rows are never overwritten.
+				// Each change gets its own timestamp and previous rows are never overwritten.
 				if ($row['status'] != $status) {
 					$logStatusChange = $pdo->prepare("
 						INSERT INTO complaint_activity_log
@@ -177,13 +205,18 @@ if ($canEdit && isset($_POST['update'])) {
 
 				$pdo->commit();
 
+				// [NOTIFICATIONS] added: tell the resident what changed. Placed after commit() so nobody is notified about an update that was rolled back.
+				try { notify_complaint_update($pdo, $row, $status, $remarks, null, count(array_filter((array) ($_FILES['update_photos']['error'] ?? []), function ($e) { return $e == UPLOAD_ERR_OK; }))); } catch (Throwable $notifError) { error_log($notifError->getMessage()); }
+
 				unset($_SESSION['manage_id']);
 				header("location:complaints.php");
 				exit();
+
 			} catch (Throwable $e) {
 				if ($pdo->inTransaction()) {
 					$pdo->rollBack();
 				}
+
 				$error = "The complaint could not be updated. Please try again.";
 			}
 		}
@@ -214,6 +247,7 @@ if ($canEdit && isset($_POST['update'])) {
 	<link rel="stylesheet" href="../assets/css/photo-viewer.css">
 
 </head>
+
 <style>
 	html {
 		font-size: 112.5%;
@@ -503,7 +537,6 @@ if ($canEdit && isset($_POST['update'])) {
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
 		integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
 		crossorigin="anonymous"></script>
-
 </body>
 
 </html>

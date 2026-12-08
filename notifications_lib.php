@@ -1,6 +1,13 @@
 <?php
 	// ============================================================
 	// [NOTIFICATIONS] New file. In-app (bell) notifications only, no email.
+	// Real time: the bell asks notifications.php every few seconds with XMLHttpRequest,
+	// and notifications.php answers in XML. Each check also:
+	//   - turns complaint changes into notifications (notif_watch() below), so the
+	//     complaint pages themselves don't need any notify_...() calls, and
+	//   - reloads the page content when complaints changed (live dashboards).
+	// The officers' bell is added to their pages automatically (notif_auto_bell() at the
+	// bottom), so the sidebars don't need an extra line either.
 	// Nothing here changes dbconn.php: pages that show the bell or send a
 	// notification load this file with one line after their dbconn.php line:
 	//   require_once __DIR__ . "/../notifications_lib.php";
@@ -14,6 +21,8 @@
 	define('NOTIF_LIB_LOADED', true);
 	define('NOTIF_POLL_SECONDS', 5);   // how often the bell checks for new notifications and complaint changes  [CHANGED] was 10, faster for live dashboards
 	define('NOTIF_LIST_LIMIT', 15);     // how many the bell dropdown lists
+	// roles whose pages get the bell added automatically (residents already have it in user/side_start.php; admin: not for now)
+	define('NOTIF_AUTO_BELL_ROLES', ['barangay_captain', 'secretary', 'health_officer', 'environment_officer']);
 
 	// Only paths inside the site are allowed as links (no "http://..." or "//...").
 	function notif_clean_link(?string $link): ?string
@@ -69,7 +78,7 @@
 
 
 
-	// Prints the notification bell (HTML and the AJAX script; its styles are already in assets/css/barangay.css, section 16). In a role page's navbar:
+	// Prints the notification bell (HTML and the XMLHttpRequest script; its styles are already in assets/css/barangay.css, section 16). In a role page's navbar:
 	//   echo notif_bell();
 	// $root = path from the page to the project root ('../' for admin/, user/, etc.).
 	function notif_bell(string $root = '../'): string
@@ -117,7 +126,7 @@
 	.notif-toast .notif-toast-view { font-weight: 600; color: var(--link, #0d6efd); }
 </style>
 <script>
-	// Real-time notifications with AJAX polling (plain JavaScript fetch, no libraries).
+	// Real-time notifications: XMLHttpRequest polling, the server answers in XML (no libraries).
 	(function () {
 		var root = document.getElementById('notif-root');
 		var url = root.dataset.url, siteRoot = root.dataset.root, csrf = root.dataset.csrf;
@@ -132,22 +141,57 @@
 		try { seen = JSON.parse(sessionStorage.getItem('notifPopupSeen') || '[]'); } catch (e) { seen = []; }
 		function notSeen(n) { return seen.indexOf(n.ID) === -1; }
 
-		function post(fields) {
+		// one XMLHttpRequest; done(request) runs when the answer arrives (or with null when it fails)
+		function ajax(method, address, body, done) {
+			var req = new XMLHttpRequest();
+			req.open(method, address, true);
+			req.onload = function () { done(req); };
+			req.onerror = function () { done(null); };
+			req.send(body);
+		}
+		function post(fields, done) {
 			var body = new FormData();
 			body.append('csrf', csrf);
 			for (var k in fields) { body.append(k, fields[k]); }
-			return fetch(url, { method: 'POST', body: body, credentials: 'same-origin' });
+			ajax('POST', url, body, done);
+		}
+		// reads the <notification> elements inside an XML element into plain objects
+		function readList(parent) {
+			var out = [];
+			if (!parent) { return out; }
+			var nodes = parent.getElementsByTagName('notification');
+			for (var i = 0; i < nodes.length; i++) {
+				var n = nodes[i];
+				var text = function (tag) { var t = n.getElementsByTagName(tag)[0]; return t ? t.textContent : ''; };
+				out.push({
+					ID: parseInt(n.getAttribute('id'), 10),
+					type: n.getAttribute('type'),
+					is_read: parseInt(n.getAttribute('read'), 10),
+					age: parseInt(n.getAttribute('age'), 10),
+					title: text('title'),
+					message: text('message'),
+					link: text('link') || null
+				});
+			}
+			return out;
 		}
 
 		function poll() {
 			clearTimeout(timer);
-			fetch(url + '?action=fetch&after=' + lastId, { credentials: 'same-origin', cache: 'no-store' })
-				.then(function (res) {
-					if (res.status === 401) { stopped = true; throw new Error('logged out'); }
-					if (!res.ok) { throw new Error('HTTP ' + res.status); }
-					return res.json();
-				})
-				.then(function (data) {
+			// the time at the end stops the browser from answering from its cache
+			ajax('GET', url + '?action=fetch' + (firstLoad ? '' : '&after=' + lastId) + '&_=' + Date.now(), null, function (req) {
+				try {
+					if (req && req.status === 401) { stopped = true; return; }
+					var xml = req && req.status === 200 ? req.responseXML : null;
+					var top = xml ? xml.getElementsByTagName('notifications')[0] : null;
+					if (!top) { return; }
+					var data = {
+						unread: parseInt(top.getAttribute('unread'), 10) || 0,
+						latest_id: parseInt(top.getAttribute('latest_id'), 10) || 0,
+						version: top.getAttribute('version'),
+						items: readList(top.getElementsByTagName('items')[0]),
+						fresh: readList(top.getElementsByTagName('fresh')[0])
+					};
 					setUnread(data.unread);
 					renderList(data.items);
 					if (firstLoad) {
@@ -163,19 +207,21 @@
 					if (data.version) { dataVersion = data.version; }   // [NOTIFICATIONS] live dashboards
 					lastId = Math.max(lastId, data.latest_id);
 					firstLoad = false;
-				})
-				.catch(function () { })
-				.then(function () {
+				} catch (e) { }
+				finally {
 					if (!stopped) { timer = setTimeout(poll, document.hidden ? 60000 : pollMs); }
-				});
+				}
+			});
 		}
 
 
-		function markRead(id) {
+		function markRead(id, then) {
 			var f = id ? { action: 'mark_read', id: id } : { action: 'mark_read', all: '1' };
-			return post(f).then(function (res) { return res.ok ? res.json() : null; })
-				.then(function (data) { if (data) { setUnread(data.unread); } })
-				.catch(function () { });
+			post(f, function (req) {
+				var r = req && req.status === 200 && req.responseXML ? req.responseXML.getElementsByTagName('result')[0] : null;
+				if (r) { setUnread(parseInt(r.getAttribute('unread'), 10) || 0); }
+				if (then) { then(); }
+			});
 		}
 
 		function setUnread(n) {
@@ -235,7 +281,7 @@
 			var go = function () { if (n.link) { window.location.href = siteRoot + n.link; } else { poll(); } };
 			if (n.is_read) { go(); return; }
 			n.is_read = 1;
-			markRead(n.ID).then(go);
+			markRead(n.ID, go);
 		}
 
 		// A new notification usually means the numbers or lists on this page changed (new complaint,
@@ -256,21 +302,20 @@
 		function refreshPage() {
 			var main = document.querySelector('.main');
 			if (!main || isTyping()) { return; }
-			fetch(window.location.href, { credentials: 'same-origin', cache: 'no-store' })
-				.then(function (res) { return res.ok && !res.redirected ? res.text() : null; })
-				.then(function (html) {
-					if (!html || isTyping()) { return; }
-					var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('.main');
-					if (!fresh) { return; }
-					var y = window.scrollY;
-					Array.prototype.slice.call(main.childNodes).forEach(function (n) { if (!keep(n)) { main.removeChild(n); } });
-					var first = main.firstChild;
-					Array.prototype.slice.call(fresh.childNodes).forEach(function (n) {
-						if (!keep(n)) { main.insertBefore(document.importNode(n, true), first); }
-					});
-					window.scrollTo(0, y);
-				})
-				.catch(function () { });
+			var here = window.location.href;
+			ajax('GET', here + (here.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now(), null, function (req) {
+				// skip on errors, and when the page sent us somewhere else (e.g. logged out)
+				if (!req || req.status !== 200 || (req.responseURL && req.responseURL.split('?')[0] !== here.split('?')[0].split('#')[0]) || isTyping()) { return; }
+				var fresh = new DOMParser().parseFromString(req.responseText, 'text/html').querySelector('.main');
+				if (!fresh) { return; }
+				var y = window.scrollY;
+				Array.prototype.slice.call(main.childNodes).forEach(function (n) { if (!keep(n)) { main.removeChild(n); } });
+				var first = main.firstChild;
+				Array.prototype.slice.call(fresh.childNodes).forEach(function (n) {
+					if (!keep(n)) { main.insertBefore(document.importNode(n, true), first); }
+				});
+				window.scrollTo(0, y);
+			});
 		}
 
 		// small pop-up card: what the notification is, when, and a View link. Click it to open; x closes it.
@@ -323,7 +368,7 @@
 		panel.addEventListener('click', function (ev) { ev.stopPropagation(); });
 		document.addEventListener('click', function () { togglePanel(false); });
 		document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { togglePanel(false); } });
-		document.getElementById('notif-mark-all').addEventListener('click', function () { markRead(0).then(poll); });
+		document.getElementById('notif-mark-all').addEventListener('click', function () { markRead(0, poll); });
 		if ('Notification' in window && Notification.permission === 'default') {
 			desktopBtn.classList.remove('d-none');
 			desktopBtn.addEventListener('click', function () {
@@ -423,6 +468,187 @@
 		}
 		notify_role($pdo, 'barangay_captain', 'complaint_reopened', $title, $message, $links['captain_link']);
 	}
+
+
+	// ---------- Real time: complaint changes become notifications ----------
+
+	// A short fingerprint of the complaints data. It changes whenever a complaint is filed,
+	// edited, resolved, reopened or deleted, a photo is added, or feedback is sent.
+	function notif_data_version(PDO $pdo): string
+	{
+		$version = '';
+		foreach ([
+			"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, status, department, category, priority, deadline, assigned_to, officer_remarks, date_responded, date_resolved, last_update))), 0) FROM complaints",
+			"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, complaint_id, resolution_status))), 0) FROM feedback",
+			"SELECT COUNT(*), COALESCE(MAX(ID), 0) FROM complaint_update_photos",
+		] as $sql) {
+			try { $version .= implode(',', $pdo->query($sql)->fetch(PDO::FETCH_NUM)) . ';'; } catch (Exception $ex) { $version .= 'x;'; }
+		}
+		return md5($version);
+	}
+
+	// Compares the complaints with how they looked at the last check (table notif_watch) and
+	// sends the notifications for what changed. Runs from notifications.php on every bell check,
+	// but only does real work when the fingerprint above changed.
+	// Its 2 small tables are created automatically the first time.
+	function notif_watch(PDO $pdo, string $version): void
+	{
+		try {
+			$meta = $pdo->query("SELECT k, v FROM notif_watch_meta")->fetchAll(PDO::FETCH_KEY_PAIR);
+		} catch (Exception $ex) {
+			$pdo->exec("CREATE TABLE IF NOT EXISTS notif_watch (
+				complaint_id INT NOT NULL PRIMARY KEY,
+				status VARCHAR(30) NULL,
+				assigned_to INT NULL,
+				remarks_hash CHAR(32) NOT NULL DEFAULT '',
+				photos INT NOT NULL DEFAULT 0
+			) ENGINE=InnoDB");
+			$pdo->exec("CREATE TABLE IF NOT EXISTS notif_watch_meta (k VARCHAR(30) NOT NULL PRIMARY KEY, v VARCHAR(64) NOT NULL) ENGINE=InnoDB");
+			$meta = [];
+		}
+		if (($meta['version'] ?? '') === $version) {
+			return;   // nothing changed since the last check
+		}
+		// only one bell check at a time does this (several people can be online)
+		if ((int) $pdo->query("SELECT GET_LOCK('notif_watch', 0)")->fetchColumn() !== 1) {
+			return;
+		}
+		try {
+			$meta = $pdo->query("SELECT k, v FROM notif_watch_meta")->fetchAll(PDO::FETCH_KEY_PAIR);
+			if (($meta['version'] ?? '') === $version) {
+				return;   // another check just did it
+			}
+			$seeded = isset($meta['seeded']);
+
+			$rows = $pdo->query("SELECT c.ID, c.reference_no, c.department, c.category, c.status, c.assigned_to, c.officer_remarks, c.acc_id,
+					(SELECT COUNT(*) FROM complaint_update_photos p WHERE p.complaint_id = c.ID) AS photos
+				FROM complaints c")->fetchAll();
+			$old = [];
+			foreach ($pdo->query("SELECT * FROM notif_watch")->fetchAll() as $w) {
+				$old[(int) $w['complaint_id']] = $w;
+			}
+
+			// feedback where the resident said "not resolved" (sent since the last check)
+			$lastFeedback = (int) ($meta['feedback_id'] ?? 0);
+			$maxFeedback = (int) $pdo->query("SELECT COALESCE(MAX(ID), 0) FROM feedback")->fetchColumn();
+			$reopened = [];
+			if ($seeded && $maxFeedback > $lastFeedback) {
+				$prep = $pdo->prepare("SELECT DISTINCT complaint_id FROM feedback WHERE ID > ? AND resolution_status = 'no'");
+				$prep->execute([$lastFeedback]);
+				$reopened = array_map('intval', $prep->fetchAll(PDO::FETCH_COLUMN));
+			}
+
+			$save = $pdo->prepare("REPLACE INTO notif_watch (complaint_id, status, assigned_to, remarks_hash, photos) VALUES (?, ?, ?, ?, ?)");
+			$seen = [];
+			foreach ($rows as $c) {
+				$id = (int) $c['ID'];
+				$seen[$id] = true;
+				$hash = md5((string) $c['officer_remarks']);
+				$photos = (int) $c['photos'];
+				$assigned = $c['assigned_to'] !== null ? (int) $c['assigned_to'] : null;
+				$w = $old[$id] ?? null;
+
+				if ($w === null) {
+					// a complaint we haven't seen: new (but not one put back from the recycle bin)
+					if ($seeded) {
+						$prep = $pdo->prepare("SELECT COUNT(*) FROM complaint_activity_log WHERE complaint_id = ? AND activity_type = 'restoration'");
+						try { $prep->execute([$id]); $restored = (int) $prep->fetchColumn() > 0; } catch (Exception $ex) { $restored = false; }
+						if (!$restored) {
+							notify_new_complaint($pdo, $id);
+						}
+					}
+				} elseif ($w['status'] !== $c['status'] || $w['remarks_hash'] !== $hash || (int) $w['photos'] < $photos
+					|| ($assigned !== null && $assigned !== ($w['assigned_to'] !== null ? (int) $w['assigned_to'] : null))) {
+					notif_watch_changed($pdo, $c, $w, $hash, $photos, $assigned, in_array($id, $reopened, true));
+				} else {
+					continue;   // unchanged
+				}
+				$save->execute([$id, $c['status'], $assigned, $hash, $photos]);
+			}
+
+			foreach ($reopened as $id) {
+				if (isset($seen[$id])) {
+					notify_complaint_reopened($pdo, $id);
+				}
+			}
+
+			// complaints that are gone (deleted) are forgotten
+			$gone = array_diff(array_keys($old), array_keys($seen));
+			if ($gone) {
+				$pdo->exec("DELETE FROM notif_watch WHERE complaint_id IN (" . implode(',', array_map('intval', $gone)) . ")");
+			}
+
+			$setMeta = $pdo->prepare("REPLACE INTO notif_watch_meta (k, v) VALUES (?, ?)");
+			$setMeta->execute(['version', $version]);
+			$setMeta->execute(['feedback_id', (string) $maxFeedback]);
+			$setMeta->execute(['seeded', '1']);   // the first run only remembers what is there, without notifying
+		} finally {
+			$pdo->query("SELECT RELEASE_LOCK('notif_watch')");
+		}
+	}
+
+	// One complaint changed: one message to the resident (status, remarks and new photos
+	// together), and one to a newly assigned officer.
+	function notif_watch_changed(PDO $pdo, array $c, array $w, string $hash, int $photos, ?int $assigned, bool $reopened): void
+	{
+		$ref = $c['reference_no'] ?: ('#' . $c['ID']);
+		$parts = [];
+		// when the resident reopened it themselves, they don't need to hear about the status change
+		if ($w['status'] !== $c['status'] && !$reopened) {
+			$parts[] = 'Status changed from ' . $w['status'] . ' to ' . $c['status'] . '.';
+		}
+		if ($w['remarks_hash'] !== $hash && trim((string) $c['officer_remarks']) !== '') {
+			$parts[] = 'Remarks: ' . $c['officer_remarks'];
+		}
+		$newPhotos = $photos - (int) $w['photos'];
+		if ($newPhotos > 0) {
+			$parts[] = $newPhotos . ' new photo' . ($newPhotos > 1 ? 's were' : ' was') . ' added showing progress.';
+		}
+		if (count($parts) > 0 && $c['acc_id']) {
+			$title = ($w['status'] !== $c['status'] && !$reopened) ? 'Complaint ' . $ref . ': ' . $c['status'] : 'Update on complaint ' . $ref;
+			notify_user($pdo, (int) $c['acc_id'], 'complaint_update', $title, implode("\n", $parts), 'user/index.php');
+		}
+
+		$oldAssigned = $w['assigned_to'] !== null ? (int) $w['assigned_to'] : null;
+		if ($assigned !== null && $assigned !== $oldAssigned) {
+			$links = notif_complaint_links((string) $c['department']);
+			notify_user($pdo, $assigned, 'complaint_assigned', 'Complaint ' . $ref . ' assigned to you',
+				'You were assigned a ' . $c['category'] . ' complaint (' . $c['department'] . ').', $links['officer_link']);
+		}
+	}
+
+	// ---------- The officers' bell, added to their pages automatically ----------
+
+	// Every officer page loads this file through its sidebar.php, so the bell (and the live
+	// dashboard refresh that comes with it) is put into the page here: right after the page's
+	// <main class="main"> tag, the same spot a sidebar line would put it.
+	// Pages that already have a bell (user/side_start.php) are left as they are.
+	function notif_auto_bell(PDO $pdo): void
+	{
+		if (PHP_SAPI === 'cli' || session_status() !== PHP_SESSION_ACTIVE || !isset($_SESSION['ID'])) {
+			return;
+		}
+		if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'notifications.php') {
+			return;
+		}
+		$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+		$prep->execute([(int) $_SESSION['ID']]);
+		if (!in_array($prep->fetchColumn(), NOTIF_AUTO_BELL_ROLES, true)) {
+			return;
+		}
+		// path from the page to the site root ('' for root pages, '../' for the role folders)
+		$pageDir = realpath(dirname($_SERVER['SCRIPT_FILENAME'] ?? '')) ?: '';
+		$root = ($pageDir === realpath(__DIR__)) ? '' : '../';
+		$bell = '<div class="notif-corner">' . notif_bell($root) . '</div>';
+
+		ob_start(function ($html) use ($bell) {
+			if (strpos($html, 'id="notif-root"') !== false) {
+				return $html;   // the page already has a bell
+			}
+			return preg_replace('/<(main|div)\b[^>]*\bclass="main"[^>]*>/i', '$0' . $bell, $html, 1);
+		});
+	}
+	notif_auto_bell($pdo);
 
 	// [NOTIFICATIONS] end of new file
 ?>

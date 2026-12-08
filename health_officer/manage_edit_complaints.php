@@ -3,7 +3,6 @@ session_start();
 require_once "../dbconn.php";
 require_once "../update_photos.php";
 require_once "../csrf.php";
-
 date_default_timezone_set("Asia/Manila");
 
 if (!isset($_SESSION['ID'])) {
@@ -12,8 +11,8 @@ if (!isset($_SESSION['ID'])) {
 	exit();
 }
 
-//check account status
-$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+// Check account status and get the officer's name for activity logs.
+$prep = $pdo->prepare("SELECT status, firstname, lastname FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
@@ -23,12 +22,15 @@ if (!$account || $account['status'] != 'health_officer') {
 	exit();
 }
 
+$actorName = trim(($account['firstname'] ?? '') . ' ' . ($account['lastname'] ?? ''));
+$actorRole = $account['status'];
+
 require_once "../check_password.php";
 
-// the office this officer belongs to
+// The office this officer belongs to.
 $myDepartment = "Health and Sanitation";
 
-// [DESIGN 1] Colors for each status
+// Colors for each status.
 $badge = [
 	'Pending' => 'bg-warning text-white',
 	'Under Investigation' => 'bg-info text-white',
@@ -60,7 +62,7 @@ if (!$row) {
 	exit();
 }
 
-// officers can only open their own department's complaints
+// Officers can only open their own department's complaints.
 if ($row['department'] != $myDepartment) {
 	header("location:complaints.php");
 	exit();
@@ -68,9 +70,10 @@ if ($row['department'] != $myDepartment) {
 
 $error = "";
 
+// Resolved and Rejected are closed: officers can no longer change them.
 $isClosed = ($row['status'] == 'Resolved' || $row['status'] == 'Rejected');
 
-// only the officer the captain assigned the complaint to can change it
+// Only the officer the captain assigned the complaint to can change it.
 $canEdit = ($row['assigned_to'] == $_SESSION['ID'] && !$isClosed);
 
 // Save when the Update button is pressed.
@@ -90,15 +93,16 @@ if ($canEdit && isset($_POST['update'])) {
 	if ($deadline == '') {
 		$deadline = null;
 	}
+
 	// A wrong date is treated as "Not set".
 	if ($deadline != null && strtotime($deadline) == false) {
 		$deadline = null;
 	}
 
-	// Past dates are not allowed (an unchanged old deadline is still fine)
+	// Past dates are not allowed (an unchanged old deadline is still fine).
 	$pastDeadline = ($deadline != null && $deadline < date("Y-m-d") && $deadline != $row['deadline']);
 
-	// Notes for the resident (what was done, or why it was rejected)
+	// Notes for the resident (what was done, or why it was rejected).
 	$remarks = trim($_POST['officer_remarks'] ?? '');
 	$remarks = mb_substr($remarks, 0, 1000);
 	if ($remarks == '') {
@@ -107,9 +111,11 @@ if ($canEdit && isset($_POST['update'])) {
 
 	// Only allow these statuses and priorities.
 	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+
 	if ($row['status'] != 'Pending') {
 		$statuses = ['Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
 	}
+
 	$priorities = ['Low', 'Medium', 'High'];
 
 	if (!$pastDeadline && in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
@@ -132,21 +138,54 @@ if ($canEdit && isset($_POST['update'])) {
 		if ($photoError != '') {
 			$error = $photoError;
 		} else {
-			$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id AND assigned_to = :me");
-			$update->execute([
-				':status' => $status,
-				':priority' => $priority,
-				':deadline' => $deadline,
-				':remarks' => $remarks,
-				':responded' => $responded,
-				':resolved' => $resolved,
-				':id' => $id,
-				':me' => $_SESSION['ID']
-			]);
+			try {
+				// Update the complaint and save its status history together.
+				$pdo->beginTransaction();
 
-			unset($_SESSION['manage_id']);
-			header("location:complaints.php");
-			exit();
+				$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id AND assigned_to = :me");
+				$update->execute([
+					':status' => $status,
+					':priority' => $priority,
+					':deadline' => $deadline,
+					':remarks' => $remarks,
+					':responded' => $responded,
+					':resolved' => $resolved,
+					':id' => $id,
+					':me' => $_SESSION['ID']
+				]);
+
+				// Add a history row only when the status actually changes.
+				// Each change gets its own timestamp and the previous rows are never overwritten.
+				if ($row['status'] != $status) {
+					$logStatusChange = $pdo->prepare("
+						INSERT INTO complaint_activity_log
+							(complaint_id, reference_no, category, activity_type, action, old_value, new_value, actor_name, actor_role, happened_at)
+						VALUES
+							(:complaint_id, :reference_no, :category, 'change', 'Status changed', :old_value, :new_value, :actor_name, :actor_role, NOW())
+					");
+
+					$logStatusChange->execute([
+						':complaint_id' => $id,
+						':reference_no' => $row['reference_no'],
+						':category' => $row['category'],
+						':old_value' => $row['status'],
+						':new_value' => $status,
+						':actor_name' => $actorName,
+						':actor_role' => $actorRole
+					]);
+				}
+
+				$pdo->commit();
+
+				unset($_SESSION['manage_id']);
+				header("location:complaints.php");
+				exit();
+			} catch (Throwable $e) {
+				if ($pdo->inTransaction()) {
+					$pdo->rollBack();
+				}
+				$error = "The complaint could not be updated. Please try again.";
+			}
 		}
 	} else {
 		if ($pastDeadline) {
@@ -185,14 +224,12 @@ if ($canEdit && isset($_POST['update'])) {
 	<div class="container-fluid p-4">
 		<h1>Update Complaint Status</h1>
 
-		<!-- [DESIGN 6] Red box for error messages -->
 		<?php if ($error != ''): ?>
 			<div class="alert alert-danger fs-5"><?php echo htmlspecialchars($error); ?></div>
 		<?php endif; ?>
 
 		<div class="row">
 
-			<!-- [DESIGN 7] Complaint details (read-only) in a card -->
 			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Complaint Details</h4>
@@ -230,7 +267,6 @@ if ($canEdit && isset($_POST['update'])) {
 				</div>
 			</div>
 
-			<!-- [DESIGN 8] Update form in a card -->
 			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
 					<h4 class="mb-3">Update</h4>
@@ -274,7 +310,6 @@ if ($canEdit && isset($_POST['update'])) {
 
 							<div class="mb-4">
 								<label for="deadline" class="form-label fw-bold">Deadline</label>
-								<!-- [SECURITY 6] htmlspecialchars on the deadline -->
 								<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
 							</div>
 
@@ -289,7 +324,6 @@ if ($canEdit && isset($_POST['update'])) {
 								<div class="form-text">Up to 3 files. Photos 5 MB each, videos <?php echo VIDEO_MAX_MB; ?> MB and <?php echo VIDEO_MAX_SECONDS; ?> seconds at most. The resident will see them.</div>
 								<div class="preview-row" id="previewRow"></div>
 							</div>
-							<!-- [DESIGN 9] Big buttons -->
 							<div class="d-flex flex-wrap gap-2">
 								<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
 								<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
@@ -306,7 +340,7 @@ if ($canEdit && isset($_POST['update'])) {
 		<img id="lightboxImg" alt="Photo of the problem">
 	</div>
 	<script>
-		// click a photo to see it big; click anywhere, press Close or Esc to go back
+		// Click a photo to see it big; click anywhere, press Close or Esc to go back.
 		(function() {
 			var box = document.getElementById('lightbox');
 			var big = document.getElementById('lightboxImg');
@@ -325,7 +359,7 @@ if ($canEdit && isset($_POST['update'])) {
 			});
 		})();
 
-		// show a small preview of each photo picked; click one to see it big (same page)
+		// Show a small preview of each photo picked; click one to see it big.
 		(function() {
 			var input = document.getElementById('update_photos');
 			var row = document.getElementById('previewRow');

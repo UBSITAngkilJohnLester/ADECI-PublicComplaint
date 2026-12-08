@@ -3,7 +3,7 @@
 	$host = "localhost";
 	$user = "barangay_app";
 	$pass = 'P@$$w0rd';
-	$db = "service_monitoring2";
+	$db = "service_monitoring";
 	$charset = "utf8mb4";
 
 	define('UNCLAIMED_ALERT_HOURS', 48);

@@ -230,6 +230,7 @@ if ($canEdit && isset($_POST['update'])) {
 }
 
 ?>
+?>
 <!DOCTYPE html>
 <html>
 
@@ -242,6 +243,8 @@ if ($canEdit && isset($_POST['update'])) {
 	<link rel="stylesheet" href="../assets/css/sidebar.css">
 	<link rel="stylesheet" href="../assets/css/officer.css">
 	<link rel="stylesheet" href="../assets/css/user.css">
+	<link rel="stylesheet" href="../assets/css/photo-viewer.css">
+
 </head>
 
 <style>
@@ -251,204 +254,280 @@ if ($canEdit && isset($_POST['update'])) {
 </style>
 
 <body>
-	<?php require_once "sidebar.php"; ?>
-
+	<?php
+	$pageWidth = 'wide';
+	require_once "sidebar.php";
+	?>
 	<div class="container-fluid p-4">
 		<h1>Update Complaint Status</h1>
-
 		<?php if ($error != ''): ?>
-			<div class="alert alert-danger fs-5"><?php echo htmlspecialchars($error); ?></div>
+			<div class="alert alert-danger fs-5">
+				<?php echo htmlspecialchars($error); ?>
+			</div>
 		<?php endif; ?>
-
 		<div class="row">
 
 			<div class="col-12 mb-4">
-				<div class="card shadow-sm p-3 h-100">
-					<h4 class="mb-3">Complaint Details</h4>
+				<div class="card shadow-sm p-3 update-details-card">
+
+					<div class="details-header">
+						<h3><?php echo htmlspecialchars($row['category']); ?></h3>
+
+						<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
+							<?php echo htmlspecialchars($row['status']); ?>
+						</span>
+					</div>
+
 					<div class="details-layout">
-						<div class="details-text">
-							<p class="mb-2"><strong>Reference No.:</strong> <?php echo htmlspecialchars($row['reference_no']); ?></p>
-							<p class="mb-2"><strong>Department:</strong> <?php echo htmlspecialchars($row['department']); ?></p>
-							<p class="mb-2"><strong>Category:</strong> <?php echo htmlspecialchars($row['category']); ?></p>
-							<p class="mb-2"><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
-							<p class="mb-2"><strong>Address:</strong> <?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?></p>
-							<p class="mb-2"><strong>Date sent:</strong> <?php echo date("M d, Y", strtotime($row['date_submitted'])); ?></p>
-							<p class="mb-0">
-								<strong>Current Status:</strong>
-								<span class="badge fs-6 <?php echo $badge[$row['status']] ?? 'bg-secondary'; ?>">
-									<?php echo htmlspecialchars($row['status']); ?>
-								</span>
-							</p>
-						</div>
 
 						<?php if ($row['photo_path'] != ''): ?>
-							<?php $mediaIsVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
-							<div class="details-photo">
-								<?php if ($mediaIsVideo): ?>
-									<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" controls preload="metadata" playsinline
-										style="display:block; width:260px; max-width:100%; height:auto; max-height:240px; object-fit:contain; background:#000; border-radius:.5rem;"></video>
-									<p class="small mb-0">Tap play to watch the video.</p>
-								<?php else: ?>
-									<a href="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="photo-link" title="Click to see it bigger">
-										<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="img-thumbnail" alt="Photo of the problem" loading="lazy">
-									</a>
-									<p class="small mb-0">Click the photo to see it bigger.</p>
-								<?php endif; ?>
-							</div>
+
+							<?php
+							$mediaIsVideo = in_array(
+								strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)),
+								['mp4', 'mov', 'webm']
+							);
+							?>
+							<?php if ($row['photo_path'] != ''): ?>
+								<?php
+								$mediaIsVideo = in_array(
+									strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)),
+									['mp4', 'mov', 'webm']
+								);
+								?>
+
+								<div class="c-photo">
+									<?php if ($row['photo_path'] != ''): ?>
+										<?php $isVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
+										<div class="cc-side">
+											<?php if ($isVideo): ?>
+												<video src="../photo.php?id=<?php echo (int) $row['ID']; ?>" class="cc-photo" controls preload="metadata" playsinline></video>
+												<p class="cc-photo-note">Tap play to watch the video.</p>
+											<?php else: ?>
+												<img src="../photo.php?id=<?php echo (int) $row['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
+												<p class="cc-photo-note">Tap the photo to see it bigger.</p>
+											<?php endif; ?>
+										</div>
+									<?php endif; ?>
+								</div>
+							<?php endif; ?>
 						<?php endif; ?>
+
+						<div class="details-text">
+
+							<p>
+								<strong>Reference No.:</strong>
+								<?php echo htmlspecialchars($row['reference_no']); ?>
+							</p>
+
+							<p>
+								<strong>Department:</strong>
+								<?php echo htmlspecialchars($row['department']); ?>
+							</p>
+
+							<p>
+								<strong>Address:</strong>
+								<?php echo htmlspecialchars($row['street'] . ', ' . $row['barangay']); ?>
+							</p>
+
+							<div class="details-description">
+								<strong>Description</strong>
+								<p><?php echo htmlspecialchars($row['description']); ?></p>
+							</div>
+
+						</div>
 					</div>
 				</div>
 			</div>
 
 			<div class="col-12 mb-4">
 				<div class="card shadow-sm p-3 h-100">
+
 					<h4 class="mb-3">Update</h4>
+
 					<form method="post" enctype="multipart/form-data">
+
 						<?php echo csrf_field(); ?>
 
-						<?php if (!$canEdit): ?>
-							<div class="alert alert-warning">
-								<?php if ($isClosed): ?>
-									This complaint is closed. Only the captain can reopen it.
-								<?php elseif ($row['assigned_to'] == ''): ?>
-									This complaint is not assigned to you yet. The captain has to assign it to you before you can update it.
-								<?php else: ?>
-									This complaint is assigned to another officer, so you can only view it.
-								<?php endif; ?>
+						<div class="mb-3">
+							<label for="status" class="form-label fw-bold">
+								Status
+							</label>
+
+							<select name="status" id="status" class="form-select form-select-lg">
+
+								<option value="Pending"
+									<?php if ($row['status'] == 'Pending') echo 'selected';
+									else echo 'disabled hidden'; ?>>
+									Pending
+								</option>
+
+								<option value="Under Investigation"
+									<?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>
+									Under Investigation
+								</option>
+
+								<option value="Action Taken"
+									<?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>
+									Action Taken
+								</option>
+
+								<option value="Resolved"
+									<?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>
+									Resolved
+								</option>
+
+								<option value="Rejected"
+									<?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>
+									Rejected
+								</option>
+
+							</select>
+						</div>
+
+						<div class="mb-3">
+							<label for="priority" class="form-label fw-bold">
+								Priority
+							</label>
+
+							<select name="priority" id="priority" class="form-select form-select-lg">
+
+								<option value=""
+									<?php if ($row['priority'] == '') echo 'selected'; ?>>
+									Not set
+								</option>
+
+								<option value="Low"
+									<?php if ($row['priority'] == 'Low') echo 'selected'; ?>>
+									Low
+								</option>
+
+								<option value="Medium"
+									<?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>
+									Medium
+								</option>
+
+								<option value="High"
+									<?php if ($row['priority'] == 'High') echo 'selected'; ?>>
+									High
+								</option>
+
+							</select>
+						</div>
+
+						<div class="mb-4">
+							<label for="deadline" class="form-label fw-bold">
+								Deadline
+							</label>
+
+							<input
+								type="date"
+								name="deadline"
+								id="deadline"
+								class="form-control form-control-lg"
+								min="<?php echo date('Y-m-d'); ?>"
+								value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+						</div>
+
+						<div class="mb-4">
+							<label for="officer_remarks" class="form-label fw-bold">
+								Notes for the Resident
+							</label>
+
+							<textarea
+								name="officer_remarks"
+								id="officer_remarks"
+								class="form-control form-control-lg"
+								rows="3"
+								maxlength="1000"
+								placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+
+							<div class="form-text">
+								Required if you reject the complaint. The resident will see this.
 							</div>
-						<?php endif; ?>
+						</div>
 
-						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
+						<div class="mb-4">
+							<label for="update_photos" class="form-label fw-bold">
+								Add Photos or a Video (optional)
+							</label>
 
-							<div class="mb-3">
-								<label for="status" class="form-label fw-bold">Status</label>
-								<select name="status" id="status" class="form-select form-select-lg">
+							<input
+								type="file"
+								name="update_photos[]"
+								id="update_photos"
+								class="form-control form-control-lg"
+								accept="image/jpeg,image/png,image/webp,video/*"
+								multiple>
 
-									<option value="Pending"
-										<?php if ($row['status'] == 'Pending') echo 'selected';
-										else echo 'disabled hidden'; ?>>
-										Pending
-									</option>
-
-									<option value="Under Investigation"
-										<?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>
-										Under Investigation
-									</option>
-
-									<option value="Action Taken"
-										<?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>
-										Action Taken
-									</option>
-
-									<option value="Resolved"
-										<?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>
-										Resolved
-									</option>
-
-									<?php if ($row['status'] == 'Pending'): ?>
-										<option value="Rejected">Rejected</option>
-									<?php endif; ?>
-
-								</select>
+							<div class="form-text">
+								Up to 3 files. Photos 5 MB each, videos
+								<?php echo VIDEO_MAX_MB; ?> MB and
+								<?php echo VIDEO_MAX_SECONDS; ?> seconds at most.
+								The resident will see them.
 							</div>
 
-							<div class="mb-3">
-								<label for="priority" class="form-label fw-bold">Priority</label>
-								<select name="priority" id="priority" class="form-select form-select-lg">
-									<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>Not set</option>
-									<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>Low</option>
-									<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>Medium</option>
-									<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>High</option>
-								</select>
-							</div>
+							<div class="preview-row" id="previewRow"></div>
+						</div>
 
-							<div class="mb-4">
-								<label for="deadline" class="form-label fw-bold">Deadline</label>
-								<input type="date" name="deadline" id="deadline" class="form-control form-control-lg" min="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
-							</div>
+						<div class="d-flex flex-wrap gap-2">
 
-							<div class="mb-4">
-								<label for="officer_remarks" class="form-label fw-bold">Notes for the Resident</label>
-								<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
-								<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
-							</div>
+							<button
+								type="submit"
+								name="update"
+								class="btn btn-primary btn-lg">
+								Update
+							</button>
 
-							<div class="mb-4">
-								<label for="update_photos" class="form-label fw-bold">Add Photos or a Video (optional)</label>
-								<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp,video/*" multiple>
-								<div class="form-text">Up to 3 files. Photos 5 MB each, videos <?php echo VIDEO_MAX_MB; ?> MB and <?php echo VIDEO_MAX_SECONDS; ?> seconds at most. The resident will see them.</div>
-								<div class="preview-row" id="previewRow"></div>
-							</div>
+							<a
+								href="manage_complaints.php?department=<?php echo urlencode($row['department']); ?>"
+								class="btn btn-warning btn-lg">
+								Cancel
+							</a>
 
-							<div class="d-flex flex-wrap gap-2">
-								<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
-								<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
-							</div>
+						</div>
 
-						</fieldset>
 					</form>
+
 				</div>
 			</div>
 
 		</div>
 	</div>
-
-	<div class="lightbox" id="lightbox" hidden>
-		<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
-		<img id="lightboxImg" alt="Photo of the problem">
+	<div id="lightbox">
+		<button type="button" class="lb-close">Close</button>
+		<img alt="Enlarged photo">
 	</div>
 
 	<script>
-		// Click a photo to see it big; click anywhere, press Close or Esc to go back.
+		// Click a photo to see it bigger
 		(function() {
-			var box = document.getElementById('lightbox');
-			var big = document.getElementById('lightboxImg');
+			var lb = document.getElementById('lightbox');
+			var lbImg = lb.querySelector('img');
 
-			document.addEventListener('click', function(e) {
-				var link = e.target.closest('.photo-link');
-
-				if (link) {
+			function openPhoto(src) {
+				lbImg.src = src;
+				lb.classList.add('open');
+			}
+			document.querySelectorAll('.zoomable').forEach(function(img) {
+				img.addEventListener('click', function() {
+					openPhoto(img.src);
+				});
+			});
+			document.querySelectorAll('.zoom-link').forEach(function(a) {
+				a.addEventListener('click', function(e) {
 					e.preventDefault();
-					big.src = link.getAttribute('href');
-					box.hidden = false;
-				} else if (e.target.closest('#lightbox')) {
-					box.hidden = true;
-				}
+					openPhoto(a.querySelector('img').src);
+				});
+			});
+			lb.addEventListener('click', function(e) {
+				if (e.target !== lbImg) lb.classList.remove('open');
 			});
 
 			document.addEventListener('keydown', function(e) {
-				if (e.key === 'Escape') box.hidden = true;
+				if (e.key === 'Escape') lb.classList.remove('open');
 			});
-		})();
 
-		// Show a small preview of each photo picked; click one to see it big.
-		(function() {
-			var input = document.getElementById('update_photos');
-			var row = document.getElementById('previewRow');
-
-			if (!input || !row) return;
-
-			input.addEventListener('change', function() {
-				row.innerHTML = '';
-
-				Array.from(input.files).forEach(function(f) {
-					if (!f.type.startsWith('image/')) return;
-
-					var url = URL.createObjectURL(f);
-					var a = document.createElement('a');
-
-					a.href = url;
-					a.className = 'photo-link';
-					a.title = 'Click to see it bigger';
-
-					var img = document.createElement('img');
-					img.src = url;
-					img.alt = f.name;
-
-					a.appendChild(img);
-					row.appendChild(a);
-				});
-			});
 		})();
 	</script>
 

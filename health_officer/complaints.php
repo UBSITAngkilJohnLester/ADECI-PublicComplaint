@@ -57,6 +57,7 @@ $complaints = $prep->fetchAll();
     <link rel="stylesheet" href="../assets/css/sidebar.css">
     <link rel="stylesheet" href="../assets/css/officer.css">
     <link rel="stylesheet" href="../assets/css/user.css">
+    <link rel="stylesheet" href="../assets/css/photo-viewer.css">
 </head>
 
 <body class="page-dept-complaints">
@@ -106,34 +107,36 @@ $complaints = $prep->fetchAll();
 
                     <!-- MEDIA ON LEFT -->
                     <?php if ($c['photo_path'] != ''): ?>
+
                         <?php
                         $mediaIsVideo = in_array(
                             strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)),
                             ['mp4', 'mov', 'webm']
                         );
                         ?>
+                        <?php if ($c['photo_path'] != ''): ?>
+                            <?php
+                            $mediaIsVideo = in_array(
+                                strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)),
+                                ['mp4', 'mov', 'webm']
+                            );
+                            ?>
 
-                        <div class="dept-media">
-                            <?php if ($mediaIsVideo): ?>
-                                <video
-                                    src="../photo.php?id=<?php echo (int) $c['ID']; ?>"
-                                    controls
-                                    preload="metadata"
-                                    playsinline>
-                                </video>
-                                <p>Tap play to watch the video.</p>
-                            <?php else: ?>
-                                <a href="../photo.php?id=<?php echo (int) $c['ID']; ?>"
-                                    class="dept-photo-link"
-                                    title="Click to see it bigger">
-                                    <img
-                                        src="../photo.php?id=<?php echo (int) $c['ID']; ?>"
-                                        alt="Photo of the problem"
-                                        loading="lazy">
-                                </a>
-                                <p>Click the photo to see it bigger.</p>
-                            <?php endif; ?>
-                        </div>
+                            <div class="c-photo">
+                                <?php if ($c['photo_path'] != ''): ?>
+                                    <?php $isVideo = in_array(strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
+                                    <div class="cc-side">
+                                        <?php if ($isVideo): ?>
+                                            <video src="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="cc-photo" controls preload="metadata" playsinline></video>
+                                            <p class="cc-photo-note">Tap play to watch the video.</p>
+                                        <?php else: ?>
+                                            <img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
+                                            <p class="cc-photo-note">Tap the photo to see it bigger.</p>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
                     <?php endif; ?>
 
                     <!-- INFORMATION ON RIGHT -->
@@ -205,44 +208,40 @@ $complaints = $prep->fetchAll();
                         </form>
                     </div>
                 <?php endif; ?>
-
             </div>
-
         <?php endforeach; ?>
-
     </div>
-
     <!-- LIGHTBOX -->
-    <div class="lightbox" id="lightbox" hidden>
-        <button type="button" class="lightbox-close" id="lightboxClose">
-            Close
-        </button>
-        <img id="lightboxImg" alt="Photo of the problem">
+    <div id="lightbox">
+        <button type="button" class="lb-close">Close</button>
+        <img alt="Enlarged photo">
     </div>
-
     <script>
+        // click a photo to see it big; click anywhere, press Close or Esc to go back
         (function() {
-            var box = document.getElementById('lightbox');
-            var big = document.getElementById('lightboxImg');
+            var lb = document.getElementById('lightbox');
+            var lbImg = lb.querySelector('img');
 
-            document.addEventListener('click', function(e) {
-                var link = e.target.closest('.dept-photo-link');
-
-                if (link) {
-                    e.preventDefault();
-                    big.src = link.getAttribute('href');
-                    box.hidden = false;
-                } else if (e.target.closest('#lightbox')) {
-                    box.hidden = true;
-                    big.src = '';
-                }
+            function openPhoto(src) {
+                lbImg.src = src;
+                lb.classList.add('open');
+            }
+            document.querySelectorAll('.zoomable').forEach(function(img) {
+                img.addEventListener('click', function() {
+                    openPhoto(img.src);
+                });
             });
-
+            document.querySelectorAll('.zoom-link').forEach(function(a) {
+                a.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    openPhoto(a.querySelector('img').src);
+                });
+            });
+            lb.addEventListener('click', function(e) {
+                if (e.target !== lbImg) lb.classList.remove('open');
+            });
             document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') {
-                    box.hidden = true;
-                    big.src = '';
-                }
+                if (e.key === 'Escape') lb.classList.remove('open');
             });
         })();
     </script>

@@ -1,0 +1,53 @@
+/* ==========================================================================
+   PHOTO VIEWER
+   ========================================================================== */
+.zoomable {
+  cursor: zoom-in;
+}
+
+#lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  margin: 0; /* barangay.css gives body children side margins */
+  z-index: 9999;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.85);
+  cursor: zoom-out;
+}
+
+#lightbox.open {
+  display: flex;
+}
+
+#lightbox img {
+  max-width: 92vw;
+  max-height: 80vh;
+  border: 3px solid #fff;
+  border-radius: 0.3rem;
+  background: #fff;
+  object-fit: contain;
+  cursor: default;
+}
+
+#lightbox .lb-close {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0.55rem 1.4rem;
+  border: 2px solid #f1b600;
+  border-radius: 0.5rem;
+  background: #f1b600;
+  color: #1a1a1a;
+  cursor: pointer;
+}
+
+#lightbox .lb-close:hover {
+  background: #0b2a5b;
+  border-color: #0b2a5b;
+  color: #fff;
+}

@@ -5,205 +5,521 @@ require_once "../csrf.php";
 require_once "../update_photos.php";
 
 if (!isset($_SESSION['ID'])) {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
 
-//check account status
+// Check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
 if (!$account || $account['status'] != 'admin') {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
 
-// Closed complaints older than the retention period.
-// A complaint counts as closed from the day it was resolved (or answered, if it was rejected).
-$cutoff = date("Y-m-d H:i:s", strtotime("-" . RETENTION_MONTHS . " months"));
-
-function old_complaints($pdo, $cutoff)
+// Get the real column names of a table
+function table_columns(PDO $pdo, string $table): array
 {
-	$prep = $pdo->prepare("SELECT ID, reference_no, category, department, status, photo_path,
-			COALESCE(date_resolved, date_responded, date_submitted) AS closed_at
-		FROM complaints
-		WHERE status IN ('Resolved', 'Rejected')
-		AND COALESCE(date_resolved, date_responded, date_submitted) < :cutoff
-		ORDER BY closed_at ASC");
-	$prep->execute([":cutoff" => $cutoff]);
-	return $prep->fetchAll();
+    $cols = [];
+
+    foreach ($pdo->query("SHOW COLUMNS FROM `$table`")->fetchAll() as $c) {
+        $cols[] = $c['Field'];
+    }
+
+    return $cols;
+}
+
+// Put one saved row back into a table
+function put_back_row(PDO $pdo, string $table, array $row, array $columns): void
+{
+    $data = array_intersect_key($row, array_flip($columns));
+    $names = array_keys($data);
+
+    if (empty($names)) {
+        throw new Exception("No valid columns to restore.");
+    }
+
+    $sql = "INSERT INTO `$table` (`" . implode('`, `', $names) . "`) VALUES (" .
+        implode(', ', array_fill(0, count($names), '?')) . ")";
+
+    $pdo->prepare($sql)->execute(array_values($data));
+}
+
+// Delete photo and video files belonging to one bin item
+function remove_bin_files(array $item): void
+{
+    $paths = [];
+
+    $complaint = json_decode((string) $item['complaint_data'], true);
+
+    if (is_array($complaint) && !empty($complaint['photo_path'])) {
+        $paths[] = $complaint['photo_path'];
+    }
+
+    $photos = json_decode((string) $item['photos_data'], true);
+
+    if (is_array($photos)) {
+        foreach ($photos as $p) {
+            if (!empty($p['photo_path'])) {
+                $paths[] = $p['photo_path'];
+            }
+        }
+    }
+
+    foreach ($paths as $path) {
+        // basename() keeps the file inside the uploads folder
+        $file = __DIR__ . '/../user/uploads/' . basename($path);
+
+        if (is_file($file)) {
+            unlink($file);
+        }
+    }
 }
 
 $message = '';
+$messageType = 'info'; // [NOTIFICATIONS] added: the alert below uses $messageType, but it was only set when something failed, so a success message showed a PHP warning. 'info' is the default blue box.
 
-// The admin pressed the button: move the old complaints to the Recycle Bin
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_old'])) {
-	csrf_check();
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
 
-	// look the list up again here, never trust what the page showed
-	$old = old_complaints($pdo, $cutoff);
-	$ids = array_column($old, 'ID');
+    // ---------- Restore one complaint ----------
+    if (isset($_POST['restore_id'])) {
+        $prep = $pdo->prepare("SELECT * FROM recycle_bin WHERE ID = ?");
+        $prep->execute([(int) $_POST['restore_id']]);
+        $item = $prep->fetch();
 
-	if ($ids) {
-		$pdo->beginTransaction();
-		try {
-			$getComplaint = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
-			$getFeedback  = $pdo->prepare("SELECT * FROM feedback WHERE complaint_id = ?");
-			$getPhotos    = $pdo->prepare("SELECT * FROM complaint_update_photos WHERE complaint_id = ?");
+        if ($item) {
+            $pdo->beginTransaction();
 
-			$toBin = $pdo->prepare("INSERT INTO recycle_bin
-				(reference_no, category, department, status, reason, complaint_data, feedback_data, photos_data, deleted_by)
-				VALUES (?, ?, ?, ?, 'retention', ?, ?, ?, ?)");
-			$log = $pdo->prepare("INSERT INTO deletion_log (reference_no, category, department, status, deleted_by, reason)
-				VALUES (?, ?, ?, ?, ?, 'retention')");
+            try {
+                $complaint = json_decode(
+                    $item['complaint_data'],
+                    true,
+                    512,
+                    JSON_THROW_ON_ERROR
+                );
 
-			$delFeedback  = $pdo->prepare("DELETE FROM feedback WHERE complaint_id = ?");
-			$delPhotos    = $pdo->prepare("DELETE FROM complaint_update_photos WHERE complaint_id = ?");
-			$delComplaint = $pdo->prepare("DELETE FROM complaints WHERE ID = ? AND status IN ('Resolved', 'Rejected')");
+                $feedback = json_decode((string) $item['feedback_data'], true) ?: [];
+                $photos = json_decode((string) $item['photos_data'], true) ?: [];
 
-			foreach ($ids as $id) {
-				$getComplaint->execute([$id]);
-				$complaint = $getComplaint->fetch();
-				$getFeedback->execute([$id]);
-				$feedback = $getFeedback->fetchAll();
-				$getPhotos->execute([$id]);
-				$photos = $getPhotos->fetchAll();
+                // Keep the old ID if it is free
+                $check = $pdo->prepare("SELECT COUNT(*) FROM complaints WHERE ID = ?");
+                $check->execute([$complaint['ID'] ?? 0]);
 
-				// everything about the complaint is packed in the bin, so it can be put back as it was
-				$toBin->execute([
-					$complaint['reference_no'],
-					$complaint['category'],
-					$complaint['department'],
-					$complaint['status'],
-					json_encode($complaint, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
-					json_encode($feedback, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
-					json_encode($photos, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
-					$_SESSION['ID']
-				]);
-				$log->execute([$complaint['reference_no'], $complaint['category'], $complaint['department'], $complaint['status'], $_SESSION['ID']]);
+                if ($check->fetchColumn() > 0) {
+                    unset($complaint['ID']);
+                }
 
-				// feedback and officer photos first, because they belong to the complaint
-				$delFeedback->execute([$id]);
-				$delPhotos->execute([$id]);
-				$delComplaint->execute([$id]);
-			}
-			$pdo->commit();
+                put_back_row(
+                    $pdo,
+                    'complaints',
+                    $complaint,
+                    table_columns($pdo, 'complaints')
+                );
 
-			// the photo and video files stay where they are until the bin is emptied
-			$message = count($ids) . " old complaint" . (count($ids) > 1 ? "s were" : " was") . " moved to the Recycle Bin.";
-		} catch (Exception $e) {
-			$pdo->rollBack();
-			$message = "Something went wrong. Nothing was moved.";
-		}
-	}
+                $newId = isset($complaint['ID'])
+                    ? (int) $complaint['ID']
+                    : (int) $pdo->lastInsertId();
+
+                // Restore feedback
+                $feedbackCols = table_columns($pdo, 'feedback');
+
+                foreach ($feedback as $f) {
+                    unset($f['ID']);
+                    $f['complaint_id'] = $newId;
+
+                    put_back_row($pdo, 'feedback', $f, $feedbackCols);
+                }
+
+                // Restore complaint update photos
+                $photoCols = table_columns($pdo, 'complaint_update_photos');
+
+                foreach ($photos as $p) {
+                    unset($p['ID']);
+                    $p['complaint_id'] = $newId;
+
+                    put_back_row($pdo, 'complaint_update_photos', $p, $photoCols);
+                }
+
+                // Remove from recycle bin
+                $pdo->prepare("DELETE FROM recycle_bin WHERE ID = ?")
+                    ->execute([$item['ID']]);
+
+                $pdo->commit();
+
+                $message = "Complaint " . $item['reference_no'] . " was restored.";
+
+            } catch (Exception $e) {
+                $pdo->rollBack();
+
+                $message = "That complaint could not be restored. Nothing was changed.";
+                $messageType = 'danger';
+            }
+        }
+    }
+
+    // ---------- Permanently delete one complaint ----------
+    if (isset($_POST['forever_id'])) {
+        $prep = $pdo->prepare("SELECT * FROM recycle_bin WHERE ID = ?");
+        $prep->execute([(int) $_POST['forever_id']]);
+        $item = $prep->fetch();
+
+        if ($item) {
+            try {
+                $pdo->beginTransaction();
+
+                // Record permanent deletion
+                $log = $pdo->prepare("
+                    INSERT INTO permanent_deletion_log
+                        (deleted_at, reference_no, category, deleted_by, reason)
+                    VALUES
+                        (NOW(), ?, ?, ?, 'permanent')
+                ");
+
+                $log->execute([
+                    $item['reference_no'],
+                    $item['category'],
+                    $_SESSION['ID']
+                ]);
+
+                // Remove complaint from recycle bin
+                $delete = $pdo->prepare("DELETE FROM recycle_bin WHERE ID = ?");
+                $delete->execute([$item['ID']]);
+
+                $pdo->commit();
+
+                // Delete its photos and videos
+                remove_bin_files($item);
+
+                $message = "Complaint " . $item['reference_no'] . " was deleted for good.";
+
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+
+                $message = "The complaint could not be permanently deleted.";
+                $messageType = 'danger';
+            }
+        }
+    }
+
+    // ---------- Empty the whole bin ----------
+    if (isset($_POST['empty_bin'])) {
+        try {
+            $pdo->beginTransaction();
+
+            $items = $pdo->query("SELECT * FROM recycle_bin")->fetchAll();
+
+            // Prepare log and delete statements
+            $log = $pdo->prepare("
+                INSERT INTO permanent_deletion_log
+                    (deleted_at, reference_no, category, deleted_by, reason)
+                VALUES
+                    (NOW(), ?, ?, ?, 'permanent')
+            ");
+
+            $delete = $pdo->prepare("DELETE FROM recycle_bin WHERE ID = ?");
+
+            foreach ($items as $item) {
+                // Log each complaint separately
+                $log->execute([
+                    $item['reference_no'],
+                    $item['category'],
+                    $_SESSION['ID']
+                ]);
+
+                $delete->execute([$item['ID']]);
+            }
+
+            $pdo->commit();
+
+            // Delete photos and videos after database changes succeed
+            foreach ($items as $item) {
+                remove_bin_files($item);
+            }
+
+            $message = count($items) . " complaint" .
+                (count($items) == 1 ? " was" : "s were") .
+                " deleted for good.";
+
+        } catch (Exception $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            $message = "The Recycle Bin could not be emptied.";
+            $messageType = 'danger';
+        }
+    }
 }
 
-$old = old_complaints($pdo, $cutoff);
+// ---------- Get recycle bin items ----------
+$prep = $pdo->prepare("
+    SELECT
+        b.ID,
+        b.reference_no,
+        b.category,
+        b.department,
+        b.status,
+        b.reason,
+        b.deleted_at,
+        a.firstname,
+        a.lastname
+    FROM recycle_bin b
+    LEFT JOIN accounts a ON b.deleted_by = a.ID
+    ORDER BY b.deleted_at DESC, b.ID DESC
+    LIMIT 100
+");
+
+$prep->execute();
+$items = $prep->fetchAll();
+
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Complaint Deletion</title>
-	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<!-- [NOTIFICATIONS] added: same sidebar layout as admin/index.php -->
-	<link rel="stylesheet" href="../assets/css/sidebar.css">
-	<link rel="stylesheet" href="../assets/css/user.css">
-	<link rel="stylesheet" href="../assets/css/admin.css">
+    <title>Recycle Bin</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+        crossorigin="anonymous">
+
+    <link rel="stylesheet" href="../assets/css/barangay.css">
+    <!-- [NOTIFICATIONS] added: same sidebar layout as admin/index.php -->
+    <link rel="stylesheet" href="../assets/css/sidebar.css">
+    <link rel="stylesheet" href="../assets/css/user.css">
+    <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 
 <body>
 
-	<?php // [NOTIFICATIONS] added: use the same sidebar + top bar (with the bell) as admin/index.php.
-	// The old navbar below is kept but switched off with if (false), so nothing of yours is deleted.
-	$pageWidth = 'wide';
-	if (!isset($pendingCount)) { $pendingCount = (int) $pdo->query("SELECT COUNT(*) FROM accounts WHERE status = 'user' AND verification_status = 'pending'")->fetchColumn(); }
-	require_once "admin_sidebar.php";
-	if (false) { ?>
-	<nav class="navbar navbar-expand-md">
-		<div class="container-fluid">
-			<span class="navbar-brand">Barangay Camp 7</span>
+    <?php // [NOTIFICATIONS] added: use the same sidebar + top bar (with the bell) as admin/index.php.
+    // The old navbar below is kept but switched off with if (false), so nothing of yours is deleted.
+    $pageWidth = 'wide';
+    if (!isset($pendingCount)) { $pendingCount = (int) $pdo->query("SELECT COUNT(*) FROM accounts WHERE status = 'user' AND verification_status = 'pending'")->fetchColumn(); }
+    require_once "admin_sidebar.php";
+    if (false) { ?>
+    <nav class="navbar navbar-expand-md">
+        <div class="container-fluid">
 
-			<button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideMenu" aria-controls="sideMenu" aria-label="Open menu">
-				<span class="navbar-toggler-icon"></span>
-			</button>
+            <span class="navbar-brand">Barangay Camp 7</span>
 
-			<div class="offcanvas offcanvas-start" tabindex="-1" id="sideMenu" aria-labelledby="sideMenuLabel">
-				<div class="offcanvas-header">
-					<h5 class="offcanvas-title" id="sideMenuLabel">Menu</h5>
-					<button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-				</div>
-				<div class="offcanvas-body">
-					<ul class="navbar-nav flex-grow-1 align-items-md-center gap-md-3">
-						<li class="nav-item"><a class="nav-link" href="index.php">Dashboard</a></li>
-						<li class="nav-item"><a class="nav-link" href="activity_logs.php">Activity Logs</a></li>
-						<li class="nav-item"><a class="nav-link" href="manage_accounts.php">Manage Accounts</a></li>
-						<li class="nav-item"><a class="nav-link" href="pending_accounts.php">Approvals</a></li>
-						<li class="nav-item"><a class="nav-link active" href="retention.php">Complaint Deletion</a></li>
-						<li class="nav-item"><a class="nav-link" href="recycle_bin.php">Recycle Bin</a></li>
-						<li class="nav-item ms-md-auto"><a class="nav-link ms-auto" href="logout.php">Logout</a></li>
-					</ul>
-				</div>
-			</div>
-		</div>
-	</nav>
-	<?php } // [NOTIFICATIONS] added: end of the switched-off navbar ?>
+            <button class="navbar-toggler" type="button"
+                data-bs-toggle="offcanvas"
+                data-bs-target="#sideMenu"
+                aria-controls="sideMenu"
+                aria-label="Open menu">
 
-	<div class="container-fluid p-4">
-		<h1>Complaint Deletion</h1>
+                <span class="navbar-toggler-icon"></span>
+            </button>
 
-		<?php if ($message != '') { ?>
-			<div class="alert alert-info"><?php echo htmlspecialchars($message) ?></div>
-		<?php } ?>
+            <div class="offcanvas offcanvas-start" tabindex="-1"
+                id="sideMenu"
+                aria-labelledby="sideMenuLabel">
 
-		<?php if (!$old) { ?>
-			<div class="alert alert-success">Nothing to delete. There are no closed complaints older than <?php echo (int) RETENTION_MONTHS; ?> months.</div>
-		<?php } else { ?>
-			<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
-				<span><strong><?php echo count($old) ?></strong> complaint<?php echo count($old) > 1 ? 's are' : ' is' ?> past the retention period. Deleting cannot be undone, so export the database first.</span>
-				<form method="post" class="m-0" onsubmit="return confirm('Delete <?php echo count($old) ?> old complaint(s), their feedback, and their photos? This cannot be undone.');">
-					<?php echo csrf_field(); ?>
-					<button type="submit" name="delete_old" class="btn btn-danger">Delete <?php echo count($old) ?> old complaint<?php echo count($old) > 1 ? 's' : '' ?></button>
-				</form>
-			</div>
+                <div class="offcanvas-header">
+                    <h5 class="offcanvas-title" id="sideMenuLabel">Menu</h5>
 
-			<div class="table-responsive">
-				<table class="table table-striped table-hover align-middle">
-					<thead>
-						<tr>
-							<th>Reference No.</th>
-							<th>Category</th>
-							<th>Status</th>
-							<th>Closed On</th>
-							<th>Photo</th>
-						</tr>
-					</thead>
-					<tbody>
-						<?php foreach ($old as $c) { ?>
-							<tr>
-								<td><?php echo htmlspecialchars($c['reference_no']) ?></td>
-								<td><?php echo htmlspecialchars($c['category']) ?></td>
-								<td><?php echo htmlspecialchars($c['status']) ?></td>
-								<td><?php echo date("M d, Y", strtotime($c['closed_at'])) ?></td>
-								<td><?php echo $c['photo_path'] != '' ? 'Yes' : 'No' ?></td>
-							</tr>
-						<?php } ?>
-					</tbody>
-				</table>
-			</div>
-		<?php } ?>
-	</div>
+                    <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="offcanvas"
+                        aria-label="Close"></button>
+                </div>
 
-	<?php require_once "admin_sidebar_end.php"; // [NOTIFICATIONS] added: closes the sidebar layout ?>
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+                <div class="offcanvas-body">
+                    <ul class="navbar-nav flex-grow-1 align-items-md-center gap-md-3">
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="index.php">Dashboard</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="activity_logs.php">Activity Logs</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="manage_accounts.php">Manage Accounts</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="pending_accounts.php">Approvals</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="retention.php">Complaint Deletion</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link active" href="recycle_bin.php">Recycle Bin</a>
+                        </li>
+
+                        <li class="nav-item ms-md-auto">
+                            <a class="nav-link ms-auto" href="logout.php">Logout</a>
+                        </li>
+
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <?php } // [NOTIFICATIONS] added: end of the switched-off navbar ?>
+
+    <div class="container-fluid p-4">
+
+        <h1>Recycle Bin</h1>
+
+        <p class="mb-3">
+            Deleted complaints stay here until you delete them for good.
+            Their photos and videos are kept until then.
+        </p>
+
+        <?php if ($message != '') { ?>
+            <div class="alert alert-<?php echo $messageType ?>">
+                <?php echo htmlspecialchars($message) ?>
+            </div>
+        <?php } ?>
+
+        <?php if (!$items) { ?>
+
+            <div class="alert alert-success">
+                The Recycle Bin is empty.
+            </div>
+
+        <?php } else { ?>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+
+                <span>
+                    <strong><?php echo count($items) ?></strong>
+                    complaint<?php echo count($items) > 1 ? 's' : '' ?> in the bin.
+                </span>
+
+                <form method="post" class="m-0"
+                    onsubmit="return confirm('Delete everything in the bin for good, with all photos and videos? This cannot be undone.');">
+
+                    <?php echo csrf_field(); ?>
+
+                    <button type="submit" name="empty_bin" class="btn btn-danger">
+                        Empty Bin
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-striped table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Reference No.</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Deleted</th>
+                            <th>By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <?php foreach ($items as $i) { ?>
+
+                            <tr>
+
+                                <td>
+                                    <?php echo htmlspecialchars($i['reference_no']) ?>
+                                </td>
+
+                                <td>
+                                    <?php echo htmlspecialchars($i['category']) ?>
+                                </td>
+
+                                <td>
+                                    <?php echo htmlspecialchars($i['status']) ?>
+                                </td>
+
+                                <td>
+                                    <?php echo date("M d, Y h:i A", strtotime($i['deleted_at'])) ?>
+                                </td>
+
+                                <td>
+
+                                    <?php
+                                    echo $i['firstname'] === null
+                                        ? '<span class="text-muted">Unknown</span>'
+                                        : htmlspecialchars($i['firstname'] . ' ' . $i['lastname']);
+                                    ?>
+
+                                    <small class="text-muted">
+                                        (<?php echo $i['reason'] == 'retention' ? '3-month cleanup' : 'admin' ?>)
+                                    </small>
+
+                                </td>
+
+                                <td>
+
+                                    <div class="d-flex flex-wrap gap-2">
+
+                                        <form method="post" class="m-0">
+
+                                            <?php echo csrf_field(); ?>
+
+                                            <input type="hidden" name="restore_id"
+                                                value="<?php echo (int) $i['ID'] ?>">
+
+                                            <button type="submit" class="btn btn-success btn-sm">
+                                                Restore
+                                            </button>
+
+                                        </form>
+
+                                        <form method="post" class="m-0"
+                                            onsubmit="return confirm('Delete this complaint for good, with its photos and videos? This cannot be undone.');">
+
+                                            <?php echo csrf_field(); ?>
+
+                                            <input type="hidden" name="forever_id"
+                                                value="<?php echo (int) $i['ID'] ?>">
+
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                Delete Forever
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                        <?php } ?>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        <?php } ?>
+
+    </div>
+
+    <?php require_once "admin_sidebar_end.php"; // [NOTIFICATIONS] added: closes the sidebar layout ?>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+        crossorigin="anonymous"></script>
+
 </body>
-
 </html>

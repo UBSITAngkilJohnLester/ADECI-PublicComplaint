@@ -1,4 +1,5 @@
 <?php 
+	date_default_timezone_set('Asia/Manila');
 	$host = "localhost";
 	$user = "barangay_app";
 	$pass = 'P@$$w0rd';
@@ -18,6 +19,7 @@
 
 	try {
 		$pdo = new PDO($dsn, $user, $pass, $attributes);
+		$pdo->exec("SET time_zone = '+08:00'");
 	} catch (PDOException $e) {
 		die("Connection Error " . $e->getmessage());
 	}

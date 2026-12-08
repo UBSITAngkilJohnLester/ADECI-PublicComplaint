@@ -105,8 +105,6 @@ if (isset($_POST['register'])) {
 
 		// [NOTIFICATIONS] added: save the email on the new account
 		$pdo->prepare("UPDATE accounts SET email = ? WHERE ID = ?")->execute([$email, (int) $pdo->lastInsertId()]);
-		// [NOTIFICATIONS] added: tell the admins a new registration is waiting for approval
-		notify_role($pdo, 'admin', 'registration_new', 'New registration', $firstname . ' ' . $lastname . ' (' . $username . ') registered and is waiting for approval.', 'admin/index.php');
 		header("location:index.php?registered=1");
 		exit();
 	}

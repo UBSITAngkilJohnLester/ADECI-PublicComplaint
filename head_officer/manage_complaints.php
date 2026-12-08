@@ -14,10 +14,10 @@ $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'barangay_captain') {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+if (!$account || $account['status'] != 'barangay_captain') {
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
 
 require_once "../check_password.php";
@@ -131,25 +131,31 @@ if ($department == "") {
 						<!-- PHOTO / VIDEO -->
 						<?php if ($c['photo_path'] != ''): ?>
 							<?php
-							$mediaIsVideo = in_array(
+							$isVideo = in_array(
 								strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)),
 								['mp4', 'mov', 'webm']
 							);
 							?>
 
 							<div class="c-photo">
-								<?php if ($c['photo_path'] != ''): ?>
-									<?php $isVideo = in_array(strtolower(pathinfo($c['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
-									<div class="cc-side">
-										<?php if ($isVideo): ?>
-											<video src="../photo.php?id=<?php echo (int) $c['ID']; ?>" class="cc-photo" controls preload="metadata" playsinline></video>
-											<p class="cc-photo-note">Tap play to watch the video.</p>
-										<?php else: ?>
-											<img src="../photo.php?id=<?php echo (int) $c['ID']; ?>" alt="Photo of the complaint" class="cc-photo zoomable">
-											<p class="cc-photo-note">Tap the photo to see it bigger.</p>
-										<?php endif; ?>
-									</div>
-								<?php endif; ?>
+								<div class="cc-side">
+									<?php if ($isVideo): ?>
+										<video
+											src="../photo.php?id=<?php echo (int) $c['ID']; ?>"
+											class="cc-photo"
+											controls
+											preload="metadata"
+											playsinline>
+										</video>
+										<p class="cc-photo-note">Tap play to watch the video.</p>
+									<?php else: ?>
+										<img
+											src="../photo.php?id=<?php echo (int) $c['ID']; ?>"
+											alt="Photo of the complaint"
+											class="cc-photo zoomable">
+										<p class="cc-photo-note">Tap the photo to see it bigger.</p>
+									<?php endif; ?>
+								</div>
 							</div>
 						<?php endif; ?>
 						<!-- COMPLAINT INFORMATION -->
@@ -216,9 +222,9 @@ if ($department == "") {
 					<!-- ACTIONS -->
 					<div class="c-actions">
 						<form method="post" action="manage_edit_complaints.php">
-   							 <?php echo csrf_field(); ?>
-    						<input type="hidden" name="manage_id" value="<?php echo (int) $c['ID']; ?>">
-    						<button type="submit" class="btn btn-primary">Manage</button>
+							<?php echo csrf_field(); ?>
+							<input type="hidden" name="manage_id" value="<?php echo (int) $c['ID']; ?>">
+							<button type="submit" class="btn btn-primary">Manage</button>
 						</form>
 					</div>
 				</div>

@@ -52,8 +52,6 @@ if (isset($_POST['post'])) {
             ':type' => $type,
             ':acc_id' => $_SESSION['ID']
         ]);
-        // [NOTIFICATIONS] added: tell every resident (email too only for a Service Advisory)
-        notify_role($pdo, 'user', 'announcement', $type . ': ' . $title, mb_substr($message, 0, 300), 'user/announcements.php#a' . (int) $pdo->lastInsertId(), $type === 'Service Advisory');
 
         header("location:admin_announcement.php");
         exit();

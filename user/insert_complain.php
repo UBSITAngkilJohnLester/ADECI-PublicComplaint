@@ -124,8 +124,6 @@ if (isset($_POST['submit'])) {
 
 		//condition if it was succesful
 		if ($saved) {
-			// [NOTIFICATIONS] added: alert the captain and the department about the new complaint
-			notify_new_complaint($pdo, (int) $pdo->lastInsertId());
 			$_SESSION['success'] = "Complaint successfully added! Your reference number is: " . $reference;
 			header("location:index.php");
 			exit();

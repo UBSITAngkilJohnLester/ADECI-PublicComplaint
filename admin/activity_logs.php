@@ -51,7 +51,6 @@ if ($section == 'filed') {
             reason,
             who_role
         FROM (
-
             SELECT
                 c.date_submitted AS happened_at,
                 'Filed' AS event,
@@ -62,9 +61,7 @@ if ($section == 'filed') {
                 a.status AS who_role
             FROM complaints c
             JOIN accounts a ON c.acc_id = a.ID
-
             UNION ALL
-
             SELECT
                 d.deleted_at,
                 'Deleted',
@@ -75,9 +72,7 @@ if ($section == 'filed') {
                 u.status
             FROM deletion_log d
             LEFT JOIN accounts u ON d.deleted_by = u.ID
-
             UNION ALL
-
             SELECT
                 p.deleted_at,
                 'Permanently deleted',
@@ -88,6 +83,17 @@ if ($section == 'filed') {
                 u.status
             FROM permanent_deletion_log p
             LEFT JOIN accounts u ON p.deleted_by = u.ID
+            UNION ALL
+            SELECT
+                l.happened_at,
+                'Restored',
+                l.reference_no,
+                l.category,
+                l.actor_name,
+                NULL,
+                l.actor_role
+            FROM complaint_activity_log l
+            WHERE l.activity_type = 'restoration'
 
         ) AS events
 
@@ -242,7 +248,13 @@ if ($section == 'filed') {
                                 </td>
 
                                 <td data-label="What Happened">
-                                    <span class="badge <?php echo $r['event'] == 'Filed' ? 'bg-primary' : 'bg-danger'; ?>">
+                                    <span class="badge <?php
+                                                        echo match ($r['event']) {
+                                                            'Filed' => 'bg-primary',
+                                                            'Restored' => 'bg-success',
+                                                            default => 'bg-danger'
+                                                        };
+                                                        ?>">
                                         <?php echo htmlspecialchars($r['event']); ?>
                                     </span>
                                 </td>

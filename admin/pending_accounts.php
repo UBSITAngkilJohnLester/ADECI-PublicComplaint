@@ -40,8 +40,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['approve_id']) || iss
 		if ($approving) {
 			$prep = $pdo->prepare("UPDATE accounts SET verification_status = 'approved' WHERE ID = ?");
 			$prep->execute([$targetId]);
-			// [NOTIFICATIONS] added: tell the resident their account was approved
-			notify_user($pdo, $targetId, 'registration_approved', 'Your account was approved', 'Welcome! Your account was approved and you can now file and track complaints.', 'user/index.php');
 			$message = "<strong>$fullName</strong> was approved and can now log in.";
 		} else {
 			try {

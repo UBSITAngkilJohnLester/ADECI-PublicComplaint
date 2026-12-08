@@ -120,4 +120,5 @@ $waiting = (int) $pdo->query(
 			if (e.key === 'Escape') closeMenu();
 		});
 	</script>
-	<main class="main">
+<main class="main">
+    <div class="page-wrap<?php echo (isset($pageWidth) && $pageWidth == 'wide') ? ' wide' : ''; ?>">

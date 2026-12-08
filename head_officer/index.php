@@ -183,6 +183,9 @@ $rows = [
 								<td data-label="Category">
 									<?php echo htmlspecialchars($n['category']); ?>
 								</td>
+								<td data-label="Reported">
+									<?php echo date("M d, Y", strtotime($n['date_submitted'])); ?>
+								</td>
 							</tr>
 						<?php endforeach; ?>
 					</tbody>

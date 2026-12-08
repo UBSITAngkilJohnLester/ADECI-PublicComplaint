@@ -126,4 +126,4 @@ $waiting = (int) $pdo->query(
 		});
 	</script>
 	<main class="main">
-		
+		<div class="page-wrap<?php echo (isset($pageWidth) && $pageWidth == 'wide') ? ' wide' : ''; ?>">

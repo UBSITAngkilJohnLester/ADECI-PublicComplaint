@@ -304,26 +304,6 @@ foreach ($roleResults as $r) {
 
 		</div>
 
-		<div class="table-responsive">
-			<table class="table table-striped table-hover align-middle table-stack">
-				<tbody>
-					<?php if (!$rows) { ?>
-						<tr>
-							<td colspan="4" class="text-center text-muted py-4">
-								No staff accounts yet.
-							</td>
-						</tr>
-					<?php } ?>
-
-					<?php foreach ($rows as $row) {
-						$badge = $badges[$row['status']] ?? 'bg-secondary';
-						$label = ucwords(str_replace('_', ' ', $row['status']));
-					?>
-					<?php } ?>
-				</tbody>
-			</table>
-		</div>
-
 		<div class="card p-3">
 			<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
 				<h3 class="mt-0 mb-0">Recently Added Accounts</h3>

@@ -72,12 +72,14 @@ $rows = $prep->fetchAll();
 				</tr>
 			<?php endforeach; ?>
 		</table>
-		<p>
-			Can't find it?
-			<a href="insert_complain.php?category=Other+Concern" class="other-link">
-				Other Concern
-			</a>
-		</p>
+		<?php if (count($rows) == 0): ?>
+    <p>
+        Can't find it?
+        <a href="insert_complain.php?category=Other+Concern" class="other-link">
+            Other Concern
+        </a>
+    </p>
+<?php endif; ?>
 	</div>
 	<?php include "side_end.php"; ?>
 </body>

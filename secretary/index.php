@@ -74,13 +74,22 @@ $prep = $pdo->prepare("SELECT reference_no, category, status, date_submitted
 $prep->execute([":department" => $department]);
 $latest = $prep->fetchAll();
 
+
 // complaints the citizen says were NOT really resolved (reopened, still open)
-$prep = $pdo->prepare("SELECT complaints.reference_no, complaints.category, feedback.date_submitted
+$prep = $pdo->prepare("SELECT
+        complaints.reference_no,
+        complaints.department,
+        complaints.category,
+        feedback.date_submitted
     FROM feedback
     JOIN complaints ON feedback.complaint_id = complaints.ID
-    WHERE complaints.department = :department AND feedback.resolution_status = 'no'
+    WHERE complaints.department = :department
+    AND feedback.resolution_status = 'no'
     AND complaints.status NOT IN ('Resolved', 'Rejected')
     ORDER BY feedback.date_submitted DESC");
+$prep->execute([":department" => $department]);
+$notResolved = $prep->fetchAll();
+
 $prep->execute([":department" => $department]);
 $notResolved = $prep->fetchAll();
 

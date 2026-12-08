@@ -2112,3 +2112,13 @@ body.page-edit > form {
     align-items: center !important;
     text-align: center !important;
 }
+
+.complaint-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.complaint-actions form {
+    margin: 0;
+}

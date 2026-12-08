@@ -12,7 +12,7 @@
 		return;
 	}
 	define('NOTIF_LIB_LOADED', true);
-	define('NOTIF_POLL_SECONDS', 10);   // how often the bell checks for new notifications
+	define('NOTIF_POLL_SECONDS', 5);   // how often the bell checks for new notifications and complaint changes  [CHANGED] was 10, faster for live dashboards
 	define('NOTIF_LIST_LIMIT', 15);     // how many the bell dropdown lists
 
 	// Only paths inside the site are allowed as links (no "http://..." or "//...").
@@ -126,6 +126,7 @@
 		var panel = document.getElementById('notif-panel'), list = document.getElementById('notif-list');
 		var toasts = document.getElementById('notif-toasts'), desktopBtn = document.getElementById('notif-desktop');
 		var originalTitle = document.title, lastId = 0, firstLoad = true, timer = null, stopped = false;
+		var dataVersion = null;   // [NOTIFICATIONS] live dashboards: last seen fingerprint of the complaints data
 		// which notifications already got a pop-up in this browser tab, so they don't pop up again on every page
 		var seen = [];
 		try { seen = JSON.parse(sessionStorage.getItem('notifPopupSeen') || '[]'); } catch (e) { seen = []; }
@@ -157,7 +158,9 @@
 					} else {
 						data.fresh.filter(notSeen).forEach(showPopup);
 						if (data.fresh.length) { refreshPage(); }
+						else if (data.version && dataVersion && data.version !== dataVersion) { refreshPage(); }   // [NOTIFICATIONS] any complaint change, even with no notification for me
 					}
+					if (data.version) { dataVersion = data.version; }   // [NOTIFICATIONS] live dashboards
 					lastId = Math.max(lastId, data.latest_id);
 					firstLoad = false;
 				})

@@ -864,3 +864,265 @@ div[style*="border:1px solid #999"] p { margin: .6rem 0 0; }
 	}
 	a { color: inherit; text-decoration: none; }
 }
+
+/* --------------------------------------------------------------------------
+   15b. REGISTER PAGE  (moved here from the <style> block in register.php)
+   -------------------------------------------------------------------------- */
+.register-card {
+	width: 100%;
+	max-width: 450px;
+}
+@media (min-width: 768px) {
+	.register-card { max-width: 720px; }
+}
+@media (min-width: 1200px) {
+	.register-card { max-width: 960px; }
+}
+@media (min-width: 1600px) {
+	.register-card { max-width: 1200px; }
+}
+
+/* --------------------------------------------------------------------------
+   16. NOTIFICATIONS  [NOTIFICATIONS] added
+   The bell, its dropdown and the pop-ups that notif_bell() in dbconn.php
+   prints. Same palette as the rest of the system.
+   -------------------------------------------------------------------------- */
+.notif-root {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+.notif-root .d-none { display: none !important; }
+
+/* the bell button (overrides the general .btn / button rules above) */
+.notif-root .notif-bell {
+	position: relative;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	color: var(--navy);
+	padding: .35rem .5rem;
+	line-height: 1;
+}
+.navbar .notif-root .notif-bell { color: #fff; }
+.notif-root .notif-bell:hover,
+.notif-root .notif-bell[aria-expanded="true"] { color: var(--gold); background: transparent; }
+/* (.notif-root .notif-bell in front so it beats Bootstrap's ".btn .badge { position: relative }") */
+.notif-badge,
+.notif-root .notif-bell .notif-badge {
+	position: absolute;
+	top: -2px;
+	right: -4px;
+	min-width: 1.25rem;
+	font-size: .68rem;
+	letter-spacing: 0;
+	padding: .3em .45em;
+	border-radius: 999px;
+	border: 2px solid var(--navy);
+}
+
+/* dropdown panel */
+.notif-panel {
+	position: absolute;
+	right: 0;
+	top: calc(100% + 8px);
+	width: 360px;
+	max-width: calc(100vw - 24px);
+	z-index: 1080;
+	text-align: left;
+	overflow: hidden;
+}
+.notif-panel .card-header,
+.notif-panel .card-footer {
+	background: var(--navy-soft);
+	border-color: var(--line);
+	font-size: .95rem;
+}
+.notif-panel .card-header strong {
+	font-family: var(--font-heading);
+	color: var(--navy);
+}
+.notif-root .notif-panel .btn-link {
+	background: transparent;
+	border: 0;
+	padding: 0;
+	font-size: .85rem;
+	font-weight: 600;
+	color: var(--link);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.notif-root .notif-panel .btn-link:hover { color: var(--navy-dark); text-decoration-color: var(--gold); }
+.notif-list {
+	max-height: 420px;
+	overflow-y: auto;
+	background: var(--card);
+}
+
+/* one notification */
+.notif-item {
+	cursor: pointer;
+	white-space: normal;
+	border-color: var(--line-soft);
+	border-left: 4px solid transparent;
+}
+.notif-item:hover { background: var(--gold-soft); }
+.notif-item.unread {
+	background: var(--navy-soft);
+	border-left-color: var(--gold);
+}
+.notif-item.unread:hover { background: var(--gold-soft); }
+.notif-title {
+	font-weight: 700;
+	font-size: .92rem;
+	color: var(--navy);
+}
+.notif-msg {
+	font-size: .86rem;
+	color: var(--ink);
+}
+.notif-ago {
+	font-size: .75rem;
+	color: var(--muted);
+	margin-top: .15rem;
+}
+
+/* pop-ups in the bottom-right corner */
+.notif-toasts {
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	z-index: 1090;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-width: 340px;
+	margin: 0 !important;                     /* not part of the page gutter rule */
+}
+.notif-toast {
+	background: var(--card);
+	color: var(--ink);
+	border: 1px solid var(--line);
+	border-left: 6px solid var(--gold);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	padding: .7rem 1rem;
+	cursor: pointer;
+	animation: notif-in .25s ease-out;
+}
+.notif-toast:hover { background: var(--gold-soft); }
+
+@keyframes notif-in {
+	from { transform: translateY(10px); opacity: 0; }
+	to   { transform: none; opacity: 1; }
+}
+
+/* the bell in the top right corner of the sidebar pages (role pages).
+   It sits inside the fixed navy .topbar from user.css (65px tall, at the top of every role page). */
+.notif-corner {
+	position: fixed;
+	top: 11px;                                /* (65px top bar - 43px bell) / 2 */
+	right: 18px;
+	z-index: 1045;                            /* above the top bar (1000), below the open phone menu (1050) */
+	line-height: 1;
+	margin: 0 !important;
+}
+.notif-corner .notif-root .notif-bell {
+	width: 43px;
+	height: 43px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: #fff;
+	color: var(--navy);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	overflow: visible;
+}
+/* the sidebar's own svg/button styles must not change the bell icon */
+.notif-root .notif-bell svg {
+	width: 22px !important;
+	height: 22px !important;
+	min-width: 22px;
+	flex: 0 0 22px;
+	margin: 0 !important;
+	position: static !important;
+	fill: currentColor !important;
+	stroke: none !important;
+}
+.notif-corner .notif-root .notif-bell:hover,
+.notif-corner .notif-root .notif-bell[aria-expanded="true"] { background: #fff; color: var(--gold-dark); }
+.notif-corner .notif-badge { border-color: #fff; }
+/* the dropdown opens just under the top bar */
+.notif-corner .notif-panel { top: calc(100% + 11px); }
+
+@media (max-width: 767.98px) {
+	.notif-corner { top: 12px; right: 12px; }
+	.notif-corner .notif-root .notif-bell { width: 41px; height: 41px; }
+}
+
+/* Email Notifications page (notifications.php): the help text and switch stay readable next to the big account-table text */
+.notif-settings td .form-text { font-size: .95rem; line-height: 1.4; }
+.notif-settings td .form-check-label { font-size: 1.1rem; font-weight: 600; }
+.notif-settings td .form-control { font-size: 1rem; }
+
+/* The bell must look the same on pages that do NOT load Bootstrap
+   (e.g. user/choose_category.php, insert_complain.php, edit_complain.php),
+   so the Bootstrap pieces it uses are written out here, scoped to the bell. */
+.notif-root .d-none, .notif-toasts .d-none { display: none !important; }
+.notif-root .notif-panel {
+	display: flex;
+	flex-direction: column;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-top: 5px solid var(--navy);
+	border-radius: 10px;
+	box-shadow: 0 .5rem 1.25rem rgba(7, 29, 65, .22);
+	margin: 0;
+	padding: 0;
+	font-family: var(--font-body);
+	font-size: 1rem;
+	line-height: 1.4;
+}
+.notif-root .notif-panel .card-header,
+.notif-root .notif-panel .card-footer {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: .75rem;
+	padding: .55rem 1rem;
+	margin: 0;
+}
+.notif-root .notif-panel .card-header { border-bottom: 1px solid var(--line); }
+.notif-root .notif-panel .card-footer { border-top: 1px solid var(--line); font-size: .875rem; }
+.notif-root .notif-list { display: flex; flex-direction: column; margin: 0; padding: 0; }
+.notif-root .notif-item {
+	display: block;
+	padding: .65rem 1rem;
+	margin: 0;
+	border-bottom: 1px solid var(--line-soft);
+	text-align: left;
+}
+.notif-root .notif-item:last-child { border-bottom: 0; }
+.notif-root .notif-list .text-muted { color: var(--muted); }
+.notif-root .notif-list .small { font-size: .875rem; }
+.notif-root .notif-list .p-3 { padding: 1rem; }
+.notif-root .notif-list .text-center { text-align: center; }
+.notif-root .notif-badge {
+	display: inline-block;
+	background: var(--red);
+	color: #fff;
+	font-weight: 700;
+	line-height: 1;
+	text-align: center;
+	white-space: nowrap;
+}
+.notif-root .notif-panel .card-footer a { color: var(--link); }
+
+@media print {
+	.notif-root, .notif-toasts { display: none !important; }
+}

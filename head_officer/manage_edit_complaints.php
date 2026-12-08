@@ -146,6 +146,8 @@ if (isset($_POST['update'])) {
 				':resolved' => $resolved,
 				':id' => $id
 			]);
+			// [NOTIFICATIONS] added: tell the resident what changed, and a newly assigned officer
+			notify_complaint_update($pdo, $row, $status, $remarks, $assigned, count(array_filter((array) ($_FILES['update_photos']['error'] ?? []), function ($e) { return $e == UPLOAD_ERR_OK; })));
 
 			unset($_SESSION['manage_id']);
 			header("location:manage_complaints.php?department=" . urlencode($row['department']));

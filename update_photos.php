@@ -89,6 +89,10 @@ function save_update_photos(PDO $pdo, int $complaintId, int $accId): string
 		}
 	}
 
+	// [NOTIFICATIONS] added: tell the resident that progress photos were added to their complaint
+	if (count($saved) > 0) {
+		notify_complaint_owner($pdo, $complaintId, 'complaint_photos', 'New photos on your complaint #' . $complaintId, 'The barangay added ' . count($saved) . ' photo' . (count($saved) > 1 ? 's' : '') . ' showing progress on your complaint.', 'user/index.php');
+	}
 	return '';
 }
 

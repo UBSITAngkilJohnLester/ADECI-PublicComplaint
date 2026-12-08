@@ -107,6 +107,8 @@ if ($canEdit && isset($_POST['update'])) {
 
 		$pdo->prepare("UPDATE complaints SET assigned_to = :a, last_update = NOW() WHERE ID = :id")
 			->execute([':a' => $assigned, ':id' => $id]);
+		// [NOTIFICATIONS] added: tell the newly assigned officer
+		notify_complaint_update($pdo, $row, $row['status'], null, $assigned, 0);
 		unset($_SESSION['manage_id']);
 		header("location:manage_complaints.php");
 		exit();
@@ -180,6 +182,8 @@ if ($canEdit && isset($_POST['update'])) {
 				':resolved' => $resolved,
 				':id' => $id
 			]);
+			// [NOTIFICATIONS] added: tell the resident what changed, and a newly assigned officer
+			notify_complaint_update($pdo, $row, $status, $remarks, $assigned, count(array_filter((array) ($_FILES['update_photos']['error'] ?? []), function ($e) { return $e == UPLOAD_ERR_OK; })));
 
 			unset($_SESSION['manage_id']);
 			header("location:manage_complaints.php");

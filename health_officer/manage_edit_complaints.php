@@ -143,6 +143,8 @@ if ($canEdit && isset($_POST['update'])) {
 				':id' => $id,
 				':me' => $_SESSION['ID']
 			]);
+			// [NOTIFICATIONS] added: tell the resident what changed, and a newly assigned officer
+			notify_complaint_update($pdo, $row, $status, $remarks, null, count(array_filter((array) ($_FILES['update_photos']['error'] ?? []), function ($e) { return $e == UPLOAD_ERR_OK; })));
 
 			unset($_SESSION['manage_id']);
 			header("location:complaints.php");

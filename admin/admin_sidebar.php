@@ -8,6 +8,7 @@ $menu = [
     'pending_accounts.php' => 'Approvals',
     'retention.php' => 'Complaint Deletion',
     'recycle_bin.php' => 'Recycle Bin',
+    'email_settings.php' => 'Email Settings', // [NOTIFICATIONS] added
     'logout.php' => 'Logout'
 ];
 
@@ -18,6 +19,7 @@ $icons = [
     'pending_accounts.php' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     'retention.php' => '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/>',
     'recycle_bin.php' => '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/>',
+    'email_settings.php' => '<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>', // [NOTIFICATIONS] added: envelope
     'logout.php' => '<path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>'
 ];
 
@@ -27,12 +29,12 @@ $pendingBadge = (int) ($pendingCount ?? 0);
 
 <!-- Mobile topbar -->
 <div class="topbar">
-	<button type="button" class="menu-btn" id="openMenu">
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<path d="M3 6h18M3 12h18M3 18h18" />
-		</svg>
-	</button>
-	<div class="brand">Barangay Camp 7</div>
+    <button type="button" class="menu-btn" id="openMenu">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+        </svg>
+    </button>
+    <div class="brand">Barangay Camp 7</div>
 </div>
 <div class="backdrop rail-backdrop" id="backdrop"></div>
 
@@ -113,3 +115,5 @@ $pendingBadge = (int) ($pendingCount ?? 0);
     </script>
     <main class="main">
         <div class="page-wrap<?php echo (isset($pageWidth) && $pageWidth == 'wide') ? ' wide' : ''; ?>">
+    <?php // [NOTIFICATIONS] added: the notification bell (top right corner) ?>
+    <div class="notif-corner"><?php if (function_exists('notif_bell')) echo notif_bell(); ?></div>

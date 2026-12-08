@@ -114,11 +114,20 @@ $old = old_complaints($pdo, $cutoff);
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 
 	<link rel="stylesheet" href="../assets/css/barangay.css">
+	<!-- [NOTIFICATIONS] added: same sidebar layout as admin/index.php -->
+	<link rel="stylesheet" href="../assets/css/sidebar.css">
+	<link rel="stylesheet" href="../assets/css/user.css">
 	<link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 
 <body>
 
+	<?php // [NOTIFICATIONS] added: use the same sidebar + top bar (with the bell) as admin/index.php.
+	// The old navbar below is kept but switched off with if (false), so nothing of yours is deleted.
+	$pageWidth = 'wide';
+	if (!isset($pendingCount)) { $pendingCount = (int) $pdo->query("SELECT COUNT(*) FROM accounts WHERE status = 'user' AND verification_status = 'pending'")->fetchColumn(); }
+	require_once "admin_sidebar.php";
+	if (false) { ?>
 	<nav class="navbar navbar-expand-md">
 		<div class="container-fluid">
 			<span class="navbar-brand">Barangay Camp 7</span>
@@ -146,6 +155,7 @@ $old = old_complaints($pdo, $cutoff);
 			</div>
 		</div>
 	</nav>
+	<?php } // [NOTIFICATIONS] added: end of the switched-off navbar ?>
 
 	<div class="container-fluid p-4">
 		<h1>Complaint Deletion</h1>
@@ -192,6 +202,7 @@ $old = old_complaints($pdo, $cutoff);
 		<?php } ?>
 	</div>
 
+	<?php require_once "admin_sidebar_end.php"; // [NOTIFICATIONS] added: closes the sidebar layout ?>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 

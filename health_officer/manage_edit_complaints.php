@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 require_once "../dbconn.php";
@@ -41,7 +42,8 @@ $badge = [
 
 // Save the clicked complaint ID in the session, then clean the URL.
 if (isset($_POST['manage_id'])) {
-	$_SESSION['manage_id'] = $_POST['manage_id'];
+	csrf_check();
+	$_SESSION['manage_id'] = (int) $_POST['manage_id'];
 	header("location:manage_edit_complaints.php");
 	exit();
 }
@@ -50,7 +52,8 @@ if (!isset($_SESSION['manage_id'])) {
 	header("location:complaints.php");
 	exit();
 }
-$id = $_SESSION['manage_id'];
+
+$id = (int) $_SESSION['manage_id'];
 
 // Load the complaint.
 $select = $pdo->prepare("SELECT * FROM complaints WHERE ID = ?");
@@ -109,16 +112,27 @@ if ($canEdit && isset($_POST['update'])) {
 		$remarks = null;
 	}
 
-	// Only allow these statuses and priorities.
-	$statuses = ['Pending', 'Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	// Only allow these statuses.
+	// Rejected is ONLY allowed while the current status is Pending.
+	$statuses = [
+		'Pending',
+		'Under Investigation',
+		'Action Taken',
+		'Resolved'
+	];
 
-	if ($row['status'] != 'Pending') {
-		$statuses = ['Under Investigation', 'Action Taken', 'Resolved', 'Rejected'];
+	if ($row['status'] == 'Pending') {
+		$statuses[] = 'Rejected';
 	}
 
 	$priorities = ['Low', 'Medium', 'High'];
 
-	if (!$pastDeadline && in_array($status, $statuses) && ($priority == null || in_array($priority, $priorities)) && !($status == 'Rejected' && $remarks == null)) {
+	if (
+		!$pastDeadline &&
+		in_array($status, $statuses) &&
+		($priority == null || in_array($priority, $priorities)) &&
+		!($status == 'Rejected' && $remarks == null)
+	) {
 
 		$responded = $row['date_responded'];
 		$resolved = $row['date_resolved'];
@@ -142,7 +156,20 @@ if ($canEdit && isset($_POST['update'])) {
 				// Update the complaint and save its status history together.
 				$pdo->beginTransaction();
 
-				$update = $pdo->prepare("UPDATE complaints SET status = :status, priority = :priority, deadline = :deadline, officer_remarks = :remarks, date_responded = :responded, date_resolved = :resolved, last_update = NOW() WHERE ID = :id AND assigned_to = :me");
+				$update = $pdo->prepare("
+					UPDATE complaints
+					SET
+						status = :status,
+						priority = :priority,
+						deadline = :deadline,
+						officer_remarks = :remarks,
+						date_responded = :responded,
+						date_resolved = :resolved,
+						last_update = NOW()
+					WHERE ID = :id
+					AND assigned_to = :me
+				");
+
 				$update->execute([
 					':status' => $status,
 					':priority' => $priority,
@@ -155,7 +182,7 @@ if ($canEdit && isset($_POST['update'])) {
 				]);
 
 				// Add a history row only when the status actually changes.
-				// Each change gets its own timestamp and the previous rows are never overwritten.
+				// Each change gets its own timestamp and previous rows are never overwritten.
 				if ($row['status'] != $status) {
 					$logStatusChange = $pdo->prepare("
 						INSERT INTO complaint_activity_log
@@ -180,6 +207,7 @@ if ($canEdit && isset($_POST['update'])) {
 				unset($_SESSION['manage_id']);
 				header("location:complaints.php");
 				exit();
+
 			} catch (Throwable $e) {
 				if ($pdo->inTransaction()) {
 					$pdo->rollBack();
@@ -212,6 +240,7 @@ if ($canEdit && isset($_POST['update'])) {
 	<link rel="stylesheet" href="../assets/css/officer.css">
 	<link rel="stylesheet" href="../assets/css/user.css">
 </head>
+
 <style>
 	html {
 		font-size: 112.5%;
@@ -248,6 +277,7 @@ if ($canEdit && isset($_POST['update'])) {
 								</span>
 							</p>
 						</div>
+
 						<?php if ($row['photo_path'] != ''): ?>
 							<?php $mediaIsVideo = in_array(strtolower(pathinfo($row['photo_path'], PATHINFO_EXTENSION)), ['mp4', 'mov', 'webm']); ?>
 							<div class="details-photo">
@@ -284,17 +314,38 @@ if ($canEdit && isset($_POST['update'])) {
 								<?php endif; ?>
 							</div>
 						<?php endif; ?>
+
 						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
 
 							<div class="mb-3">
 								<label for="status" class="form-label fw-bold">Status</label>
 								<select name="status" id="status" class="form-select form-select-lg">
-									<option value="Pending" <?php if ($row['status'] == 'Pending') echo 'selected';
-															else echo 'disabled hidden'; ?>>Pending</option>
-									<option value="Under Investigation" <?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>Under Investigation</option>
-									<option value="Action Taken" <?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>Action Taken</option>
-									<option value="Resolved" <?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>Resolved</option>
-									<option value="Rejected" <?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>Rejected</option>
+
+									<option value="Pending"
+										<?php if ($row['status'] == 'Pending') echo 'selected';
+										else echo 'disabled hidden'; ?>>
+										Pending
+									</option>
+
+									<option value="Under Investigation"
+										<?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>
+										Under Investigation
+									</option>
+
+									<option value="Action Taken"
+										<?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>
+										Action Taken
+									</option>
+
+									<option value="Resolved"
+										<?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>
+										Resolved
+									</option>
+
+									<?php if ($row['status'] == 'Pending'): ?>
+										<option value="Rejected">Rejected</option>
+									<?php endif; ?>
+
 								</select>
 							</div>
 
@@ -318,16 +369,19 @@ if ($canEdit && isset($_POST['update'])) {
 								<textarea name="officer_remarks" id="officer_remarks" class="form-control form-control-lg" rows="3" maxlength="1000" placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
 								<div class="form-text">Required if you reject the complaint. The resident will see this.</div>
 							</div>
+
 							<div class="mb-4">
 								<label for="update_photos" class="form-label fw-bold">Add Photos or a Video (optional)</label>
 								<input type="file" name="update_photos[]" id="update_photos" class="form-control form-control-lg" accept="image/jpeg,image/png,image/webp,video/*" multiple>
 								<div class="form-text">Up to 3 files. Photos 5 MB each, videos <?php echo VIDEO_MAX_MB; ?> MB and <?php echo VIDEO_MAX_SECONDS; ?> seconds at most. The resident will see them.</div>
 								<div class="preview-row" id="previewRow"></div>
 							</div>
+
 							<div class="d-flex flex-wrap gap-2">
 								<button type="submit" name="update" class="btn btn-primary btn-lg">Update</button>
 								<a href="complaints.php" class="btn btn-warning btn-lg">Cancel</a>
 							</div>
+
 						</fieldset>
 					</form>
 				</div>
@@ -335,17 +389,21 @@ if ($canEdit && isset($_POST['update'])) {
 
 		</div>
 	</div>
+
 	<div class="lightbox" id="lightbox" hidden>
 		<button type="button" class="lightbox-close" id="lightboxClose">Close</button>
 		<img id="lightboxImg" alt="Photo of the problem">
 	</div>
+
 	<script>
 		// Click a photo to see it big; click anywhere, press Close or Esc to go back.
 		(function() {
 			var box = document.getElementById('lightbox');
 			var big = document.getElementById('lightboxImg');
+
 			document.addEventListener('click', function(e) {
 				var link = e.target.closest('.photo-link');
+
 				if (link) {
 					e.preventDefault();
 					big.src = link.getAttribute('href');
@@ -354,6 +412,7 @@ if ($canEdit && isset($_POST['update'])) {
 					box.hidden = true;
 				}
 			});
+
 			document.addEventListener('keydown', function(e) {
 				if (e.key === 'Escape') box.hidden = true;
 			});
@@ -363,28 +422,38 @@ if ($canEdit && isset($_POST['update'])) {
 		(function() {
 			var input = document.getElementById('update_photos');
 			var row = document.getElementById('previewRow');
+
 			if (!input || !row) return;
+
 			input.addEventListener('change', function() {
 				row.innerHTML = '';
+
 				Array.from(input.files).forEach(function(f) {
 					if (!f.type.startsWith('image/')) return;
+
 					var url = URL.createObjectURL(f);
 					var a = document.createElement('a');
+
 					a.href = url;
 					a.className = 'photo-link';
 					a.title = 'Click to see it bigger';
+
 					var img = document.createElement('img');
 					img.src = url;
 					img.alt = f.name;
+
 					a.appendChild(img);
 					row.appendChild(a);
 				});
 			});
 		})();
 	</script>
+
 	<?php require_once "sidebar_end.php"; ?>
 
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+		integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+		crossorigin="anonymous"></script>
 </body>
 
 </html>

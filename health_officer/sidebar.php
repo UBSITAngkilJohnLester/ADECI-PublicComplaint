@@ -122,4 +122,4 @@ $waiting = (int) $pdo->query(
 		});
 	</script>
 	<main class="main">
-	<div class="notif-corner"><?php echo notif_bell(); ?></div><?php // [NOTIFICATIONS] added: the bell in the top-right corner ?>
+		<div class="page-wrap<?php echo (isset($pageWidth) && $pageWidth == 'wide') ? ' wide' : ''; ?>">

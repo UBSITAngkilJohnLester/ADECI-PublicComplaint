@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 require_once "../dbconn.php";
@@ -206,13 +205,9 @@ if ($canEdit && isset($_POST['update'])) {
 
 				$pdo->commit();
 
-				// [NOTIFICATIONS] added: tell the resident what changed. Placed after commit() so nobody is notified about an update that was rolled back.
-				try { notify_complaint_update($pdo, $row, $status, $remarks, null, count(array_filter((array) ($_FILES['update_photos']['error'] ?? []), function ($e) { return $e == UPLOAD_ERR_OK; }))); } catch (Throwable $notifError) { error_log($notifError->getMessage()); }
-
 				unset($_SESSION['manage_id']);
 				header("location:complaints.php");
 				exit();
-
 			} catch (Throwable $e) {
 				if ($pdo->inTransaction()) {
 					$pdo->rollBack();
@@ -348,149 +343,152 @@ if ($canEdit && isset($_POST['update'])) {
 					<h4 class="mb-3">Update</h4>
 
 					<form method="post" enctype="multipart/form-data">
-
 						<?php echo csrf_field(); ?>
 
-						<div class="mb-3">
-							<label for="status" class="form-label fw-bold">
-								Status
-							</label>
-
-							<select name="status" id="status" class="form-select form-select-lg">
-
-								<option value="Pending"
-									<?php if ($row['status'] == 'Pending') echo 'selected';
-									else echo 'disabled hidden'; ?>>
-									Pending
-								</option>
-
-								<option value="Under Investigation"
-									<?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>
-									Under Investigation
-								</option>
-
-								<option value="Action Taken"
-									<?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>
-									Action Taken
-								</option>
-
-								<option value="Resolved"
-									<?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>
-									Resolved
-								</option>
-
-								<?php if ($row['status'] == 'Pending' || $row['status'] == 'Rejected') { // [CHANGED] Rejected is only offered while the complaint is still Pending ?>
-								<option value="Rejected"
-									<?php if ($row['status'] == 'Rejected') echo 'selected'; ?>>
-									Rejected
-								</option>
-								<?php } ?>
-
-							</select>
-						</div>
-
-						<div class="mb-3">
-							<label for="priority" class="form-label fw-bold">
-								Priority
-							</label>
-
-							<select name="priority" id="priority" class="form-select form-select-lg">
-
-								<option value=""
-									<?php if ($row['priority'] == '') echo 'selected'; ?>>
-									Not set
-								</option>
-
-								<option value="Low"
-									<?php if ($row['priority'] == 'Low') echo 'selected'; ?>>
-									Low
-								</option>
-
-								<option value="Medium"
-									<?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>
-									Medium
-								</option>
-
-								<option value="High"
-									<?php if ($row['priority'] == 'High') echo 'selected'; ?>>
-									High
-								</option>
-
-							</select>
-						</div>
-
-						<div class="mb-4">
-							<label for="deadline" class="form-label fw-bold">
-								Deadline
-							</label>
-
-							<input
-								type="date"
-								name="deadline"
-								id="deadline"
-								class="form-control form-control-lg"
-								min="<?php echo date('Y-m-d'); ?>"
-								value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
-						</div>
-
-						<div class="mb-4">
-							<label for="officer_remarks" class="form-label fw-bold">
-								Notes for the Resident
-							</label>
-
-							<textarea
-								name="officer_remarks"
-								id="officer_remarks"
-								class="form-control form-control-lg"
-								rows="3"
-								maxlength="1000"
-								placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
-
-							<div class="form-text">
-								Required if you reject the complaint. The resident will see this.
+						<?php if (!$canEdit): ?>
+							<div class="alert alert-warning">
+								<?php if ($isClosed): ?>
+									This complaint is closed. Only the captain can reopen it.
+								<?php elseif ($row['assigned_to'] == ''): ?>
+									This complaint is not assigned to you yet. The captain has to assign it to you before you can update it.
+								<?php else: ?>
+									This complaint is assigned to another officer, so you can only view it.
+								<?php endif; ?>
 							</div>
-						</div>
+						<?php endif; ?>
 
-						<div class="mb-4">
-							<label for="update_photos" class="form-label fw-bold">
-								Add Photos or a Video (optional)
-							</label>
+						<fieldset <?php echo $canEdit ? '' : 'disabled'; ?>>
 
-							<input
-								type="file"
-								name="update_photos[]"
-								id="update_photos"
-								class="form-control form-control-lg"
-								accept="image/jpeg,image/png,image/webp,video/*"
-								multiple>
+							<div class="mb-3">
+								<label for="status" class="form-label fw-bold">
+									Status
+								</label>
 
-							<div class="form-text">
-								Up to 3 files. Photos 5 MB each, videos
-								<?php echo VIDEO_MAX_MB; ?> MB and
-								<?php echo VIDEO_MAX_SECONDS; ?> seconds at most.
-								The resident will see them.
+								<select name="status" id="status" class="form-select form-select-lg">
+
+									<option value="Pending"
+										<?php
+										if ($row['status'] == 'Pending') {
+											echo 'selected';
+										} else {
+											echo 'disabled hidden';
+										}
+										?>>
+										Pending
+									</option>
+
+									<option value="Under Investigation"
+										<?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>
+										Under Investigation
+									</option>
+
+									<option value="Action Taken"
+										<?php if ($row['status'] == 'Action Taken') echo 'selected'; ?>>
+										Action Taken
+									</option>
+
+									<option value="Resolved"
+										<?php if ($row['status'] == 'Resolved') echo 'selected'; ?>>
+										Resolved
+									</option>
+
+									<?php if ($row['status'] == 'Pending'): ?>
+										<option value="Rejected">Rejected</option>
+									<?php endif; ?>
+
+								</select>
 							</div>
 
-							<div class="preview-row" id="previewRow"></div>
-						</div>
+							<div class="mb-3">
+								<label for="priority" class="form-label fw-bold">
+									Priority
+								</label>
 
-						<div class="d-flex flex-wrap gap-2">
+								<select name="priority" id="priority" class="form-select form-select-lg">
+									<option value="" <?php if ($row['priority'] == '') echo 'selected'; ?>>
+										Not set
+									</option>
 
-							<button
-								type="submit"
-								name="update"
-								class="btn btn-primary btn-lg">
-								Update
-							</button>
+									<option value="Low" <?php if ($row['priority'] == 'Low') echo 'selected'; ?>>
+										Low
+									</option>
 
-							<a
-								href="manage_complaints.php?department=<?php echo urlencode($row['department']); ?>"
-								class="btn btn-warning btn-lg">
-								Cancel
-							</a>
+									<option value="Medium" <?php if ($row['priority'] == 'Medium') echo 'selected'; ?>>
+										Medium
+									</option>
 
-						</div>
+									<option value="High" <?php if ($row['priority'] == 'High') echo 'selected'; ?>>
+										High
+									</option>
+								</select>
+							</div>
 
+							<div class="mb-4">
+								<label for="deadline" class="form-label fw-bold">
+									Deadline
+								</label>
+
+								<input
+									type="date"
+									name="deadline"
+									id="deadline"
+									class="form-control form-control-lg"
+									min="<?php echo date('Y-m-d'); ?>"
+									value="<?php echo htmlspecialchars($row['deadline'] ?? ''); ?>">
+							</div>
+
+							<div class="mb-4">
+								<label for="officer_remarks" class="form-label fw-bold">
+									Notes for the Resident
+								</label>
+
+								<textarea
+									name="officer_remarks"
+									id="officer_remarks"
+									class="form-control form-control-lg"
+									rows="3"
+									maxlength="1000"
+									placeholder="What was done, or why it was rejected"><?php echo htmlspecialchars($_POST['officer_remarks'] ?? $row['officer_remarks'] ?? ''); ?></textarea>
+
+								<div class="form-text">
+									Required if you reject the complaint. The resident will see this.
+								</div>
+							</div>
+
+							<div class="mb-4">
+								<label for="update_photos" class="form-label fw-bold">
+									Add Photos or a Video (optional)
+								</label>
+
+								<input
+									type="file"
+									name="update_photos[]"
+									id="update_photos"
+									class="form-control form-control-lg"
+									accept="image/jpeg,image/png,image/webp,video/*"
+									multiple>
+
+								<div class="form-text">
+									Up to 3 files. Photos 5 MB each, videos
+									<?php echo VIDEO_MAX_MB; ?> MB and
+									<?php echo VIDEO_MAX_SECONDS; ?> seconds at most.
+									The resident will see them.
+								</div>
+
+								<div class="preview-row" id="previewRow"></div>
+							</div>
+
+							<div class="d-flex flex-wrap gap-2">
+								<button type="submit" name="update" class="btn btn-primary btn-lg">
+									Update
+								</button>
+
+								<a href="complaints.php" class="btn btn-warning btn-lg">
+									Cancel
+								</a>
+							</div>
+
+						</fieldset>
 					</form>
 
 				</div>

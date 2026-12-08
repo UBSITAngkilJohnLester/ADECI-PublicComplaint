@@ -130,9 +130,7 @@ if (isset($_POST['register'])) {
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Create Account</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-
 	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<!-- [NOTIFICATIONS] added: same sidebar layout as admin/index.php -->
 	<link rel="stylesheet" href="../assets/css/sidebar.css">
 	<link rel="stylesheet" href="../assets/css/user.css">
 	<link rel="stylesheet" href="../assets/css/admin.css">
@@ -210,7 +208,7 @@ if (isset($_POST['register'])) {
 		</div>
 	</div>
 
-	<?php require_once "admin_sidebar_end.php"; // [NOTIFICATIONS] added: closes the sidebar layout 
+	<?php require_once "admin_sidebar_end.php"; 
 	?>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>

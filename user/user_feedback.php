@@ -94,10 +94,6 @@ if (isset($_POST['submit'])) {
 	if ($_POST['resolution_status'] == 'no') {
 		$reopen = $pdo->prepare("UPDATE complaints SET status = 'Under Investigation', date_resolved = NULL WHERE ID = :id AND acc_id = :me AND status = 'Resolved'");
 		$reopen->execute([":id" => $complaintId, ":me" => $_SESSION['ID']]);
-		// [NOTIFICATIONS] added: alert the assigned officer and the captain that it was reopened
-		if ($reopen->rowCount() > 0) {
-			notify_complaint_reopened($pdo, (int) $complaintId);
-		}
 	}
 
 	unset($_SESSION['feedback_complaint_id']);

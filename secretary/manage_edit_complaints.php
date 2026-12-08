@@ -282,6 +282,9 @@ if ($canEdit && isset($_POST['update'])) {
 		// Record assignment history
 		$logAssignment($row['assigned_to'], $assigned);
 
+		// [NOTIFICATIONS] added: tell the newly assigned officer (status is unchanged, so the resident gets nothing here)
+		try { notify_complaint_update($pdo, $row, $row['status'], null, $assigned, 0); } catch (Throwable $notifError) { error_log($notifError->getMessage()); }
+
 		unset($_SESSION['manage_id']);
 
 		header("location:manage_complaints.php");
@@ -411,6 +414,9 @@ if ($canEdit && isset($_POST['update'])) {
 				$logAssignment($row['assigned_to'], $assigned);
 
 				$pdo->commit();
+
+				// [NOTIFICATIONS] added: tell the resident what changed, and a newly assigned officer. Placed after commit() so nobody is notified about an update that was rolled back.
+				try { notify_complaint_update($pdo, $row, $status, $remarks, $assigned, count(array_filter((array) ($_FILES['update_photos']['error'] ?? []), function ($e) { return $e == UPLOAD_ERR_OK; }))); } catch (Throwable $notifError) { error_log($notifError->getMessage()); }
 
 				unset($_SESSION['manage_id']);
 

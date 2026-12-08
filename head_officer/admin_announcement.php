@@ -4,9 +4,9 @@ require_once "../dbconn.php";
 require_once "../csrf.php";
 
 if (!isset($_SESSION['ID'])) {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
 
 //check account status
@@ -15,9 +15,9 @@ $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
 if (!$account || $account['status'] != 'barangay_captain') {
-	session_destroy();
-	header("location:../index.php");
-	exit();
+    session_destroy();
+    header("location:../index.php");
+    exit();
 }
 
 require_once "../check_password.php";
@@ -26,45 +26,47 @@ $error = "";
 
 $types = ['Service Advisory', 'Public Announcement', 'Community Update'];
 $badgeColors = [
-	'Service Advisory' => 'bg-danger',
-	'Public Announcement' => 'bg-primary',
-	'Community Update' => 'bg-success'
+    'Service Advisory' => 'bg-danger',
+    'Public Announcement' => 'bg-primary',
+    'Community Update' => 'bg-success'
 ];
 
 
 if (isset($_POST['post'])) {
-	csrf_check();
-	$title = trim($_POST['title']);
-	$message = trim($_POST['message']);
-	$type = $_POST['type'] ?? '';
+    csrf_check();
+    $title = trim($_POST['title']);
+    $message = trim($_POST['message']);
+    $type = $_POST['type'] ?? '';
 
-	if ($title == "" || $message == "") {
-		$error = "Please fill in both the title and the message.";
-	} elseif (strlen($title) > 150) {
-		$error = "Title is too long (150 characters max).";
-	} elseif (!in_array($type, $types, true)) {
-		$error = "Please choose a valid announcement type.";
-	} else {
-		$insert = $pdo->prepare("INSERT INTO announcements (title, message, type, acc_id) VALUES (:title, :message, :type, :acc_id)");
-		$insert->execute([
-			':title' => $title,
-			':message' => $message,
-			':type' => $type,
-			':acc_id' => $_SESSION['ID']
-		]);
+    if ($title == "" || $message == "") {
+        $error = "Please fill in both the title and the message.";
+    } elseif (strlen($title) > 150) {
+        $error = "Title is too long (150 characters max).";
+    } elseif (!in_array($type, $types, true)) {
+        $error = "Please choose a valid announcement type.";
+    } else {
+        $insert = $pdo->prepare("INSERT INTO announcements (title, message, type, acc_id) VALUES (:title, :message, :type, :acc_id)");
+        $insert->execute([
+            ':title' => $title,
+            ':message' => $message,
+            ':type' => $type,
+            ':acc_id' => $_SESSION['ID']
+        ]);
+        // [NOTIFICATIONS] added: tell every resident (email too only for a Service Advisory)
+        notify_role($pdo, 'user', 'announcement', $type . ': ' . $title, mb_substr($message, 0, 300), 'user/announcements.php#a' . (int) $pdo->lastInsertId(), $type === 'Service Advisory');
 
-		header("location:admin_announcement.php");
-		exit();
-	}
+        header("location:admin_announcement.php");
+        exit();
+    }
 }
 
 if (isset($_POST['delete'])) {
-	csrf_check();
-	$delete = $pdo->prepare("DELETE FROM announcements WHERE ID = ?");
-	$delete->execute([$_POST['announcement_id']]);
+    csrf_check();
+    $delete = $pdo->prepare("DELETE FROM announcements WHERE ID = ?");
+    $delete->execute([$_POST['announcement_id']]);
 
-	header("location:admin_announcement.php");
-	exit();
+    header("location:admin_announcement.php");
+    exit();
 }
 
 $prep = $pdo->prepare("SELECT * FROM announcements ORDER BY ID DESC");
@@ -75,14 +77,14 @@ $announcements = $prep->fetchAll();
 <html>
 
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Announcements</title>
-	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-	<link rel="stylesheet" href="../assets/css/barangay.css">
-	<link rel="stylesheet" href="../assets/css/sidebar.css">
-	<link rel="stylesheet" href="../assets/css/officer.css">
-	<link rel="stylesheet" href="../assets/css/user.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Announcements</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+    <link rel="stylesheet" href="../assets/css/barangay.css">
+    <link rel="stylesheet" href="../assets/css/sidebar.css">
+    <link rel="stylesheet" href="../assets/css/officer.css">
+    <link rel="stylesheet" href="../assets/css/user.css">
 </head>
 
 

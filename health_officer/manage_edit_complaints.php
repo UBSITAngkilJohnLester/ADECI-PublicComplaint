@@ -177,6 +177,9 @@ if ($canEdit && isset($_POST['update'])) {
 
 				$pdo->commit();
 
+				// [NOTIFICATIONS] added: tell the resident what changed. Placed after commit() so nobody is notified about an update that was rolled back.
+				try { notify_complaint_update($pdo, $row, $status, $remarks, null, count(array_filter((array) ($_FILES['update_photos']['error'] ?? []), function ($e) { return $e == UPLOAD_ERR_OK; }))); } catch (Throwable $notifError) { error_log($notifError->getMessage()); }
+
 				unset($_SESSION['manage_id']);
 				header("location:complaints.php");
 				exit();

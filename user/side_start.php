@@ -51,3 +51,5 @@ $active = $active ?? '';
 
 	<!-- PAGE CONTENT STARTS HERE -->
 	<div class="main">
+	<?php // [NOTIFICATIONS] added: the notification bell (top right corner) ?>
+	<div class="notif-corner"><?php if (function_exists('notif_bell')) echo notif_bell(); ?></div>

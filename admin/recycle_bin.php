@@ -1,8 +1,8 @@
-
 <?php
 session_start();
 require_once "../dbconn.php";
 require_once "../csrf.php";
+require_once "../update_photos.php";
 
 if (!isset($_SESSION['ID'])) {
     session_destroy();
@@ -81,7 +81,7 @@ function remove_bin_files(array $item): void
 }
 
 $message = '';
-$messageType = 'info';
+$messageType = 'info'; // [NOTIFICATIONS] added: the alert below uses $messageType, but it was only set when something failed, so a success message showed a PHP warning. 'info' is the default blue box.
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -296,11 +296,20 @@ $items = $prep->fetchAll();
         crossorigin="anonymous">
 
     <link rel="stylesheet" href="../assets/css/barangay.css">
+    <!-- [NOTIFICATIONS] added: same sidebar layout as admin/index.php -->
+    <link rel="stylesheet" href="../assets/css/sidebar.css">
+    <link rel="stylesheet" href="../assets/css/user.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 
 <body>
 
+    <?php // [NOTIFICATIONS] added: use the same sidebar + top bar (with the bell) as admin/index.php.
+    // The old navbar below is kept but switched off with if (false), so nothing of yours is deleted.
+    $pageWidth = 'wide';
+    if (!isset($pendingCount)) { $pendingCount = (int) $pdo->query("SELECT COUNT(*) FROM accounts WHERE status = 'user' AND verification_status = 'pending'")->fetchColumn(); }
+    require_once "admin_sidebar.php";
+    if (false) { ?>
     <nav class="navbar navbar-expand-md">
         <div class="container-fluid">
 
@@ -363,6 +372,7 @@ $items = $prep->fetchAll();
             </div>
         </div>
     </nav>
+    <?php } // [NOTIFICATIONS] added: end of the switched-off navbar ?>
 
     <div class="container-fluid p-4">
 
@@ -506,6 +516,7 @@ $items = $prep->fetchAll();
 
     </div>
 
+    <?php require_once "admin_sidebar_end.php"; // [NOTIFICATIONS] added: closes the sidebar layout ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
         crossorigin="anonymous"></script>

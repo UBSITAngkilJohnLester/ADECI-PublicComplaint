@@ -10,8 +10,12 @@ if (!isset($_SESSION['ID'])) {
     exit();
 }
 
-// Check account status
-$prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
+// Check account status and get the admin's information for activity logs.
+$prep = $pdo->prepare("
+    SELECT status, firstname, lastname
+    FROM accounts
+    WHERE ID = ?
+");
 $prep->execute([$_SESSION['ID']]);
 $account = $prep->fetch();
 
@@ -114,6 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     unset($complaint['ID']);
                 }
 
+                // Restore complaint
                 put_back_row(
                     $pdo,
                     'complaints',
@@ -149,12 +154,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare("DELETE FROM recycle_bin WHERE ID = ?")
                     ->execute([$item['ID']]);
 
+                // [ACTIVITY LOG] Record successful complaint restoration.
+                $actorName = trim(
+                    $account['firstname'] . ' ' . $account['lastname']
+                );
+
+                $log = $pdo->prepare("
+                    INSERT INTO complaint_activity_log (
+                        complaint_id,
+                        reference_no,
+                        category,
+                        activity_type,
+                        action,
+                        old_value,
+                        new_value,
+                        actor_name,
+                        actor_role,
+                        happened_at
+                    ) VALUES (
+                        ?, ?, ?, 'restoration',
+                        'Complaint Restored',
+                        'Deleted',
+                        'Restored',
+                        ?, ?, NOW()
+                    )
+                ");
+
+                $log->execute([
+                    $newId,
+                    $item['reference_no'],
+                    $item['category'],
+                    $actorName,
+                    $account['status']
+                ]);
+
+                // Commit restoration and activity log together.
                 $pdo->commit();
 
                 $message = "Complaint " . $item['reference_no'] . " was restored.";
 
             } catch (Exception $e) {
-                $pdo->rollBack();
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
 
                 $message = "That complaint could not be restored. Nothing was changed.";
                 $messageType = 'danger';

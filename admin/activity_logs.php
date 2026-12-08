@@ -89,6 +89,19 @@ if ($section == 'filed') {
             FROM permanent_deletion_log p
             LEFT JOIN accounts u ON p.deleted_by = u.ID
 
+            UNION ALL
+
+            SELECT
+                l.happened_at,
+                'Restored',
+                l.reference_no,
+                l.category,
+                l.actor_name,
+                NULL,
+                l.actor_role
+            FROM complaint_activity_log l
+            WHERE l.activity_type = 'restoration'
+
         ) AS events
 
         ORDER BY happened_at DESC
@@ -320,7 +333,13 @@ if ($section == 'filed') {
                                 </td>
 
                                 <td>
-                                    <span class="badge <?php echo $r['event'] == 'Filed' ? 'bg-primary' : 'bg-danger'; ?>">
+                                    <span class="badge <?php
+                                        echo match ($r['event']) {
+                                        'Filed' => 'bg-primary',
+                                        'Restored' => 'bg-success',
+                                        default => 'bg-danger'
+                                        };
+                                    ?>">
                                         <?php echo htmlspecialchars($r['event']); ?>
                                     </span>
                                 </td>

@@ -148,7 +148,7 @@ if ($department == "") {
 
 								<?php else: ?>
 									<a href="../photo.php?id=<?php echo (int) $c['ID']; ?>"
-										class="photo-link"
+										class="photo-link zoomable"
 										title="Click to see it bigger">
 										<img
 											src="../photo.php?id=<?php echo (int) $c['ID']; ?>"

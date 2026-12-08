@@ -296,26 +296,39 @@ $fb = $prep->fetch();
 					<!-- Resolution rate by department -->
 					<h3 class="mb-3">Resolution Rate by Department</h3>
 					<div class="mb-4">
-						<table class="table table-striped table-hover table-bordered text-center">
-							<tr>
-								<th>Department</th>
-								<th>Total Complaints</th>
-								<th>Resolved</th>
-								<th>Resolution Rate</th>
-							</tr>
-							<?php if (count($rates) == 0): ?>
+						<table class="table table-striped table-hover table-bordered text-center table-stack">
+							<thead>
 								<tr>
-									<td colspan="4">No departments yet.</td>
+									<th>Department</th>
+									<th>Total Complaints</th>
+									<th>Resolved</th>
+									<th>Resolution Rate</th>
 								</tr>
-							<?php endif; ?>
-							<?php foreach ($rates as $r): ?>
-								<tr>
-									<td><?php echo htmlspecialchars($r['department']); ?></td>
-									<td><?php echo $r['total']; ?></td>
-									<td><?php echo $r['resolved']; ?></td>
-									<td><?php echo $r['rate'] === null ? '-' : $r['rate'] . '%'; ?></td>
-								</tr>
-							<?php endforeach; ?>
+							</thead>
+							<tbody>
+								<?php if (count($rates) == 0): ?>
+									<tr>
+										<td colspan="4">No departments yet.</td>
+									</tr>
+								<?php endif; ?>
+
+								<?php foreach ($rates as $r): ?>
+									<tr>
+										<td data-label="Department">
+											<?php echo htmlspecialchars($r['department']); ?>
+										</td>
+										<td data-label="Total Complaints">
+											<?php echo $r['total']; ?>
+										</td>
+										<td data-label="Resolved">
+											<?php echo $r['resolved']; ?>
+										</td>
+										<td data-label="Resolution Rate">
+											<?php echo $r['rate'] === null ? '-' : $r['rate'] . '%'; ?>
+										</td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
 						</table>
 					</div>
 
@@ -348,26 +361,39 @@ $fb = $prep->fetch();
 					<!-- Complaints by category -->
 					<h3 class="mb-3 mt-5">Complaints by Category</h3>
 					<div class="mb-4">
-						<table class="table table-striped table-hover table-bordered text-center">
-							<tr>
-								<th>Category</th>
-								<th>Department</th>
-								<th>Complaints</th>
-								<th>Share</th>
-							</tr>
-							<?php if (count($categories) == 0): ?>
+						<table class="table table-striped table-hover table-bordered text-center table-stack">
+							<thead>
 								<tr>
-									<td colspan="4">No complaints for this filter.</td>
+									<th>Category</th>
+									<th>Department</th>
+									<th>Complaints</th>
+									<th>Share</th>
 								</tr>
-							<?php endif; ?>
-							<?php foreach ($categories as $cat): ?>
-								<tr>
-									<td><?php echo htmlspecialchars($cat['category']); ?></td>
-									<td><?php echo htmlspecialchars($cat['department']); ?></td>
-									<td><?php echo $cat['total']; ?></td>
-									<td><?php echo round(100 * $cat['total'] / $summary['total'], 1); ?>%</td>
-								</tr>
-							<?php endforeach; ?>
+							</thead>
+							<tbody>
+								<?php if (count($categories) == 0): ?>
+									<tr>
+										<td colspan="4">No complaints for this filter.</td>
+									</tr>
+								<?php endif; ?>
+
+								<?php foreach ($categories as $cat): ?>
+									<tr>
+										<td data-label="Category">
+											<?php echo htmlspecialchars($cat['category']); ?>
+										</td>
+										<td data-label="Department">
+											<?php echo htmlspecialchars($cat['department']); ?>
+										</td>
+										<td data-label="Complaints">
+											<?php echo $cat['total']; ?>
+										</td>
+										<td data-label="Share">
+											<?php echo round(100 * $cat['total'] / $summary['total'], 1); ?>%
+										</td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
 						</table>
 					</div>
 

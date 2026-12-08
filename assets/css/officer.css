@@ -365,6 +365,25 @@
     align-items: flex-start;
   }
 }
+@media (max-width: 767.98px) {
+  .dept-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .dept-link span {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .dept-link small {
+    font-size: 0.85rem;
+    white-space: normal;
+  }
+}
 
 /*===========================================================
   UPDATE COMPLAINT DETAILS
@@ -722,6 +741,30 @@
   }
 }
 
+@media (max-width: 767.98px) {
+  .feedback-stats {
+    grid-template-columns: 1fr !important;
+  }
+
+  .feedback-stat {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    text-align: left !important;
+    width: 100%;
+  }
+
+  .feedback-stat span {
+    text-align: left !important;
+  }
+
+  .feedback-stat strong {
+    margin-left: auto;
+    text-align: right !important;
+  }
+}
+
 /*===========================================================
   OFFICER REPORTS
 =============================================================*/
@@ -832,8 +875,6 @@ h2.no-accent::after {
     display: none !important;
   }
 
-  /* page frame built from divs (not a <table>) so the site theme cannot style it.
-			   The head/foot groups repeat on every page and act as the page margins. */
   body > .print-frame {
     display: table !important;
     width: 100%;
@@ -1063,6 +1104,25 @@ h2.no-accent::after {
   margin: 10px;
 }
 
+.announcement-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.announcement-card-head form {
+  flex-shrink: 0;
+}
+
+.announcement-card-head > div {
+  min-width: 0;
+}
+
+.announcement-card-head h4 {
+  overflow-wrap: anywhere;
+}
+
 /* Responsive */
 @media (max-width: 767.98px) {
   .announcements-page {
@@ -1090,213 +1150,218 @@ h2.no-accent::after {
   }
 }
 
-
+@media (max-width: 767.98px) {
+  .announcement-card-head {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+  }
+}
 
 /*===========================================================
   DEPARTMENT OFFICER - COMPLAINTS
 =============================================================*/
 
 .dept-complaints-page {
-    width: 100%;
-    box-sizing: border-box;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Page header */
 .dept-page-header {
-    background: var(--navy);
-    color: white;
-    padding: 1.3rem 1.5rem;
-    border-left: 8px solid var(--gold);
-    border-radius: 8px;
-    margin-bottom: 1.5rem;
+  background: var(--navy);
+  color: white;
+  padding: 1.3rem 1.5rem;
+  border-left: 8px solid var(--gold);
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
 }
 
 .dept-page-header h1 {
-    margin: 0 0 .4rem;
+  margin: 0 0 0.4rem;
 }
 
 .dept-page-header p {
-    font-size: 1.1rem;
-    font-weight: 600;
-    margin: 0 0 .3rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 0.3rem;
 }
 
 .dept-page-header small {
-    opacity: .85;
+  opacity: 0.85;
 }
 
 /* Empty state */
 .dept-empty {
-    background: white;
-    border: 1px solid var(--line);
-    border-left: 6px solid var(--gold);
-    border-radius: 10px;
-    padding: 2rem;
-    text-align: center;
-    box-shadow: var(--shadow);
+  background: white;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--gold);
+  border-radius: 10px;
+  padding: 2rem;
+  text-align: center;
+  box-shadow: var(--shadow);
 }
 
 /* Complaint card */
 .dept-complaint-card {
-    background: white;
-    border: 1px solid #d9d2c0;
-    border-radius: 10px;
-    padding: 1.25rem;
-    margin-bottom: 1rem;
-    box-shadow: var(--shadow);
-    box-sizing: border-box;
+  background: white;
+  border: 1px solid #d9d2c0;
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
 }
 
 /* Header */
 .dept-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
-    margin-bottom: .5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .dept-card-header h3 {
-    color: var(--navy);
-    font-size: 1.4rem;
-    font-weight: 700;
-    margin: 0;
+  color: var(--navy);
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0;
 }
 
 .dept-status {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: .4rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
 }
 
 /* Body: media left, information right */
 .dept-card-body {
-    display: grid;
-    grid-template-columns: 330px minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: start;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
 }
 
 .dept-info {
-    min-width: 0;
+  min-width: 0;
 }
 
 .dept-info p {
-    margin-bottom: .55rem;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
+  margin-bottom: 0.55rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .dept-info strong {
-    color: var(--navy);
+  color: var(--navy);
 }
 
 .dept-description {
-    font-size: 1.15rem;
-    margin: 1.2rem 0 !important;
+  font-size: 1.15rem;
+  margin: 1.2rem 0 !important;
 }
 
 .dept-reference {
-    color: var(--muted);
-    font-size: .9rem;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 /* Media */
 .dept-media {
-    width: 100%;
-    min-width: 0;
+  width: 100%;
+  min-width: 0;
 }
 
 .dept-media img,
 .dept-media video {
-    display: block;
-    width: 100%;
-    max-width: 330px;
-    height: 360px;
-    object-fit: contain;
-    background: #000;
-    border-radius: .5rem;
+  display: block;
+  width: 100%;
+  max-width: 330px;
+  height: 360px;
+  object-fit: contain;
+  background: #000;
+  border-radius: 0.5rem;
 }
 
 .dept-media img {
-    height: auto;
-    max-height: 360px;
-    background: transparent;
+  height: auto;
+  max-height: 360px;
+  background: transparent;
 }
 
 .dept-media p {
-    color: var(--muted);
-    font-size: .9rem;
-    margin-top: .5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
 }
 
 /* Bottom Manage button */
 .dept-card-actions {
-    border-top: 1px solid var(--line);
-    margin-top: 1.5rem;
-    padding-top: .9rem;
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 0.9rem;
 }
 
 .dept-card-actions form {
-    margin: 0;
+  margin: 0;
 }
 
 .dept-card-actions .btn {
-    background: var(--navy);
-    border-color: var(--navy);
-    font-weight: 600;
-    padding: .65rem 1.3rem;
+  background: var(--navy);
+  border-color: var(--navy);
+  font-weight: 600;
+  padding: 0.65rem 1.3rem;
 }
 
 .dept-card-actions .btn:hover {
-    background: #163d78;
-    border-color: #163d78;
+  background: #163d78;
+  border-color: #163d78;
 }
 
 /* Responsive */
 @media (max-width: 900px) {
-    .dept-card-body {
-        grid-template-columns: 280px minmax(0, 1fr);
-        gap: 1rem;
-    }
+  .dept-card-body {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 1rem;
+  }
 
-    .dept-media img,
-    .dept-media video {
-        max-width: 280px;
-    }
+  .dept-media img,
+  .dept-media video {
+    max-width: 280px;
+  }
 }
 
 @media (max-width: 767.98px) {
-    .dept-complaints-page {
-        padding: 1rem !important;
-    }
+  .dept-complaints-page {
+    padding: 1rem !important;
+  }
 
-    .dept-complaint-card {
-        padding: 1rem;
-    }
+  .dept-complaint-card {
+    padding: 1rem;
+  }
 
-    .dept-card-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
+  .dept-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 
-    .dept-status {
-        justify-content: flex-start;
-    }
+  .dept-status {
+    justify-content: flex-start;
+  }
 
-    .dept-card-body {
-        grid-template-columns: 1fr;
-    }
+  .dept-card-body {
+    grid-template-columns: 1fr;
+  }
 
-    .dept-media img,
-    .dept-media video {
-        max-width: 100%;
-        height: auto;
-        max-height: 360px;
-    }
+  .dept-media img,
+  .dept-media video {
+    max-width: 100%;
+    height: auto;
+    max-height: 360px;
+  }
 
-    .dept-description {
-        margin-top: 1rem !important;
-    }
+  .dept-description {
+    margin-top: 1rem !important;
+  }
 }

@@ -300,12 +300,18 @@ if (isset($_POST['update'])) {
 			$resolved = null;
 		}
 
-		// Assigned officer: empty means nobody
+		// Assigned officer: the captain, or an officer of this department
+		$allowed = array_map('intval', array_column($officers, 'ID'));
+		$allowed[] = (int) $_SESSION['ID'];
+
 		$assigned = $_POST['assigned_to'] ?? '';
 
-		$assigned = in_array($assigned, array_column($officers, 'ID'))
-			? (int) $assigned
-			: null;
+		if (ctype_digit((string) $assigned) && in_array((int) $assigned, $allowed, true)) {
+			$assigned = (int) $assigned;
+		} else {
+			// nothing valid was picked: keep the current officer, or the captain takes it
+			$assigned = !empty($row['assigned_to']) ? (int) $row['assigned_to'] : (int) $_SESSION['ID'];
+		}
 
 		// Save update photos
 		$photoError = save_update_photos(
@@ -603,7 +609,7 @@ if (isset($_POST['update'])) {
 
 							<select name="assigned_to" id="assigned_to" class="form-select form-select-lg">
 
-								<option value="">Not assigned</option>
+								<option value="<?php echo (int) $_SESSION['ID']; ?>" <?php if (empty($row['assigned_to']) || $row['assigned_to'] == $_SESSION['ID']) echo 'selected'; ?>>Me (Captain)</option>
 
 								<?php foreach ($officers as $o): ?>
 

@@ -1,17 +1,4 @@
 <?php
-// ============================================================
-// [NOTIFICATIONS] new file. The bell's AJAX calls come here, and it is
-// also the "Email notifications" settings page.
-//
-//   GET  notifications.php?action=fetch&after=ID  -> JSON for the bell
-//   POST action=mark_read (id=ID or all=1) + csrf -> marks as read
-//   POST action=send_emails                       -> sends queued emails
-//   GET  notifications.php                        -> email settings page
-//
-// Optional, so emails also go out when nobody is logged in
-// (Windows Task Scheduler, every minute):
-//   C:\xampp\php\php.exe C:\xampp\htdocs\service_monitoring\notifications.php
-// ============================================================
 $isCli = PHP_SAPI === 'cli';
 if (!$isCli) {
 	session_start();

@@ -74,13 +74,22 @@ $prep = $pdo->prepare("SELECT reference_no, category, status, date_submitted
 $prep->execute([":department" => $department]);
 $latest = $prep->fetchAll();
 
+
 // complaints the citizen says were NOT really resolved (reopened, still open)
-$prep = $pdo->prepare("SELECT complaints.reference_no, complaints.category, feedback.date_submitted
+$prep = $pdo->prepare("SELECT
+        complaints.reference_no,
+        complaints.department,
+        complaints.category,
+        feedback.date_submitted
     FROM feedback
     JOIN complaints ON feedback.complaint_id = complaints.ID
-    WHERE complaints.department = :department AND feedback.resolution_status = 'no'
+    WHERE complaints.department = :department
+    AND feedback.resolution_status = 'no'
     AND complaints.status NOT IN ('Resolved', 'Rejected')
     ORDER BY feedback.date_submitted DESC");
+$prep->execute([":department" => $department]);
+$notResolved = $prep->fetchAll();
+
 $prep->execute([":department" => $department]);
 $notResolved = $prep->fetchAll();
 
@@ -170,26 +179,41 @@ $rows = [
                 <div class="card p-3 dash-latest">
                     <h3 class="mt-0">Latest Complaints</h3>
                     <div class="table-responsive">
-                        <table class="table table-striped table-bordered align-middle text-center mb-0">
-                            <tr>
-                                <th>Reference No.</th>
-                                <th>Category</th>
-                                <th>Status</th>
-                                <th>Date</th>
-                            </tr>
-                            <?php if (count($latest) == 0): ?>
+                        <table class="table table-striped table-bordered align-middle text-center mb-0 table-stack">
+                            <thead>
                                 <tr>
-                                    <td colspan="4">No complaints yet.</td>
+                                    <th>Reference No.</th>
+                                    <th>Category</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
                                 </tr>
-                            <?php endif; ?>
-                            <?php foreach ($latest as $l): ?>
-                                <tr>
-                                    <td><?php echo htmlspecialchars($l['reference_no']); ?></td>
-                                    <td><?php echo htmlspecialchars($l['category']); ?></td>
-                                    <td><span class="badge fs-6 <?php echo $badge[$l['status']] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($l['status']); ?></span></td>
-                                    <td><?php echo date("M d, Y", strtotime($l['date_submitted'])); ?></td>
-                                </tr>
-                            <?php endforeach; ?>
+                            </thead>
+                            <tbody>
+                                <?php if (count($latest) == 0): ?>
+                                    <tr>
+                                        <td colspan="4">No complaints yet.</td>
+                                    </tr>
+                                <?php endif; ?>
+
+                                <?php foreach ($latest as $l): ?>
+                                    <tr>
+                                        <td data-label="Reference No.">
+                                            <?php echo htmlspecialchars($l['reference_no']); ?>
+                                        </td>
+                                        <td data-label="Category">
+                                            <?php echo htmlspecialchars($l['category']); ?>
+                                        </td>
+                                        <td data-label="Status">
+                                            <span class="badge fs-6 <?php echo $badge[$l['status']] ?? 'bg-secondary'; ?>">
+                                                <?php echo htmlspecialchars($l['status']); ?>
+                                            </span>
+                                        </td>
+                                        <td data-label="Date">
+                                            <?php echo date("M d, Y", strtotime($l['date_submitted'])); ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
                         </table>
                     </div>
                 </div>

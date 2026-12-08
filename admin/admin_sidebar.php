@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../notifications_lib.php"; // [NOTIFICATIONS] added: loads the bell notification functions (notifications_lib.php)
 $current = basename($_SERVER['PHP_SELF']);
 
 $menu = [
@@ -115,3 +116,4 @@ $pendingBadge = (int) ($pendingCount ?? 0);
         });
     </script>
     <main class="main">
+    <div class="notif-corner"><?php echo notif_bell(); ?></div><?php // [NOTIFICATIONS] added: the bell in the top-right corner ?>

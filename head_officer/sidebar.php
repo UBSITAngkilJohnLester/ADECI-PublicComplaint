@@ -1,5 +1,6 @@
 <?php
 require_once "../dbconn.php";
+require_once __DIR__ . "/../notifications_lib.php"; // [NOTIFICATIONS] added: loads the bell notification functions (notifications_lib.php)
 
 $current = basename($_SERVER['PHP_SELF']);
 
@@ -127,3 +128,4 @@ $waiting = (int) $pdo->query(
 	</script>
 	<main class="main">
 		
+	<div class="notif-corner"><?php echo notif_bell(); ?></div><?php // [NOTIFICATIONS] added: the bell in the top-right corner ?>

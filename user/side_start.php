@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../notifications_lib.php"; // [NOTIFICATIONS] added: loads the bell notification functions (notifications_lib.php)
 // Shared resident sidebar. Set $active before including:
 // 'complaints', 'announcements' or 'account'
 $active = $active ?? '';
@@ -51,3 +52,4 @@ $active = $active ?? '';
 
 	<!-- PAGE CONTENT STARTS HERE -->
 	<div class="main">
+	<div class="notif-corner"><?php echo notif_bell(); ?></div><?php // [NOTIFICATIONS] added: the bell in the top-right corner ?>

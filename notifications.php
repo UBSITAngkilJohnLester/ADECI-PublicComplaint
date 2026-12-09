@@ -1,22 +1,70 @@
 <?php
 // ============================================================
-// [NOTIFICATIONS] New file (replaces the old email version). The bell's AJAX calls come here.
+// [NOTIFICATIONS] The bell's background requests come here. Answers are in XML.
+// (XMLHttpRequest in notifications_lib.php sends the request and reads the XML.)
 //
-//   GET  notifications.php?action=fetch&after=ID   -> JSON for the bell
-//   POST action=mark_read (id=ID or all=1) + csrf  -> marks as read
+//   GET  notifications.php?action=fetch&after=ID   -> XML for the bell
+//   POST action=mark_read (id=ID or all=1) + csrf  -> marks as read, XML answer
+//
+// Example answer of "fetch":
+//   <notifications unread="2" latest_id="41" version="9b1c...">
+//     <items>
+//       <notification id="41" type="complaint_new" read="0" age="12">
+//         <title>New complaint CMP-...</title>
+//         <message>A resident filed ...</message>
+//         <link>head_officer/manage_complaints.php?department=...</link>
+//       </notification>
+//     </items>
+//     <fresh> (the new ones since "after", same format) </fresh>
+//   </notifications>
 // ============================================================
 session_start();
 require_once __DIR__ . "/dbconn.php";
 require_once __DIR__ . "/notifications_lib.php";
 require_once __DIR__ . "/csrf.php";
 
-header('Content-Type: application/json; charset=utf-8');
+header('Content-Type: text/xml; charset=utf-8');
 header('Cache-Control: no-store');
 
-if (!isset($_SESSION['ID'])) {
-	http_response_code(401);
-	echo json_encode(['error' => 'not_logged_in']);
+// Sends one XML document and stops.
+function notif_send_xml(DOMDocument $doc): void
+{
+	echo $doc->saveXML();
 	exit();
+}
+
+// <error code="..."/> with an HTTP status code
+function notif_xml_error(int $http, string $code): void
+{
+	http_response_code($http);
+	$doc = new DOMDocument('1.0', 'UTF-8');
+	$err = $doc->createElement('error');
+	$err->setAttribute('code', $code);
+	$doc->appendChild($err);
+	notif_send_xml($doc);
+}
+
+// Adds <notification> elements (one per row) to $parent.
+// createTextNode() escapes <, > and &, so titles and messages can't break the XML.
+function notif_xml_list(DOMDocument $doc, DOMElement $parent, array $rows): void
+{
+	foreach ($rows as $r) {
+		$n = $doc->createElement('notification');
+		$n->setAttribute('id', (string) (int) $r['ID']);
+		$n->setAttribute('type', (string) $r['type']);
+		$n->setAttribute('read', (string) (int) $r['is_read']);
+		$n->setAttribute('age', (string) max(0, (int) $r['age']));
+		foreach (['title', 'message', 'link'] as $field) {
+			$child = $doc->createElement($field);
+			$child->appendChild($doc->createTextNode((string) ($r[$field] ?? '')));
+			$n->appendChild($child);
+		}
+		$parent->appendChild($n);
+	}
+}
+
+if (!isset($_SESSION['ID'])) {
+	notif_xml_error(401, 'not_logged_in');
 }
 $accId = (int) $_SESSION['ID'];
 $action = $_POST['action'] ?? ($_GET['action'] ?? '');
@@ -31,7 +79,14 @@ function notif_unread(PDO $pdo, int $accId): int
 if ($action === 'fetch') {
 	// read-only: release the session so other pages don't wait
 	session_write_close();
-	$after = max(0, (int) ($_GET['after'] ?? 0));
+	// "after" is left out on the first check of a page; after=0 means "I have none yet"
+	$after = isset($_GET['after']) ? max(0, (int) $_GET['after']) : -1;
+
+	// a short fingerprint of the complaints data; it changes on any new / changed / deleted complaint or feedback
+	$version = notif_data_version($pdo);
+
+	// turns complaint changes into notifications (new complaint, status change, assigned, reopened...)
+	notif_watch($pdo, $version);
 
 	// age in seconds is worked out by MySQL itself, so PHP's and MySQL's time zones can't disagree
 	$cols = "ID, type, title, message, link, is_read, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age";
@@ -41,7 +96,7 @@ if ($action === 'fetch') {
 
 	// new ones since the last check (shown as a pop-up)
 	$fresh = [];
-	if ($after > 0) {
+	if ($after >= 0) {
 		$prep = $pdo->prepare("SELECT $cols FROM notifications WHERE acc_id = ? AND ID > ? AND is_read = 0 ORDER BY ID LIMIT 5");
 		$prep->execute([$accId, $after]);
 		$fresh = $prep->fetchAll();
@@ -57,34 +112,22 @@ if ($action === 'fetch') {
 		$pdo->prepare("DELETE FROM notifications WHERE is_read = 1 AND created_at < (NOW() - INTERVAL $months MONTH)")->execute();
 	}
 
-	$clean = function (array $list) {
-		foreach ($list as &$n) {
-			$n['ID'] = (int) $n['ID'];
-			$n['is_read'] = (int) $n['is_read'];
-			$n['age'] = max(0, (int) $n['age']);
-		}
-		return $list;
-	};
-	// [NOTIFICATIONS] live dashboards: a short fingerprint of the complaints and feedback tables.
-	// It changes whenever a complaint is filed, edited, resolved, reopened or deleted, or feedback is sent,
-	// and the bell script then reloads the page content (counts and lists) without a manual refresh.
-	$version = '';
-	foreach ([
-		"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, status, department, category, priority, deadline, assigned_to, officer_remarks, date_responded, date_resolved, last_update))), 0) FROM complaints",
-		"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, complaint_id, resolution_status))), 0) FROM feedback",
-		"SELECT COUNT(*), COALESCE(MAX(ID), 0) FROM complaint_update_photos",
-	] as $sql) {
-		try { $version .= implode(',', $pdo->query($sql)->fetch(PDO::FETCH_NUM)) . ';'; } catch (Exception $ex) { $version .= 'x;'; }
-	}
+	$doc = new DOMDocument('1.0', 'UTF-8');
+	$top = $doc->createElement('notifications');
+	$top->setAttribute('unread', (string) notif_unread($pdo, $accId));
+	$top->setAttribute('latest_id', (string) $latestId);
+	$top->setAttribute('version', $version);
+	$doc->appendChild($top);
 
-	echo json_encode([
-		'unread' => notif_unread($pdo, $accId),
-		'latest_id' => $latestId,
-		'items' => $clean($items),
-		'fresh' => $clean($fresh),
-		'version' => md5($version),   // [NOTIFICATIONS] live dashboards
-	]);
-	exit();
+	$itemsEl = $doc->createElement('items');
+	notif_xml_list($doc, $itemsEl, $items);
+	$top->appendChild($itemsEl);
+
+	$freshEl = $doc->createElement('fresh');
+	notif_xml_list($doc, $freshEl, $fresh);
+	$top->appendChild($freshEl);
+
+	notif_send_xml($doc);
 }
 
 if ($action === 'mark_read' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -98,9 +141,12 @@ if ($action === 'mark_read' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 		$prep = $pdo->prepare("UPDATE notifications SET is_read = 1, read_at = NOW() WHERE ID = ? AND acc_id = ? AND is_read = 0");
 		$prep->execute([(int) ($_POST['id'] ?? 0), $accId]);
 	}
-	echo json_encode(['ok' => true, 'unread' => notif_unread($pdo, $accId)]);
-	exit();
+	$doc = new DOMDocument('1.0', 'UTF-8');
+	$ok = $doc->createElement('result');
+	$ok->setAttribute('ok', '1');
+	$ok->setAttribute('unread', (string) notif_unread($pdo, $accId));
+	$doc->appendChild($ok);
+	notif_send_xml($doc);
 }
 
-http_response_code(400);
-echo json_encode(['error' => 'unknown_action']);
+notif_xml_error(400, 'unknown_action');

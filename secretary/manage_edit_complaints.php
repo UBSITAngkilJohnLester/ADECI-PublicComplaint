@@ -331,6 +331,8 @@ if ($canEdit && isset($_POST['update'])) {
 	// Rejected is only allowed while Pending
 	if ($row['status'] == 'Pending') {
 		$statuses[] = 'Rejected';
+	} else {
+		$statuses = array_values(array_diff($statuses, ['Pending']));   // [CHANGED] can't go back to Pending once work has started
 	}
 
 	$priorities = ['Low', 'Medium', 'High'];

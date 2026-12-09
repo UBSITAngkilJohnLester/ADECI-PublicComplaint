@@ -164,7 +164,7 @@ if ($department == "") {
 								<strong>Place:</strong>
 								<?php echo htmlspecialchars($c['street'] . ', ' . $c['barangay']); ?>
 								<?php if ($c['landmark'] != ''): ?>
-									(near <?php echo htmlspecialchars($c['landmark']); ?>)
+									(<?php echo htmlspecialchars((stripos(ltrim($c['landmark']), 'near ') === 0 ? '' : 'near ') . ltrim($c['landmark'])); /* [CHANGED] no "near near" when the resident already typed "near" */ ?>)
 								<?php endif; ?>
 							</p>
 							<p class="meta">

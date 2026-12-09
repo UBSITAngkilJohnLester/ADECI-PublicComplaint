@@ -33,11 +33,11 @@ $row = $prep->fetch();
 
 if (isset($_POST['edit'])) {
     csrf_check();
-    $firstname = htmlspecialchars($_POST['firstname']);
-    $lastname = htmlspecialchars($_POST['lastname']);
-    $username = htmlspecialchars($_POST['username']);
-    $address = htmlspecialchars($_POST['address']);
-    $contact = htmlspecialchars($_POST['contact']);
+    $firstname = trim($_POST['firstname']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
+    $lastname = trim($_POST['lastname']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
+    $username = trim($_POST['username']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
+    $address = trim($_POST['address']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
+    $contact = trim($_POST['contact']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
     $id = $_SESSION['ID'];
 
     $sql = "SELECT username FROM accounts WHERE id != ? AND username = ?";

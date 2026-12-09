@@ -1,8 +1,8 @@
 <?php 
 	date_default_timezone_set('Asia/Manila');
 	$host = "localhost";
-	$user = "barangay_app";
-	$pass = 'P@$$w0rd';
+	$user = "root";
+	$pass = '';
 	$db = "service_monitoring";
 	$charset = "utf8mb4";
 

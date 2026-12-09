@@ -124,6 +124,8 @@ if ($canEdit && isset($_POST['update'])) {
 
 	if ($row['status'] == 'Pending') {
 		$statuses[] = 'Rejected';
+	} else {
+		$statuses = array_values(array_diff($statuses, ['Pending']));   // [CHANGED] can't go back to Pending once work has started
 	}
 
 	$priorities = ['Low', 'Medium', 'High'];
@@ -366,16 +368,11 @@ if ($canEdit && isset($_POST['update'])) {
 
 								<select name="status" id="status" class="form-select form-select-lg">
 
-									<option value="Pending"
-										<?php
-										if ($row['status'] == 'Pending') {
-											echo 'selected';
-										} else {
-											echo 'disabled hidden';
-										}
-										?>>
+									<?php if ($row['status'] == 'Pending'): // [CHANGED] Pending is not offered once work has started (some phones ignore "hidden" on options) ?>
+									<option value="Pending" selected>
 										Pending
 									</option>
+									<?php endif; ?>
 
 									<option value="Under Investigation"
 										<?php if ($row['status'] == 'Under Investigation') echo 'selected'; ?>>

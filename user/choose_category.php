@@ -4,10 +4,10 @@ require_once "../dbconn.php";
 
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
-$prep->execute([$_SESSION['ID']]);
+$prep->execute([$_SESSION['ID'] ?? 0]);   // [CHANGED] ?? 0: no "Undefined array key" warning when logged out
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'user') {
+if (!isset($_SESSION['ID']) || !$account || $account['status'] != 'user') {   // [CHANGED] added !$account (deleted account)
 	session_destroy();
 	header("location:../index.php");
 	exit();

@@ -26,11 +26,11 @@ if (isset($_POST['register'])) {
 
 	$pdo->prepare("DELETE FROM rejected_registrations WHERE rejected_at < (NOW() - INTERVAL $retryHours HOUR)")->execute();
 
-	$firstname = htmlspecialchars($_POST['firstname']);
-	$lastname = htmlspecialchars($_POST['lastname']);
-	$username = htmlspecialchars($_POST['username']);
-	$address = htmlspecialchars($_POST['address']);
-	$contact = htmlspecialchars($_POST['contact']);
+	$firstname = trim($_POST['firstname']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
+	$lastname = trim($_POST['lastname']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
+	$username = trim($_POST['username']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
+	$address = trim($_POST['address']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
+	$contact = trim($_POST['contact']);   // [CHANGED] saved as plain text; it is escaped when shown (htmlspecialchars here made O'Brien show as O&#039;Brien)
 	$rawPassword = $_POST['password'];
 	$password = password_hash($rawPassword, PASSWORD_DEFAULT);
 	$status = "user";
@@ -123,20 +123,20 @@ $contactError = $wrongcontact !== "" ? $wrongcontact : $contactmessage;
 				<div class="row g-3">
 					<div class="col-6">
 						<label for="firstname" class="form-label">First Name</label>
-						<input type="text" class="form-control" id="firstname" name="firstname" value="<?php echo $firstname ?>" placeholder="e.g. Marie" required>
+						<input type="text" class="form-control" id="firstname" name="firstname" value="<?php echo htmlspecialchars($firstname, ENT_QUOTES) /* [CHANGED] escaped here now */ ?>" placeholder="e.g. Marie" required>
 					</div>
 					<div class="col-6">
 						<label for="lastname" class="form-label">Last Name</label>
-						<input type="text" class="form-control" id="lastname" name="lastname" value="<?php echo $lastname ?>" placeholder="e.g. Santos" required>
+						<input type="text" class="form-control" id="lastname" name="lastname" value="<?php echo htmlspecialchars($lastname, ENT_QUOTES) /* [CHANGED] escaped here now */ ?>" placeholder="e.g. Santos" required>
 					</div>
 
 					<div class="col-12 col-md-8">
 						<label for="address" class="form-label">Address</label>
-						<input type="text" class="form-control" id="address" name="address" placeholder="e.g. Washingan, Kennon Rd." value="<?php echo $address ?>" required>
+						<input type="text" class="form-control" id="address" name="address" placeholder="e.g. Washingan, Kennon Rd." value="<?php echo htmlspecialchars($address, ENT_QUOTES) /* [CHANGED] escaped here now */ ?>" required>
 					</div>
 					<div class="col-12 col-md-4">
 						<label for="contact" class="form-label">Contact No.</label>
-						<input type="text" class="form-control <?php echo $contactError !== '' ? 'is-invalid' : '' ?>" id="contact" name="contact" value="<?php echo $contact ?>" placeholder="e.g. 09776655520" required>
+						<input type="text" class="form-control <?php echo $contactError !== '' ? 'is-invalid' : '' ?>" id="contact" name="contact" value="<?php echo htmlspecialchars($contact, ENT_QUOTES) /* [CHANGED] escaped here now */ ?>" placeholder="e.g. 09776655520" required>
 						<?php if ($contactError !== '') { ?>
 							<div class="invalid-feedback"><?php echo htmlspecialchars($contactError, ENT_QUOTES, 'UTF-8'); ?></div>
 						<?php } ?>
@@ -144,7 +144,7 @@ $contactError = $wrongcontact !== "" ? $wrongcontact : $contactmessage;
 
 					<div class="col-12 col-md-6">
 						<label for="username" class="form-label">Username</label>
-						<input type="text" class="form-control <?php echo $message !== '' ? 'is-invalid' : '' ?>" id="username" name="username" value="<?php echo $username ?>" placeholder="e.g. marieS" required>
+						<input type="text" class="form-control <?php echo $message !== '' ? 'is-invalid' : '' ?>" id="username" name="username" value="<?php echo htmlspecialchars($username, ENT_QUOTES) /* [CHANGED] escaped here now */ ?>" placeholder="e.g. marieS" required>
 						<?php if ($message !== '') { ?>
 							<div class="invalid-feedback"><?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?></div>
 						<?php } ?>

@@ -21,8 +21,8 @@
 	define('NOTIF_LIB_LOADED', true);
 	define('NOTIF_POLL_SECONDS', 5);   // how often the bell checks for new notifications and complaint changes  [CHANGED] was 10, faster for live dashboards
 	define('NOTIF_LIST_LIMIT', 15);     // how many the bell dropdown lists
-	// roles whose pages get the bell added automatically (residents already have it in user/side_start.php; admin: not for now)
-	define('NOTIF_AUTO_BELL_ROLES', ['barangay_captain', 'secretary', 'health_officer', 'environment_officer']);
+	// roles whose pages get the bell added automatically (residents already have it in user/side_start.php)
+	define('NOTIF_AUTO_BELL_ROLES', ['admin', 'barangay_captain', 'secretary', 'health_officer', 'environment_officer']);
 
 	// Only paths inside the site are allowed as links (no "http://..." or "//...").
 	function notif_clean_link(?string $link): ?string
@@ -302,6 +302,10 @@
 		function refreshPage() {
 			var main = document.querySelector('.main');
 			if (!main || isTyping()) { return; }
+			// pages with their own scripts in the content (photo viewer, "Updates" buttons, charts...) would lose
+			// their click handlers if the content were swapped, so those pages are simply reloaded instead
+			var ownScripts = Array.prototype.some.call(main.querySelectorAll('script'), function (sc) { return !sc.closest('.notif-corner, #notif-root'); });
+			if (ownScripts) { window.location.reload(); return; }
 			var here = window.location.href;
 			ajax('GET', here + (here.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now(), null, function (req) {
 				// skip on errors, and when the page sent us somewhere else (e.g. logged out)
@@ -481,6 +485,7 @@
 			"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, status, department, category, priority, deadline, assigned_to, officer_remarks, date_responded, date_resolved, last_update))), 0) FROM complaints",
 			"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, complaint_id, resolution_status))), 0) FROM feedback",
 			"SELECT COUNT(*), COALESCE(MAX(ID), 0) FROM complaint_update_photos",
+			"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(verification_status = 'pending'), 0) FROM accounts",   // new registrations (for admin)
 		] as $sql) {
 			try { $version .= implode(',', $pdo->query($sql)->fetch(PDO::FETCH_NUM)) . ';'; } catch (Exception $ex) { $version .= 'x;'; }
 		}
@@ -557,6 +562,10 @@
 							notify_new_complaint($pdo, $id);
 						}
 					}
+				} elseif ($w['status'] === 'Resolved' && $c['status'] !== 'Resolved' && !in_array($id, $reopened, true) && notif_said_not_resolved($pdo, $id)) {
+					// reopened by "not resolved" feedback that replaced an earlier answer (same feedback row, so no new ID)
+					$reopened[] = $id;
+					notif_watch_changed($pdo, $c, $w, $hash, $photos, $assigned, true);
 				} elseif ($w['status'] !== $c['status'] || $w['remarks_hash'] !== $hash || (int) $w['photos'] < $photos
 					|| ($assigned !== null && $assigned !== ($w['assigned_to'] !== null ? (int) $w['assigned_to'] : null))) {
 					notif_watch_changed($pdo, $c, $w, $hash, $photos, $assigned, in_array($id, $reopened, true));
@@ -572,6 +581,18 @@
 				}
 			}
 
+			// new registrations waiting for approval: tell the admin(s)
+			$lastAccount = (int) ($meta['account_id'] ?? 0);
+			$maxAccount = (int) $pdo->query("SELECT COALESCE(MAX(ID), 0) FROM accounts")->fetchColumn();
+			if (isset($meta['account_id']) && $maxAccount > $lastAccount) {
+				$prep = $pdo->prepare("SELECT ID, firstname, lastname, username FROM accounts WHERE ID > ? AND verification_status = 'pending' ORDER BY ID");
+				$prep->execute([$lastAccount]);
+				foreach ($prep->fetchAll() as $acc) {
+					notify_role($pdo, 'admin', 'account_pending', 'New registration: ' . trim($acc['firstname'] . ' ' . $acc['lastname']),
+						'@' . $acc['username'] . ' registered and is waiting for approval.', 'admin/pending_accounts.php');
+				}
+			}
+
 			// complaints that are gone (deleted) are forgotten
 			$gone = array_diff(array_keys($old), array_keys($seen));
 			if ($gone) {
@@ -581,9 +602,31 @@
 			$setMeta = $pdo->prepare("REPLACE INTO notif_watch_meta (k, v) VALUES (?, ?)");
 			$setMeta->execute(['version', $version]);
 			$setMeta->execute(['feedback_id', (string) $maxFeedback]);
+			$setMeta->execute(['account_id', (string) $maxAccount]);   // the first time only remembers the accounts already there
 			$setMeta->execute(['seeded', '1']);   // the first run only remembers what is there, without notifying
 		} finally {
 			$pdo->query("SELECT RELEASE_LOCK('notif_watch')");
+		}
+	}
+
+	// true when the resident's feedback on this complaint says "not resolved"
+	function notif_said_not_resolved(PDO $pdo, int $complaintId): bool
+	{
+		$prep = $pdo->prepare("SELECT COUNT(*) FROM feedback WHERE complaint_id = ? AND resolution_status = 'no'");
+		$prep->execute([$complaintId]);
+		return (int) $prep->fetchColumn() > 0;
+	}
+
+	// true when the officer assigned the complaint to themselves (from complaint_activity_log), so they aren't told about it
+	function notif_self_assigned(PDO $pdo, int $complaintId): bool
+	{
+		try {
+			$prep = $pdo->prepare("SELECT new_value, actor_name FROM complaint_activity_log WHERE complaint_id = ? AND activity_type = 'assignment' ORDER BY ID DESC LIMIT 1");
+			$prep->execute([$complaintId]);
+			$log = $prep->fetch();
+			return $log && trim((string) $log['new_value']) !== '' && trim((string) $log['new_value']) === trim((string) $log['actor_name']);
+		} catch (Exception $ex) {
+			return false;
 		}
 	}
 
@@ -610,7 +653,7 @@
 		}
 
 		$oldAssigned = $w['assigned_to'] !== null ? (int) $w['assigned_to'] : null;
-		if ($assigned !== null && $assigned !== $oldAssigned) {
+		if ($assigned !== null && $assigned !== $oldAssigned && !notif_self_assigned($pdo, (int) $c['ID'])) {
 			$links = notif_complaint_links((string) $c['department']);
 			notify_user($pdo, $assigned, 'complaint_assigned', 'Complaint ' . $ref . ' assigned to you',
 				'You were assigned a ' . $c['category'] . ' complaint (' . $c['department'] . ').', $links['officer_link']);

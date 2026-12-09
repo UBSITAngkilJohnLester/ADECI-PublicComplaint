@@ -201,7 +201,7 @@ $announcements = $prep->fetchAll();
 									Place: <?php echo htmlspecialchars($row['street']); ?>
 
 									<?php if ($row['landmark'] != ''): ?>
-										(near <?php echo htmlspecialchars($row['landmark']); ?>)
+										(<?php echo htmlspecialchars((stripos(ltrim($row['landmark']), 'near ') === 0 ? '' : 'near ') . ltrim($row['landmark'])); /* [CHANGED] no "near near" when the resident already typed "near" */ ?>)
 									<?php endif; ?>
 
 									<br>
@@ -253,7 +253,7 @@ $announcements = $prep->fetchAll();
 										data-target="updates-<?php echo (int) $row['ID']; ?>"
 										aria-expanded="false">
 										Updates<?php if ($isRecent): ?>
-										<span class="new-tag">New</span>
+										<span class="new-tag" data-seen-key="<?php echo (int) $row['ID'] . '-' . strtotime((string) $row['last_update']); ?>">New</span><?php /* [CHANGED] data-seen-key: which update this is, so "New" stays gone after it was opened */ ?>
 									<?php endif; ?>
 									</button>
 								<?php endif; ?>
@@ -271,7 +271,7 @@ $announcements = $prep->fetchAll();
 										aria-expanded="false">
 
 										View Officer's Update<?php if ($isRecent): ?>
-										<span class="new-tag">New</span>
+										<span class="new-tag" data-seen-key="<?php echo (int) $row['ID'] . '-' . strtotime((string) $row['last_update']); ?>">New</span><?php /* [CHANGED] data-seen-key: which update this is, so "New" stays gone after it was opened */ ?>
 									<?php endif; ?>
 
 									</button>
@@ -498,6 +498,16 @@ $announcements = $prep->fetchAll();
 		})();
 
 
+		// [CHANGED] hide "New" on updates the resident already opened (a newer update gets a new key, so it shows "New" again)
+		try {
+			var seenList = JSON.parse(localStorage.getItem('seenUpdates') || '[]');
+			document.querySelectorAll('.new-tag[data-seen-key]').forEach(function(tag) {
+				if (seenList.indexOf(tag.getAttribute('data-seen-key')) !== -1) {
+					tag.remove();
+				}
+			});
+		} catch (e) { }
+
 		// Toggle officer updates
 		document.querySelectorAll('.updates-btn').forEach(function(btn) {
 
@@ -514,6 +524,12 @@ $announcements = $prep->fetchAll();
 				var newTag = btn.querySelector('.new-tag');
 
 				if (newTag) {
+					// [CHANGED] remember it in this browser, so "New" doesn't come back after a reload (e.g. opening the bell notification)
+					try {
+						var seenUpdates = JSON.parse(localStorage.getItem('seenUpdates') || '[]');
+						seenUpdates.push(newTag.getAttribute('data-seen-key'));
+						localStorage.setItem('seenUpdates', JSON.stringify(seenUpdates.slice(-300)));
+					} catch (e) { }
 					newTag.remove();
 				}
 

@@ -8,10 +8,10 @@ require_once "../video_clean.php";
 
 //check account status
 $prep = $pdo->prepare("SELECT status FROM accounts WHERE ID = ?");
-$prep->execute([$_SESSION['ID']]);
+$prep->execute([$_SESSION['ID'] ?? 0]);   // [CHANGED] ?? 0: no "Undefined array key" warning when logged out
 $account = $prep->fetch();
 
-if (!isset($_SESSION['ID']) || $account['status'] != 'user') {
+if (!isset($_SESSION['ID']) || !$account || $account['status'] != 'user') {   // [CHANGED] added !$account (deleted account)
 	session_destroy();
 	header("location:../index.php");
 	exit();
@@ -102,7 +102,12 @@ if (isset($_POST['submit'])) {
 	//if no errors, the function is allowed to run
 	if (empty($errors)) {
 		$barangay = "Camp 7";
-		$reference  = "CMP-" . date("Ymd") . "-" . rand(1000, 9999);
+		// [CHANGED] pick a reference number that is not used yet (reference_no is UNIQUE, a repeat would crash the save)
+		$checkRef = $pdo->prepare("SELECT (SELECT COUNT(*) FROM complaints WHERE reference_no = ?) + (SELECT COUNT(*) FROM recycle_bin WHERE reference_no = ?)");   // recycle bin too, so a restore can't clash
+		do {
+			$reference  = "CMP-" . date("Ymd") . "-" . rand(1000, 9999);
+			$checkRef->execute([$reference, $reference]);
+		} while ((int) $checkRef->fetchColumn() > 0);
 
 		$deadline = date("Y-m-d", strtotime("+" . DEFAULT_DEADLINE_DAYS . " days"));
 

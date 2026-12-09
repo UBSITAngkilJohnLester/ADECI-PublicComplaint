@@ -486,6 +486,7 @@
 			"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(CRC32(CONCAT_WS('|', ID, complaint_id, resolution_status))), 0) FROM feedback",
 			"SELECT COUNT(*), COALESCE(MAX(ID), 0) FROM complaint_update_photos",
 			"SELECT COUNT(*), COALESCE(MAX(ID), 0), COALESCE(SUM(verification_status = 'pending'), 0) FROM accounts",   // new registrations (for admin)
+			"SELECT COUNT(*), COALESCE(MAX(reset_requested), '') FROM accounts WHERE reset_requested IS NOT NULL",   // password reset requests (for admin)  [NOTIFICATIONS]
 		] as $sql) {
 			try { $version .= implode(',', $pdo->query($sql)->fetch(PDO::FETCH_NUM)) . ';'; } catch (Exception $ex) { $version .= 'x;'; }
 		}
@@ -581,6 +582,18 @@
 				}
 			}
 
+			// [NOTIFICATIONS] new feedback: tell the officer handling the complaint that a resident sent feedback
+			// ("not resolved" feedback is skipped here because the reopened notice above already tells them)
+			if ($seeded && $maxFeedback > $lastFeedback) {   // [NOTIFICATIONS]
+				$prep = $pdo->prepare("SELECT DISTINCT complaint_id FROM feedback WHERE ID > ? AND resolution_status <> 'no'");   // [NOTIFICATIONS]
+				$prep->execute([$lastFeedback]);   // [NOTIFICATIONS]
+				foreach (array_map('intval', $prep->fetchAll(PDO::FETCH_COLUMN)) as $id) {   // [NOTIFICATIONS]
+					if (isset($seen[$id]) && !in_array($id, $reopened, true)) {   // [NOTIFICATIONS]
+						notify_feedback_received($pdo, $id);   // [NOTIFICATIONS]
+					}   // [NOTIFICATIONS]
+				}   // [NOTIFICATIONS]
+			}   // [NOTIFICATIONS]
+
 			// new registrations waiting for approval: tell the admin(s)
 			$lastAccount = (int) ($meta['account_id'] ?? 0);
 			$maxAccount = (int) $pdo->query("SELECT COALESCE(MAX(ID), 0) FROM accounts")->fetchColumn();
@@ -593,6 +606,18 @@
 				}
 			}
 
+			// [NOTIFICATIONS] password reset requests (Forgot Password): tell the admin(s)
+			$lastReset = (string) ($meta['reset_at'] ?? '');   // [NOTIFICATIONS]
+			$maxReset = (string) $pdo->query("SELECT COALESCE(MAX(reset_requested), '') FROM accounts")->fetchColumn();   // [NOTIFICATIONS]
+			if (isset($meta['reset_at']) && $maxReset !== '' && $maxReset > $lastReset) {   // [NOTIFICATIONS]
+				$prep = $pdo->prepare("SELECT username FROM accounts WHERE reset_requested IS NOT NULL AND reset_requested > ? ORDER BY reset_requested");   // [NOTIFICATIONS]
+				$prep->execute([$lastReset === '' ? '1000-01-01 00:00:00' : $lastReset]);   // [NOTIFICATIONS]
+				foreach ($prep->fetchAll(PDO::FETCH_COLUMN) as $username) {   // [NOTIFICATIONS]
+					notify_role($pdo, 'admin', 'password_reset', 'Password reset request',   // [NOTIFICATIONS]
+						'@' . $username . ' asked for a password reset.', 'admin/manage_accounts.php');   // [NOTIFICATIONS]
+				}   // [NOTIFICATIONS]
+			}   // [NOTIFICATIONS]
+
 			// complaints that are gone (deleted) are forgotten
 			$gone = array_diff(array_keys($old), array_keys($seen));
 			if ($gone) {
@@ -603,11 +628,41 @@
 			$setMeta->execute(['version', $version]);
 			$setMeta->execute(['feedback_id', (string) $maxFeedback]);
 			$setMeta->execute(['account_id', (string) $maxAccount]);   // the first time only remembers the accounts already there
+			$setMeta->execute(['reset_at', $maxReset]);   // [NOTIFICATIONS] the first time only remembers the reset requests already there
 			$setMeta->execute(['seeded', '1']);   // the first run only remembers what is there, without notifying
 		} finally {
 			$pdo->query("SELECT RELEASE_LOCK('notif_watch')");
 		}
 	}
+
+	// [NOTIFICATIONS] A resident sent feedback on a complaint: tell the officer handling it
+	// (or that department's officers when nobody is assigned). Just says feedback was sent, no details.
+	function notify_feedback_received(PDO $pdo, int $complaintId): void   // [NOTIFICATIONS]
+	{   // [NOTIFICATIONS]
+		$prep = $pdo->prepare("SELECT c.reference_no, c.department, c.assigned_to, a.status AS officer_role
+			FROM complaints c LEFT JOIN accounts a ON a.ID = c.assigned_to WHERE c.ID = ?");   // [NOTIFICATIONS]
+		$prep->execute([$complaintId]);   // [NOTIFICATIONS]
+		$c = $prep->fetch();   // [NOTIFICATIONS]
+		if (!$c) {   // [NOTIFICATIONS]
+			return;   // [NOTIFICATIONS]
+		}   // [NOTIFICATIONS]
+		$pages = [   // [NOTIFICATIONS] each role's existing Feedback page
+			'secretary' => 'secretary/feedback.php',
+			'health_officer' => 'health_officer/feedback.php',
+			'environment_officer' => 'environment_officer/feedback.php',
+			'barangay_captain' => 'head_officer/admin_feedback.php'
+		];   // [NOTIFICATIONS]
+		$title = 'Feedback received';   // [NOTIFICATIONS]
+		$message = 'A resident sent feedback on complaint ' . ($c['reference_no'] ?: '#' . $complaintId) . '.';   // [NOTIFICATIONS]
+		if ($c['assigned_to'] !== null && $c['officer_role'] !== null) {   // [NOTIFICATIONS]
+			notify_user($pdo, (int) $c['assigned_to'], 'feedback_received', $title, $message, $pages[$c['officer_role']] ?? null);   // [NOTIFICATIONS]
+		} else {   // [NOTIFICATIONS]
+			$role = notif_complaint_links($c['department'])['role'];   // [NOTIFICATIONS]
+			if ($role !== null) {   // [NOTIFICATIONS]
+				notify_role($pdo, $role, 'feedback_received', $title, $message, $pages[$role]);   // [NOTIFICATIONS]
+			}   // [NOTIFICATIONS]
+		}   // [NOTIFICATIONS]
+	}   // [NOTIFICATIONS]
 
 	// true when the resident's feedback on this complaint says "not resolved"
 	function notif_said_not_resolved(PDO $pdo, int $complaintId): bool
